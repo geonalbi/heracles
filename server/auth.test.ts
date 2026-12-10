@@ -1,0 +1,914 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import { describe, it } from 'node:test';
+import { createHeraclesServer } from './app.ts';
+import { DEMO_PASSWORD, openDatabase, seedDemoUsersIfEmpty } from './db.ts';
+import { loadServerConfig } from './env.ts';
+import type { FetchLike } from './oauth.ts';
+import { SESSION_COOKIE_NAME } from './security.ts';
+import type { ServerConfig } from './types.ts';
+
+interface TestClient {
+  baseUrl: string;
+  request: (
+    path: string,
+    init?: {
+      method?: string;
+      headers?: Record<string, string>;
+      body?: unknown;
+      rawBody?: string;
+      cookie?: string;
+    },
+  ) => Promise<{
+    status: number;
+    headers: Headers;
+    json: Record<string, unknown>;
+    setCookie: string;
+    cookiePair: string;
+  }>;
+  close: () => Promise<void>;
+  db: ReturnType<typeof openDatabase>;
+}
+
+function extractCookiePair(setCookieHeader: string | null): string {
+  if (!setCookieHeader) return '';
+  const firstPart = setCookieHeader.split(';')[0]?.trim() || '';
+  return firstPart;
+}
+
+async function createTestHarness(options?: {
+  configOverrides?: Partial<ServerConfig>;
+  fetchFn?: FetchLike;
+  seedDemo?: boolean;
+}): Promise<TestClient> {
+  const db = openDatabase(':memory:');
+  if (options?.seedDemo !== false) {
+    seedDemoUsersIfEmpty(db);
+  }
+  const config = loadServerConfig({
+    dbPath: ':memory:',
+    appOrigin: 'http://localhost:5173',
+    isProduction: false,
+    googleClientId: '',
+    googleClientSecret: '',
+    appleClientId: '',
+    appleTeamId: '',
+    appleKeyId: '',
+    applePrivateKey: '',
+    metaAppId: '',
+    metaAppSecret: '',
+    ...options?.configOverrides,
+  });
+
+  const { server } = createHeraclesServer({
+    db,
+    config,
+    fetchFn: options?.fetchFn,
+  });
+
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve());
+  });
+
+  const { port } = server.address() as AddressInfo;
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  return {
+    baseUrl,
+    db,
+    async request(path, init = {}) {
+      const headers: Record<string, string> = {
+        accept: 'application/json',
+        ...(init.headers || {}),
+      };
+      if (init.cookie) {
+        headers.cookie = init.cookie;
+      }
+
+      let bodyStr: string | undefined;
+      if (init.rawBody !== undefined) {
+        bodyStr = init.rawBody;
+      } else if (init.body !== undefined) {
+        headers['content-type'] = 'application/json';
+        bodyStr = JSON.stringify(init.body);
+      }
+
+      const res = await fetch(`${baseUrl}${path}`, {
+        method: init.method || 'GET',
+        headers,
+        body: bodyStr,
+        redirect: 'manual',
+      });
+
+      const setCookie = res.headers.get('set-cookie') || '';
+      const text = await res.text();
+      let json: Record<string, unknown> = {};
+      if (text) {
+        try {
+          json = JSON.parse(text) as Record<string, unknown>;
+        } catch {
+          json = { raw: text };
+        }
+      }
+
+      return {
+        status: res.status,
+        headers: res.headers,
+        json,
+        setCookie,
+        cookiePair: extractCookiePair(setCookie),
+      };
+    },
+    async close() {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      db.close();
+    },
+  };
+}
+
+function makeFakeJwt(payload: Record<string, unknown>): string {
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString(
+    'base64url',
+  );
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  return `${header}.${body}.fakesig`;
+}
+
+describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
+  it('enforces password rules, rejects duplicate email/username, and hashes session tokens with SHA-256', async () => {
+    const app = await createTestHarness();
+    try {
+      // Too short
+      const shortRes = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'leonidas@sparta.gr',
+          username: 'leonidas',
+          displayName: 'Leonidas I',
+          password: 'short1',
+        },
+      });
+      assert.equal(shortRes.status, 400);
+
+      // Missing number
+      const noNumRes = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'leonidas@sparta.gr',
+          username: 'leonidas',
+          displayName: 'Leonidas I',
+          password: 'OnlyLettersHere',
+        },
+      });
+      assert.equal(noNumRes.status, 400);
+
+      // Missing letter
+      const noLetterRes = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'leonidas@sparta.gr',
+          username: 'leonidas',
+          displayName: 'Leonidas I',
+          password: '1234567890',
+        },
+      });
+      assert.equal(noLetterRes.status, 400);
+
+      // Valid registration
+      const okRes = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: '  Leonidas@Sparta.GR ',
+          username: 'Leonidas_300',
+          displayName: 'Leonidas of Sparta',
+          password: 'SpartaStrong300',
+          unitPreference: 'kg',
+          experienceLevel: 'advanced',
+          primaryGoal: 'strength',
+          bodyweight: 94.5,
+          bio: 'Molon labe.',
+        },
+      });
+      assert.equal(okRes.status, 201);
+      assert.match(okRes.setCookie, new RegExp(`${SESSION_COOKIE_NAME}=`));
+      assert.match(okRes.setCookie, /HttpOnly/i);
+      assert.match(okRes.setCookie, /SameSite=Lax/i);
+
+      const user = okRes.json.user as Record<string, unknown>;
+      assert.equal(user.email, 'leonidas@sparta.gr');
+      assert.equal(user.username, 'leonidas_300');
+      assert.equal(user.role, 'member');
+      assert.equal(user.status, 'active');
+
+      // Ensure raw token is NOT stored in sessions table (only SHA-256 hash)
+      const rawToken = decodeURIComponent(okRes.cookiePair.split('=')[1] || '');
+      const sessionRows = app.db
+        .prepare('SELECT token_hash FROM sessions')
+        .all() as Array<{ token_hash: string }>;
+      assert.equal(sessionRows.length, 1);
+      assert.notEqual(sessionRows[0].token_hash, rawToken);
+      assert.equal(sessionRows[0].token_hash.length, 64);
+
+      // Duplicate email (different casing) rejected
+      const dupEmail = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'LEONIDAS@sparta.gr',
+          username: 'other_handle',
+          displayName: 'Other User',
+          password: 'ValidPassword1',
+        },
+      });
+      assert.equal(dupEmail.status, 409);
+
+      // Duplicate username rejected
+      const dupUsername = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'new@sparta.gr',
+          username: 'leonidas_300',
+          displayName: 'Other User',
+          password: 'ValidPassword1',
+        },
+      });
+      assert.equal(dupUsername.status, 409);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('supports login, session persistence, rate limiting, logout, logout-all, and password change', async () => {
+    const app = await createTestHarness();
+    try {
+      // Generic invalid credentials error for unknown email & wrong password
+      const bad1 = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'nobody@olympus.gym', password: 'WrongPassword1' },
+      });
+      const bad2 = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'atalanta@olympus.gym', password: 'WrongPassword1' },
+      });
+      assert.equal(bad1.status, 401);
+      assert.equal(bad2.status, 401);
+      assert.equal(bad1.json.error, 'Invalid email or password');
+      assert.equal(bad2.json.error, 'Invalid email or password');
+
+      // Login from two separate devices
+      const loginA = await app.request('/api/auth/login', {
+        method: 'POST',
+        headers: { 'user-agent': 'Heracles-Desktop' },
+        body: { email: 'atalanta@olympus.gym', password: DEMO_PASSWORD },
+      });
+      assert.equal(loginA.status, 200);
+
+      const loginB = await app.request('/api/auth/login', {
+        method: 'POST',
+        headers: { 'user-agent': 'Heracles-Mobile' },
+        body: { email: 'atalanta@olympus.gym', password: DEMO_PASSWORD },
+      });
+      assert.equal(loginB.status, 200);
+
+      // Verify session persistence on /api/auth/me
+      const meA = await app.request('/api/auth/me', { cookie: loginA.cookiePair });
+      assert.equal(meA.status, 200);
+      assert.equal(meA.json.authenticated, true);
+      assert.equal((meA.json.sessions as unknown[]).length, 2);
+
+      // Change password revokes other sessions (loginB) while keeping loginA
+      const changePass = await app.request('/api/auth/change-password', {
+        method: 'POST',
+        cookie: loginA.cookiePair,
+        body: {
+          currentPassword: DEMO_PASSWORD,
+          newPassword: 'NewSwiftPassword9',
+        },
+      });
+      assert.equal(changePass.status, 200);
+      assert.equal(changePass.json.revokedOtherSessions, 1);
+
+      const meBAfterChange = await app.request('/api/auth/me', {
+        cookie: loginB.cookiePair,
+      });
+      assert.equal(meBAfterChange.json.authenticated, false);
+      assert.equal(meBAfterChange.json.user, null);
+
+      // Logout clears current session
+      const logoutRes = await app.request('/api/auth/logout', {
+        method: 'POST',
+        cookie: loginA.cookiePair,
+      });
+      assert.equal(logoutRes.status, 200);
+
+      const meAAfterLogout = await app.request('/api/auth/me', {
+        cookie: loginA.cookiePair,
+      });
+      assert.equal(meAAfterLogout.json.authenticated, false);
+
+      // Rate limiting after 10 failed login attempts
+      for (let i = 0; i < 10; i += 1) {
+        const fail = await app.request('/api/auth/login', {
+          method: 'POST',
+          body: { email: 'milo@olympus.gym', password: 'WrongPassword1' },
+        });
+        assert.equal(fail.status, 401);
+      }
+      const throttled = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'milo@olympus.gym', password: DEMO_PASSWORD },
+      });
+      assert.equal(throttled.status, 429);
+      assert.ok(Number(throttled.headers.get('retry-after')) > 0);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('enforces email masking for members, full visibility + RBAC + suspension revocation for admins', async () => {
+    const app = await createTestHarness();
+    try {
+      // Login as member (Atalanta)
+      const memberLogin = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'atalanta@olympus.gym', password: DEMO_PASSWORD },
+      });
+      assert.equal(memberLogin.status, 200);
+
+      // Member browses User Catalog: other emails masked, own email visible
+      const memberList = await app.request('/api/users', {
+        cookie: memberLogin.cookiePair,
+      });
+      assert.equal(memberList.status, 200);
+      const memberUsers = memberList.json.users as Array<Record<string, unknown>>;
+      const ownRow = memberUsers.find((u) => u.username === 'atalanta');
+      const heraclesRow = memberUsers.find((u) => u.username === 'heracles');
+      assert.equal(ownRow?.email, 'atalanta@olympus.gym');
+      assert.equal(ownRow?.emailMasked, false);
+      assert.equal(heraclesRow?.email, 'he***@olympus.gym');
+      assert.equal(heraclesRow?.emailMasked, true);
+
+      // Member cannot create users or update roles
+      const forbiddenCreate = await app.request('/api/users', {
+        method: 'POST',
+        cookie: memberLogin.cookiePair,
+        body: {
+          email: 'unauth@olympus.gym',
+          username: 'unauth',
+          displayName: 'Blocked User',
+          password: 'Password123',
+        },
+      });
+      assert.equal(forbiddenCreate.status, 403);
+
+      const forbiddenPatch = await app.request(`/api/users/${heraclesRow?.id}`, {
+        method: 'PATCH',
+        cookie: memberLogin.cookiePair,
+        body: { role: 'member' },
+      });
+      assert.equal(forbiddenPatch.status, 403);
+
+      // Login as admin (Heracles)
+      const adminLogin = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'heracles@olympus.gym', password: DEMO_PASSWORD },
+      });
+      assert.equal(adminLogin.status, 200);
+      const adminUser = adminLogin.json.user as Record<string, unknown>;
+
+      // Admin sees full emails and can filter by provider, role, goal, and sort
+      const adminList = await app.request(
+        '/api/users?provider=google&sort=name',
+        { cookie: adminLogin.cookiePair },
+      );
+      assert.equal(adminList.status, 200);
+      const googleUsers = adminList.json.users as Array<Record<string, unknown>>;
+      assert.ok(googleUsers.length >= 2);
+      assert.ok(googleUsers.every((u) => u.emailMasked === false));
+
+      // Admin cannot demote or suspend own account
+      const selfDemote = await app.request(`/api/users/${adminUser.id}`, {
+        method: 'PATCH',
+        cookie: adminLogin.cookiePair,
+        body: { role: 'member' },
+      });
+      assert.equal(selfDemote.status, 400);
+
+      const selfSuspend = await app.request(`/api/users/${adminUser.id}`, {
+        method: 'PATCH',
+        cookie: adminLogin.cookiePair,
+        body: { status: 'suspended' },
+      });
+      assert.equal(selfSuspend.status, 400);
+
+      // Admin creates a new user directly
+      const createdRes = await app.request('/api/users', {
+        method: 'POST',
+        cookie: adminLogin.cookiePair,
+        body: {
+          email: 'achilles@troy.gym',
+          username: 'achilles',
+          displayName: 'Achilles Peleides',
+          password: 'Myrmidon99',
+          role: 'coach',
+          primaryGoal: 'powerlifting',
+        },
+      });
+      assert.equal(createdRes.status, 201);
+      assert.equal((createdRes.json.user as Record<string, unknown>).role, 'coach');
+
+      // Admin suspends Atalanta -> immediately invalidates Atalanta's active session & blocks login
+      const suspendRes = await app.request(`/api/users/${ownRow?.id}`, {
+        method: 'PATCH',
+        cookie: adminLogin.cookiePair,
+        body: { status: 'suspended' },
+      });
+      assert.equal(suspendRes.status, 200);
+      assert.equal(suspendRes.json.revokedSessions, 1);
+
+      const suspendedMe = await app.request('/api/auth/me', {
+        cookie: memberLogin.cookiePair,
+      });
+      assert.equal(suspendedMe.json.authenticated, false);
+
+      const suspendedLogin = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'atalanta@olympus.gym', password: DEMO_PASSWORD },
+      });
+      assert.equal(suspendedLogin.status, 403);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('allows profile updates and isolates user-owned workout records', async () => {
+    const app = await createTestHarness();
+    try {
+      const loginMilo = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'milo@olympus.gym', password: DEMO_PASSWORD },
+      });
+      const loginHeracles = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'heracles@olympus.gym', password: DEMO_PASSWORD },
+      });
+
+      // Update profile
+      const patchRes = await app.request('/api/auth/me', {
+        method: 'PATCH',
+        cookie: loginMilo.cookiePair,
+        body: {
+          displayName: 'Milo the Bull',
+          username: 'milo.bull',
+          unitPreference: 'lb',
+          experienceLevel: 'intermediate',
+          primaryGoal: 'powerlifting',
+          bodyweight: 195.5,
+          bio: 'Carrying bulls up Olympus.',
+        },
+      });
+      assert.equal(patchRes.status, 200);
+      const updated = patchRes.json.user as Record<string, unknown>;
+      assert.equal(updated.displayName, 'Milo the Bull');
+      assert.equal(updated.username, 'milo.bull');
+      assert.equal(updated.unitPreference, 'lb');
+      assert.equal(updated.bodyweight, 195.5);
+
+      // Save user-owned workout for Milo and verify Heracles cannot see it
+      const saveW = await app.request('/api/training/workouts', {
+        method: 'POST',
+        cookie: loginMilo.cookiePair,
+        body: {
+          session: {
+            id: 'workout-milo-private',
+            title: 'Milo Secret Labour',
+            startedAt: Date.now() - 3600_000,
+            finishedAt: Date.now(),
+            exercises: [],
+          },
+        },
+      });
+      assert.equal(saveW.status, 201);
+
+      const miloState = await app.request('/api/training/state', {
+        cookie: loginMilo.cookiePair,
+      });
+      const heraclesState = await app.request('/api/training/state', {
+        cookie: loginHeracles.cookiePair,
+      });
+
+      const miloWorkouts = miloState.json.completedWorkouts as Array<{ id: string }>;
+      const heraclesWorkouts = heraclesState.json.completedWorkouts as Array<{
+        id: string;
+      }>;
+      assert.ok(miloWorkouts.some((w) => w.id === 'workout-milo-private'));
+      assert.ok(!heraclesWorkouts.some((w) => w.id === 'workout-milo-private'));
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('returns 501 setup instructions for unconfigured OAuth providers and handles configured Google, Apple (ES256 + form_post), and Meta callbacks', async () => {
+    // 1) Unconfigured providers
+    const unconfiguredApp = await createTestHarness();
+    try {
+      const providersRes = await unconfiguredApp.request('/api/auth/oauth/providers');
+      assert.equal(providersRes.status, 200);
+      const providers = providersRes.json.providers as Array<Record<string, unknown>>;
+      assert.equal(providers.length, 3);
+      assert.ok(providers.every((p) => p.configured === false));
+
+      for (const p of ['apple', 'google', 'meta']) {
+        const startRes = await unconfiguredApp.request(`/api/auth/oauth/${p}/start`);
+        assert.equal(startRes.status, 501);
+        assert.equal(startRes.json.configured, false);
+        assert.ok(Array.isArray(startRes.json.requiredEnvVars));
+        assert.match(String(startRes.json.callbackUrl), new RegExp(`/api/auth/oauth/${p}/callback$`));
+      }
+    } finally {
+      await unconfiguredApp.close();
+    }
+
+    // 2) Configured Google, Apple (real ephemeral P-256 key!), and Meta callbacks with mocked upstream fetch
+    const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const applePem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+
+    let capturedAppleClientSecret = '';
+    let expectedAppleNonce = '';
+
+    const mockFetch: FetchLike = async (input, init) => {
+      const urlStr = typeof input === 'string' ? input : input.toString();
+
+      if (urlStr === 'https://oauth2.googleapis.com/token') {
+        return new Response(
+          JSON.stringify({ access_token: 'google_access_tok' }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (urlStr === 'https://openidconnect.googleapis.com/v1/userinfo') {
+        return new Response(
+          JSON.stringify({
+            sub: 'google-sub-999',
+            email: 'milo@olympus.gym',
+            email_verified: true,
+            name: 'Milo Google',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (urlStr === 'https://appleid.apple.com/auth/token') {
+        const bodyText = String(init?.body || '');
+        const form = new URLSearchParams(bodyText);
+        capturedAppleClientSecret = form.get('client_secret') || '';
+        const idToken = makeFakeJwt({
+          sub: 'apple-sub-001',
+          email: 'hidden.relay@privaterelay.appleid.com',
+          email_verified: 'true',
+          nonce: expectedAppleNonce,
+        });
+        return new Response(JSON.stringify({ id_token: idToken }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (urlStr.startsWith('https://graph.facebook.com/v21.0/oauth/access_token')) {
+        return new Response(
+          JSON.stringify({ access_token: 'meta_access_tok' }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (urlStr.startsWith('https://graph.facebook.com/v21.0/me')) {
+        // Meta account with NO email shared (nullable email handling)
+        return new Response(
+          JSON.stringify({ id: 'meta-user-42', name: 'Perseus Meta' }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      throw new Error(`Unexpected external fetch URL: ${urlStr}`);
+    };
+
+    const configuredApp = await createTestHarness({
+      configOverrides: {
+        googleClientId: 'goog-cid',
+        googleClientSecret: 'goog-secret',
+        appleClientId: 'com.heracles.web',
+        appleTeamId: 'TEAM123456',
+        appleKeyId: 'KEY9876543',
+        applePrivateKey: applePem,
+        metaAppId: 'meta-app-1',
+        metaAppSecret: 'meta-secret-1',
+      },
+      fetchFn: mockFetch,
+    });
+
+    try {
+      // Google PKCE start & callback auto-linking verified email to Milo
+      const gStart = await configuredApp.request('/api/auth/oauth/google/start');
+      assert.equal(gStart.status, 302);
+      const gLoc = new URL(gStart.headers.get('location') || '');
+      assert.equal(gLoc.searchParams.get('code_challenge_method'), 'S256');
+      const gState = gLoc.searchParams.get('state') || '';
+      assert.ok(gState.length > 10);
+
+      const gCb = await configuredApp.request(
+        `/api/auth/oauth/google/callback?code=g_code_1&state=${encodeURIComponent(gState)}`,
+      );
+      assert.equal(gCb.status, 302);
+      assert.ok(gCb.cookiePair.startsWith(`${SESSION_COOKIE_NAME}=`));
+
+      const gMe = await configuredApp.request('/api/auth/me', {
+        cookie: gCb.cookiePair,
+      });
+      assert.equal((gMe.json.user as Record<string, unknown>).username, 'milo.croton');
+      assert.ok(
+        ((gMe.json.user as Record<string, unknown>).providers as string[]).includes(
+          'google',
+        ),
+      );
+
+      // Replaying the same state must fail
+      const replay = await configuredApp.request(
+        `/api/auth/oauth/google/callback?code=g_code_1&state=${encodeURIComponent(gState)}`,
+      );
+      assert.equal(replay.status, 400);
+
+      // Apple OIDC start + POST form_post callback with first-login name & ES256 client_secret
+      const aStart = await configuredApp.request('/api/auth/oauth/apple/start');
+      assert.equal(aStart.status, 302);
+      const aLoc = new URL(aStart.headers.get('location') || '');
+      assert.equal(aLoc.searchParams.get('response_mode'), 'form_post');
+      const aState = aLoc.searchParams.get('state') || '';
+      expectedAppleNonce = aLoc.searchParams.get('nonce') || '';
+
+      const appleForm = new URLSearchParams({
+        code: 'apple_code_1',
+        state: aState,
+        user: JSON.stringify({
+          name: { firstName: 'Odysseus', lastName: 'Ithaca' },
+          email: 'hidden.relay@privaterelay.appleid.com',
+        }),
+      }).toString();
+
+      const aCb = await configuredApp.request('/api/auth/oauth/apple/callback', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        rawBody: appleForm,
+      });
+      assert.equal(aCb.status, 302);
+      assert.equal(capturedAppleClientSecret.split('.').length, 3);
+
+      const aMe = await configuredApp.request('/api/auth/me', {
+        cookie: aCb.cookiePair,
+      });
+      const appleUser = aMe.json.user as Record<string, unknown>;
+      assert.equal(appleUser.displayName, 'Odysseus Ithaca');
+      assert.equal(appleUser.email, 'hidden.relay@privaterelay.appleid.com');
+      assert.equal(appleUser.hasPassword, false);
+
+      // Meta OAuth callback with nullable email
+      const mStart = await configuredApp.request('/api/auth/oauth/meta/start');
+      assert.equal(mStart.status, 302);
+      const mState =
+        new URL(mStart.headers.get('location') || '').searchParams.get('state') ||
+        '';
+      const mCb = await configuredApp.request(
+        `/api/auth/oauth/meta/callback?code=meta_code_1&state=${encodeURIComponent(mState)}`,
+      );
+      assert.equal(mCb.status, 302);
+
+      const mMe = await configuredApp.request('/api/auth/me', {
+        cookie: mCb.cookiePair,
+      });
+      const metaUser = mMe.json.user as Record<string, unknown>;
+      assert.equal(metaUser.displayName, 'Perseus Meta');
+      assert.equal(metaUser.emailVerified, false);
+      assert.ok((metaUser.providers as string[]).includes('meta'));
+
+      // System stats is admin-only: unauthenticated gets 401, member gets 403, admin gets 200
+      const unauthStats = await configuredApp.request('/api/system/stats');
+      assert.equal(unauthStats.status, 401);
+
+      const memberStats = await configuredApp.request('/api/system/stats', {
+        cookie: mCb.cookiePair,
+      });
+      assert.equal(memberStats.status, 403);
+
+      const adminLogin = await configuredApp.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'heracles@olympus.gym', password: DEMO_PASSWORD },
+      });
+      const statsRes = await configuredApp.request('/api/system/stats', {
+        cookie: adminLogin.cookiePair,
+      });
+      assert.equal(statsRes.status, 200);
+      const tables = (
+        statsRes.json.database as { tables: Record<string, number> }
+      ).tables;
+      assert.ok(tables.users >= 6);
+      assert.ok(tables.oauth_accounts >= 3);
+      assert.ok(tables.auth_audit_logs >= 6);
+    } finally {
+      await configuredApp.close();
+    }
+  });
+
+  it('refuses auto-linking unverified OAuth emails and enforces foreign-key cascades on user deletion', async () => {
+    const unverifiedFetch: FetchLike = async (input) => {
+      const urlStr = typeof input === 'string' ? input : input.toString();
+      if (urlStr === 'https://oauth2.googleapis.com/token') {
+        return new Response(
+          JSON.stringify({ access_token: 'unverified_tok' }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (urlStr === 'https://openidconnect.googleapis.com/v1/userinfo') {
+        return new Response(
+          JSON.stringify({
+            sub: 'google-unverified-attacker',
+            email: 'heracles@olympus.gym',
+            email_verified: false,
+            name: 'Impostor Lifter',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      throw new Error(`Unexpected fetch: ${urlStr}`);
+    };
+
+    const app = await createTestHarness({
+      configOverrides: {
+        googleClientId: 'goog-cid',
+        googleClientSecret: 'goog-secret',
+      },
+      fetchFn: unverifiedFetch,
+    });
+
+    try {
+      const start = await app.request('/api/auth/oauth/google/start');
+      const state =
+        new URL(start.headers.get('location') || '').searchParams.get('state') ||
+        '';
+      const cb = await app.request(
+        `/api/auth/oauth/google/callback?code=c1&state=${encodeURIComponent(state)}`,
+      );
+      assert.equal(cb.status, 302);
+
+      const me = await app.request('/api/auth/me', { cookie: cb.cookiePair });
+      const user = me.json.user as Record<string, unknown>;
+      // Must NOT have linked to admin heracles@olympus.gym
+      assert.notEqual(user.username, 'heracles');
+      assert.equal(user.role, 'member');
+      assert.equal(user.emailVerified, false);
+
+      // Verify FK cascade on user deletion
+      const userId = String(user.id);
+      const saveW = await app.request('/api/training/workouts', {
+        method: 'POST',
+        cookie: cb.cookiePair,
+        body: {
+          session: {
+            id: 'cascade-workout-1',
+            title: 'Cascade Check',
+            startedAt: Date.now() - 1000,
+            finishedAt: Date.now(),
+            exercises: [],
+          },
+        },
+      });
+      assert.equal(saveW.status, 201);
+
+      app.db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+      const remainingWorkouts = app.db
+        .prepare('SELECT COUNT(*) AS count FROM workouts WHERE user_id = ?')
+        .get(userId) as { count: number };
+      const remainingSessions = app.db
+        .prepare('SELECT COUNT(*) AS count FROM sessions WHERE user_id = ?')
+        .get(userId) as { count: number };
+      const remainingOAuth = app.db
+        .prepare('SELECT COUNT(*) AS count FROM oauth_accounts WHERE user_id = ?')
+        .get(userId) as { count: number };
+      assert.equal(remainingWorkouts.count, 0);
+      assert.equal(remainingSessions.count, 0);
+      assert.equal(remainingOAuth.count, 0);
+
+      // Audit logs preserved with user_id set to NULL
+      const orphanedLogs = app.db
+        .prepare(
+          "SELECT COUNT(*) AS count FROM auth_audit_logs WHERE event = 'oauth_login' AND user_id IS NULL",
+        )
+        .get() as { count: number };
+      assert.ok(orphanedLogs.count >= 1);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('enforces Pantheon auth, public/private visibility, secret Friend ID-codes, rotation, and companion progress access', async () => {
+    const app = await createTestHarness();
+    try {
+      // Unauthenticated cannot browse Pantheon or system stats
+      const guestUsers = await app.request('/api/users');
+      assert.equal(guestUsers.status, 401);
+      const guestStats = await app.request('/api/system/stats');
+      assert.equal(guestStats.status, 401);
+
+      // Login as public member Atalanta and private member Milo
+      const atalantaLogin = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'atalanta@olympus.gym', password: DEMO_PASSWORD },
+      });
+      const miloLogin = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'milo@olympus.gym', password: DEMO_PASSWORD },
+      });
+
+      const miloUser = miloLogin.json.user as Record<string, unknown>;
+      assert.equal(miloUser.profileVisibility, 'private');
+      const oldMiloCode = String(miloUser.friendCode || '');
+      assert.match(oldMiloCode, /^HRC-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+
+      // Atalanta does NOT see private Milo in Pantheon and cannot view Milo's progress
+      const rosterBefore = await app.request('/api/users', {
+        cookie: atalantaLogin.cookiePair,
+      });
+      assert.equal(rosterBefore.status, 200);
+      const visibleBefore = rosterBefore.json.users as Array<
+        Record<string, unknown>
+      >;
+      assert.ok(!visibleBefore.some((u) => u.username === 'milo.croton'));
+      // Other users' secret friendCodes are never exposed
+      assert.ok(
+        visibleBefore
+          .filter((u) => u.username !== 'atalanta')
+          .every((u) => u.friendCode === undefined),
+      );
+
+      const blockedProgress = await app.request(
+        `/api/users/${miloUser.id}/progress`,
+        { cookie: atalantaLogin.cookiePair },
+      );
+      assert.equal(blockedProgress.status, 403);
+
+      // Milo rotates his secret ID-code -> old code is rejected
+      const rotateRes = await app.request('/api/auth/me/friend-code/rotate', {
+        method: 'POST',
+        cookie: miloLogin.cookiePair,
+      });
+      assert.equal(rotateRes.status, 200);
+      const newMiloCode = String(
+        (rotateRes.json.user as Record<string, unknown>).friendCode || '',
+      );
+      assert.notEqual(newMiloCode, oldMiloCode);
+
+      const staleAdd = await app.request('/api/friends/add', {
+        method: 'POST',
+        cookie: atalantaLogin.cookiePair,
+        body: { friendCode: oldMiloCode },
+      });
+      assert.equal(staleAdd.status, 404);
+
+      // Atalanta adds Milo using Milo's new secret ID-code
+      const addOk = await app.request('/api/friends/add', {
+        method: 'POST',
+        cookie: atalantaLogin.cookiePair,
+        body: { friendCode: newMiloCode.toLowerCase() },
+      });
+      assert.equal(addOk.status, 200);
+      assert.equal((addOk.json.friend as Record<string, unknown>).isFriend, true);
+
+      // Now Atalanta sees Milo in Pantheon and can view Milo's training progress
+      const rosterAfter = await app.request('/api/users?scope=friends', {
+        cookie: atalantaLogin.cookiePair,
+      });
+      const friendsList = rosterAfter.json.users as Array<
+        Record<string, unknown>
+      >;
+      assert.equal(friendsList.length, 1);
+      assert.equal(friendsList[0].username, 'milo.croton');
+
+      const allowedProgress = await app.request(
+        `/api/users/${miloUser.id}/progress`,
+        { cookie: atalantaLogin.cookiePair },
+      );
+      assert.equal(allowedProgress.status, 200);
+      const progress = allowedProgress.json.progress as Record<string, unknown>;
+      assert.equal(progress.username, 'milo.croton');
+      assert.ok(Number(progress.totalLabours) >= 1);
+
+      // Removing companion hides private Milo again
+      const removeRes = await app.request(`/api/friends/${miloUser.id}`, {
+        method: 'DELETE',
+        cookie: atalantaLogin.cookiePair,
+      });
+      assert.equal(removeRes.status, 200);
+
+      const blockedAgain = await app.request(
+        `/api/users/${miloUser.id}/progress`,
+        { cookie: atalantaLogin.cookiePair },
+      );
+      assert.equal(blockedAgain.status, 403);
+    } finally {
+      await app.close();
+    }
+  });
+});

@@ -1,0 +1,139 @@
+import { History, Plus, X } from 'lucide-react';
+import { Button } from '../../components/Button';
+import type {
+  LastExercisePerformance,
+  SetEntry,
+  WorkoutExercise,
+} from '../../types/fitness';
+import {
+  calculateExerciseVolume,
+  formatVolume,
+  formatWeight,
+  formatWorkoutDate,
+} from '../../utils/workoutMath';
+import { SetRow } from './SetRow';
+
+interface WorkoutExerciseCardProps {
+  index: number;
+  exercise: WorkoutExercise;
+  lastPerformance?: LastExercisePerformance;
+  onAddSet: () => void;
+  onUpdateSet: (setId: string, patch: Partial<SetEntry>) => void;
+  onToggleSetComplete: (setId: string) => void;
+  onDeleteSet: (setId: string) => void;
+  onRemoveExercise: () => void;
+}
+
+export function WorkoutExerciseCard({
+  index,
+  exercise,
+  lastPerformance,
+  onAddSet,
+  onUpdateSet,
+  onToggleSetComplete,
+  onDeleteSet,
+  onRemoveExercise,
+}: WorkoutExerciseCardProps) {
+  const exerciseVolume = calculateExerciseVolume(exercise);
+  const completedCount = exercise.sets.filter((s) => s.completed).length;
+
+  const setNumbers = exercise.sets.reduce<number[]>((acc, set) => {
+    const prevCount = acc.length > 0 ? acc[acc.length - 1] : 0;
+    acc.push(set.setType === 'normal' ? prevCount + 1 : prevCount);
+    return acc;
+  }, []);
+
+  return (
+    <section className="bg-[var(--h-canvas)] py-4">
+      {/* Ruled Exercise Header with Editorial Index */}
+      <div className="px-4 pb-2.5 flex items-start justify-between gap-2">
+        <div className="flex items-start gap-3 min-w-0">
+          <span className="font-condensed text-3xl font-extrabold text-[var(--h-accent)] leading-none tabular-nums shrink-0 mt-0.5">
+            {String(index).padStart(2, '0')}
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-display text-base font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] truncate">
+              {exercise.exerciseName}
+            </h2>
+            <div className="flex items-center gap-2 mt-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
+              <span>{exercise.primaryMuscle}</span>
+              <span className="text-[var(--h-faint)]">/</span>
+              <span>{exercise.equipment}</span>
+              {completedCount > 0 && (
+                <>
+                  <span className="text-[var(--h-faint)]">/</span>
+                  <span className="text-[var(--h-gold)] font-bold tabular-nums">
+                    {formatVolume(exerciseVolume)}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onRemoveExercise}
+          aria-label={`Remove ${exercise.exerciseName} from workout`}
+          className="px-2 py-1 -mr-1 inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-faint)] hover:text-[var(--h-ink)] hover:bg-[var(--h-hover)] transition-colors cursor-pointer shrink-0"
+        >
+          <X className="w-3.5 h-3.5" />
+          <span className="sr-only sm:not-sr-only">Remove</span>
+        </button>
+      </div>
+
+      {/* Previous Session Reference Bar */}
+      {lastPerformance && (
+        <div className="mx-4 mb-2.5 px-2.5 py-1.5 border-l-2 border-l-[var(--h-gold)] bg-[var(--h-band)] flex items-center gap-2 font-mono text-[10px] text-[var(--h-muted)]">
+          <History className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
+          <span className="truncate">
+            PREV ({formatWorkoutDate(lastPerformance.workoutDate)}):{' '}
+            <strong className="text-[var(--h-ink)] tabular-nums">
+              {lastPerformance.sets
+                .slice(0, 3)
+                .map((s) => `${formatWeight(s.weightKg)}×${s.reps}`)
+                .join(', ')}
+              {lastPerformance.sets.length > 3 ? '…' : ''}
+            </strong>
+          </span>
+        </div>
+      )}
+
+      {/* Telemetry Table Header */}
+      <div className="grid grid-cols-[44px_minmax(64px,1fr)_76px_68px_44px] items-center gap-1.5 px-4 pb-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)]">
+        <span className="text-center">SET</span>
+        <span className="text-center">PREV</span>
+        <span className="text-center">KG</span>
+        <span className="text-center">REPS</span>
+        <span className="text-center">OK</span>
+      </div>
+
+      {/* Set Rows */}
+      <div className="px-2 pb-2.5 space-y-1">
+        {exercise.sets.map((set, idx) => {
+          const previousSet = lastPerformance?.sets[idx];
+          return (
+            <SetRow
+              key={set.id}
+              set={set}
+              normalSetNumber={setNumbers[idx] ?? 1}
+              previousSet={previousSet}
+              canDelete={exercise.sets.length > 1}
+              onUpdate={(patch) => onUpdateSet(set.id, patch)}
+              onToggleComplete={() => onToggleSetComplete(set.id)}
+              onDelete={() => onDeleteSet(set.id)}
+            />
+          );
+        })}
+      </div>
+
+      {/* Add Set Strip */}
+      <div className="px-4">
+        <Button variant="secondary" size="sm" fullWidth onClick={onAddSet}>
+          <Plus className="w-3.5 h-3.5" />
+          Add Set
+        </Button>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,122 @@
+export type UserRole = 'member' | 'coach' | 'admin';
+export type UserStatus = 'active' | 'suspended';
+export type ProfileVisibility = 'public' | 'private';
+export type UnitPreference = 'lb' | 'kg';
+export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
+export type PrimaryGoal = 'hypertrophy' | 'strength' | 'powerlifting' | 'general';
+export type OAuthProvider = 'apple' | 'google' | 'meta';
+
+export interface LinkedProviderSummary {
+  provider: OAuthProvider;
+  providerEmail: string | null;
+  linkedAt: string;
+}
+
+export interface UserAccount {
+  id: string;
+  email: string;
+  emailMasked: boolean;
+  emailVerified: boolean;
+  username: string;
+  displayName: string;
+  hasPassword: boolean;
+  role: UserRole;
+  status: UserStatus;
+  profileVisibility: ProfileVisibility;
+  friendCode?: string;
+  isFriend: boolean;
+  unitPreference: UnitPreference;
+  experienceLevel: ExperienceLevel;
+  primaryGoal: PrimaryGoal;
+  bodyweight: number | null;
+  bio: string;
+  providers: OAuthProvider[];
+  oauthAccounts?: LinkedProviderSummary[];
+  workoutsCount: number;
+  lastLoginAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LifterProgressSummary {
+  userId: string;
+  displayName: string;
+  username: string;
+  unitPreference: UnitPreference;
+  rankTier: string;
+  rankTitle: string;
+  totalLabours: number;
+  totalVolumeKg: number;
+  totalSets: number;
+  dominantMuscle: string | null;
+  recentLabours: Array<{
+    id: string;
+    title: string;
+    finishedAt: number;
+    volumeKg: number;
+    setsCount: number;
+    durationMin: number;
+  }>;
+}
+
+export interface SessionItem {
+  id: string;
+  userAgent: string;
+  ipAddress: string;
+  expiresAt: string;
+  createdAt: string;
+  isCurrent: boolean;
+}
+
+export interface OAuthProviderMeta {
+  provider: OAuthProvider;
+  label: string;
+  configured: boolean;
+  callbackUrl: string;
+  scopes: string[];
+  requiredEnvVars: string[];
+  missingEnvVars: string[];
+  notes: string;
+}
+
+export interface AuditLogItem {
+  id: string;
+  userId: string | null;
+  actorUsername: string | null;
+  actorName: string | null;
+  event: string;
+  ipAddress: string;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface DemoAccountHint {
+  email: string;
+  username: string;
+  displayName: string;
+  role: UserRole;
+  password: string;
+}
+
+export interface SystemStats {
+  database: {
+    engine: string;
+    path: string;
+    tables: {
+      users: number;
+      friendships: number;
+      oauth_accounts: number;
+      sessions: number;
+      oauth_states: number;
+      auth_audit_logs: number;
+      workouts: number;
+      user_exercises: number;
+    };
+  };
+  providers: OAuthProviderMeta[];
+  recentAuditLogs: AuditLogItem[];
+  devMode: boolean;
+  demoAccounts: DemoAccountHint[];
+}
+
+export type AgoraSubTab = 'account' | 'pantheon' | 'oracle';

@@ -1,0 +1,323 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Syne", sans-serif;
+  --font-condensed: "Barlow Condensed", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Barlow Condensed", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ==========================================================================
+   HERACLES BINARY THEME SYSTEM: BONE (default) & CHARCOAL DARK
+   Functional Crimson Red accent tokens for active focus, peak load & actions
+   ========================================================================== */
+
+:root,
+[data-theme="bone"] {
+  color-scheme: light;
+
+  --h-outer: #e5ddd3;
+  --h-canvas: #f2ece6;
+  --h-surface: #f7f3ee;
+  --h-band: #e8dfd5;
+  --h-hover: #eae0d5;
+  --h-input: #f7f3ee;
+  --h-input-focus: #ffffff;
+
+  --h-rule: #d2c5b8;
+  --h-rule-soft: #dfd5ca;
+  --h-rule-strong: #b7a696;
+
+  --h-ink: #141112;
+  --h-ink-body: #3b302c;
+  --h-muted: #63554e;
+  --h-faint: #8a7b73;
+
+  --h-accent: #d91e36;
+  --h-accent-hover: #b8162a;
+  --h-accent-ink: #f7f3ee;
+  --h-accent-soft: rgba(217, 30, 54, 0.09);
+  --h-accent-border: rgba(217, 30, 54, 0.38);
+
+  --h-logo-primary: #141112;
+  --h-logo-accent: #d91e36;
+
+  --h-badge-bg: #141112;
+  --h-badge-ink: #f2ece6;
+  --h-badge-muted: #b5a59c;
+  --h-badge-accent: #ff5c6c;
+
+  --h-gold: #9e6b14;
+  --h-gold-bg: #f8efe0;
+  --h-gold-border: #dec79b;
+
+  --h-danger-bg: #ebe1d7;
+  --h-danger-ink: #5c4f4a;
+  --h-danger-border: #c2b3a3;
+
+  --h-done-bg: #e5f3ea;
+  --h-done-input: #f2faf4;
+  --h-done-border: #86ca9c;
+  --h-done-accent: #15803d;
+  --h-done-ink: #f7f3ee;
+  --h-done-text: #14532d;
+
+  --h-backdrop: rgba(20, 17, 18, 0.58);
+  --h-grain-opacity: 0.032;
+
+  --h-hatch-a: #ece4db;
+  --h-hatch-b: #ddd2c5;
+
+  --h-bar-idle: #2d2628;
+  --h-bar-idle-cap: #d91e36;
+  --h-bar-active: #d91e36;
+  --h-bar-active-cap: #141112;
+  --h-donut-track: #e5dcd2;
+
+  --h-hm1-bg: #f5cdd3;
+  --h-hm1-ink: #5c0e1b;
+  --h-hm1-border: #e8a7b1;
+  --h-hm2-bg: #e97a8a;
+  --h-hm2-ink: #141112;
+  --h-hm2-border: #dc5568;
+  --h-hm3-bg: #d91e36;
+  --h-hm3-ink: #f7f3ee;
+  --h-hm3-border: #b8162a;
+  --h-hm4-bg: #141112;
+  --h-hm4-ink: #f2ece6;
+  --h-hm4-border: #141112;
+  --h-hm4-pip: #d91e36;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Lifted Warm Charcoal / Brushed Gunmetal — comfortable, never pitch black */
+  --h-outer: #141213;
+  --h-canvas: #1b181a;
+  --h-surface: #242022;
+  --h-band: #171416;
+  --h-hover: #2e282b;
+  --h-input: #171416;
+  --h-input-focus: #201c1e;
+
+  --h-rule: #383135;
+  --h-rule-soft: #2e282c;
+  --h-rule-strong: #50464c;
+
+  --h-ink: #f2ece6;
+  --h-ink-body: #dcd4ce;
+  --h-muted: #a89d98;
+  --h-faint: #7f7470;
+
+  /* Crisp luminous red accent with functional soft/border companion tokens */
+  --h-accent: #eb2d44;
+  --h-accent-hover: #ff455b;
+  --h-accent-ink: #f7f3ee;
+  --h-accent-soft: rgba(235, 45, 68, 0.14);
+  --h-accent-border: rgba(235, 45, 68, 0.45);
+
+  --h-logo-primary: #f2ece6;
+  --h-logo-accent: #eb2d44;
+
+  --h-badge-bg: #f2ece6;
+  --h-badge-ink: #1b181a;
+  --h-badge-muted: #63585b;
+  --h-badge-accent: #d91e36;
+
+  --h-gold: #dda952;
+  --h-gold-bg: #2c2418;
+  --h-gold-border: #634d28;
+
+  --h-danger-bg: #252022;
+  --h-danger-ink: #dcd4ce;
+  --h-danger-border: #4d4348;
+
+  --h-done-bg: #1b2c21;
+  --h-done-input: #15231a;
+  --h-done-border: #3d9a61;
+  --h-done-accent: #22c55e;
+  --h-done-ink: #071f10;
+  --h-done-text: #86efac;
+
+  --h-backdrop: rgba(12, 10, 11, 0.72);
+  --h-grain-opacity: 0.036;
+
+  --h-hatch-a: #1d191b;
+  --h-hatch-b: #2a2427;
+
+  --h-bar-idle: #4a3c40;
+  --h-bar-idle-cap: #eb2d44;
+  --h-bar-active: #eb2d44;
+  --h-bar-active-cap: #f2ece6;
+  --h-donut-track: #302a2d;
+
+  --h-hm1-bg: #3f2228;
+  --h-hm1-ink: #f2ece6;
+  --h-hm1-border: #5c2e38;
+  --h-hm2-bg: #6e2330;
+  --h-hm2-ink: #f2ece6;
+  --h-hm2-border: #942c3e;
+  --h-hm3-bg: #b32438;
+  --h-hm3-ink: #f2ece6;
+  --h-hm3-border: #d92b44;
+  --h-hm4-bg: #eb2d44;
+  --h-hm4-ink: #f7f3ee;
+  --h-hm4-border: #f2ece6;
+  --h-hm4-pip: #dda952;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-condensed);
+    background-color: var(--h-canvas);
+    color: var(--h-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--h-canvas);
+    color: var(--h-ink);
+    overscroll-behavior-y: none;
+    position: relative;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 60;
+    opacity: var(--h-grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-condensed {
+  font-family: var(--font-condensed);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.chamfer {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% 100%,
+    14px 100%,
+    0 calc(100% - 14px)
+  );
+}
+
+.chamfer-sm {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% 100%,
+    8px 100%,
+    0 calc(100% - 8px)
+  );
+}
+
+.hatch-rest {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--h-hatch-a),
+    var(--h-hatch-a) 3px,
+    var(--h-hatch-b) 3px,
+    var(--h-hatch-b) 6px
+  );
+}
+
+/* Heatmap intensity tiers driven by active theme */
+.hm-0 {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--h-hatch-a),
+    var(--h-hatch-a) 3px,
+    var(--h-hatch-b) 3px,
+    var(--h-hatch-b) 6px
+  );
+  color: var(--h-faint);
+  border-color: var(--h-rule);
+}
+.hm-1 {
+  background-color: var(--h-hm1-bg);
+  color: var(--h-hm1-ink);
+  border-color: var(--h-hm1-border);
+}
+.hm-2 {
+  background-color: var(--h-hm2-bg);
+  color: var(--h-hm2-ink);
+  border-color: var(--h-hm2-border);
+}
+.hm-3 {
+  background-color: var(--h-hm3-bg);
+  color: var(--h-hm3-ink);
+  border-color: var(--h-hm3-border);
+}
+.hm-4 {
+  background-color: var(--h-hm4-bg);
+  color: var(--h-hm4-ink);
+  border-color: var(--h-hm4-border);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@keyframes slab-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: slab-rise 160ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 130ms ease-out;
+}

@@ -1,0 +1,662 @@
+import {
+  CheckCircle2,
+  Dumbbell,
+  Play,
+  Plus,
+  Timer,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Button } from '../../components/Button';
+import { EmptyState } from '../../components/EmptyState';
+import { HeraclesLogo } from '../../components/HeraclesLogo';
+import { Modal } from '../../components/Modal';
+import type {
+  ExerciseItem,
+  LastExercisePerformance,
+  RestTimerState,
+  SetEntry,
+  WorkoutSession,
+} from '../../types/fitness';
+import {
+  calculateWorkoutVolume,
+  countCompletedSets,
+  formatTimerSeconds,
+  formatVolume,
+  formatWorkoutDate,
+  isSetValidForCompletion,
+} from '../../utils/workoutMath';
+import { ExercisePickerModal } from '../exercises/ExercisePickerModal';
+import { WorkoutExerciseCard } from './WorkoutExerciseCard';
+
+interface ActiveWorkoutViewProps {
+  activeWorkout: WorkoutSession | null;
+  completedWorkoutsCount: number;
+  latestCompletedWorkout: WorkoutSession | null;
+  exercises: ExerciseItem[];
+  lastPerformanceMap: Map<string, LastExercisePerformance>;
+  restTimer: RestTimerState;
+  onStartWorkout: () => void;
+  onUpdateWorkout: (updater: (prev: WorkoutSession) => WorkoutSession) => void;
+  onAddExercises: (selected: ExerciseItem[]) => void;
+  onFinishWorkout: () => Promise<boolean>;
+  onDiscardWorkout: () => Promise<void>;
+  onCreateExercise: (exercise: ExerciseItem) => Promise<boolean>;
+  onOpenRestTimer: () => void;
+  onQuickStartRest: (seconds: number) => void;
+  onGoToExercises: () => void;
+  onGoToHistory: () => void;
+}
+
+export function ActiveWorkoutView({
+  activeWorkout,
+  completedWorkoutsCount,
+  latestCompletedWorkout,
+  exercises,
+  lastPerformanceMap,
+  restTimer,
+  onStartWorkout,
+  onUpdateWorkout,
+  onAddExercises,
+  onFinishWorkout,
+  onDiscardWorkout,
+  onCreateExercise,
+  onOpenRestTimer,
+  onQuickStartRest,
+  onGoToExercises,
+  onGoToHistory,
+}: ActiveWorkoutViewProps) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [finishModalOpen, setFinishModalOpen] = useState(false);
+  const [discardModalOpen, setDiscardModalOpen] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const startedAt = activeWorkout?.startedAt ?? null;
+
+  useEffect(() => {
+    if (startedAt === null) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [startedAt]);
+
+  const elapsedSec =
+    startedAt === null
+      ? 0
+      : Math.max(0, Math.floor((nowMs - startedAt) / 1000));
+
+  const alreadyAddedIds = useMemo(
+    () => new Set(activeWorkout?.exercises.map((e) => e.exerciseId) ?? []),
+    [activeWorkout],
+  );
+
+  if (!activeWorkout) {
+    return (
+      <div className="pb-8">
+        {/* Monumental Hero Launcher */}
+        <section className="relative px-4 pt-7 pb-6 border-b border-[var(--h-rule)] bg-[var(--h-surface)] overflow-hidden">
+          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[var(--h-accent)]" />
+
+          <div className="pl-2 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--h-gold)] block">
+                  HERACLES // THE TRIALS
+                </span>
+                <h1 className="font-display text-3xl font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-[0.98] mt-1.5">
+                  Forge Your
+                  <br />
+                  <span className="text-[var(--h-accent)]">Next Labour</span>
+                </h1>
+              </div>
+              <HeraclesLogo size={76} className="shrink-0" />
+            </div>
+
+            <p className="font-mono text-[11px] text-[var(--h-muted)] leading-relaxed max-w-xs">
+              Carve every set into stone. Measure iron tonnage, command your
+              recovery, and build your monument.
+            </p>
+
+            <Button
+              id="start-workout-btn"
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={onStartWorkout}
+            >
+              <Play className="w-4 h-4 fill-current" />
+              Begin New Labour
+            </Button>
+          </div>
+        </section>
+
+        {/* Ruled Twin Telemetry Band */}
+        <div className="grid grid-cols-2 border-b border-[var(--h-rule)] bg-[var(--h-canvas)]">
+          <button
+            type="button"
+            onClick={onGoToHistory}
+            className="text-left p-4 border-r border-[var(--h-rule)] hover:bg-[var(--h-band)] transition-colors cursor-pointer"
+          >
+            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--h-muted)] block">
+              STELE // LABOURS
+            </span>
+            <p className="font-condensed text-4xl font-extrabold text-[var(--h-ink)] tabular-nums leading-none mt-1.5">
+              {completedWorkoutsCount}
+            </p>
+            <p className="font-mono text-[10px] text-[var(--h-muted)] mt-1.5 truncate uppercase">
+              {latestCompletedWorkout
+                ? `LAST: ${formatWorkoutDate(latestCompletedWorkout.finishedAt ?? latestCompletedWorkout.startedAt)}`
+                : 'STELE UNCARVED'}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={onGoToExercises}
+            className="text-left p-4 hover:bg-[var(--h-band)] transition-colors cursor-pointer"
+          >
+            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--h-muted)] block">
+              CODEX // TRIALS
+            </span>
+            <p className="font-condensed text-4xl font-extrabold text-[var(--h-accent)] tabular-nums leading-none mt-1.5">
+              {exercises.length}
+            </p>
+            <p className="font-mono text-[10px] text-[var(--h-muted)] mt-1.5 uppercase">
+              BROWSE OR FORGE CUSTOM
+            </p>
+          </button>
+        </div>
+
+        {/* Most Recent Carved Labour Band */}
+        {latestCompletedWorkout && (
+          <section className="border-b border-[var(--h-rule)] bg-[var(--h-band)] px-4 py-4 space-y-2">
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider">
+              <span className="text-[var(--h-gold)] font-bold">
+                LATEST CARVED LABOUR
+              </span>
+              <span className="text-[var(--h-muted)]">
+                {formatWorkoutDate(
+                  latestCompletedWorkout.finishedAt ??
+                    latestCompletedWorkout.startedAt,
+                )}
+              </span>
+            </div>
+            <p className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
+              {latestCompletedWorkout.title}
+            </p>
+            <div className="flex items-center gap-4 font-mono text-[11px] text-[var(--h-muted)] tabular-nums">
+              <span>
+                {latestCompletedWorkout.exercises.length}{' '}
+                {latestCompletedWorkout.exercises.length === 1
+                  ? 'TRIAL'
+                  : 'TRIALS'}
+              </span>
+              <span>
+                {countCompletedSets(latestCompletedWorkout)}{' '}
+                {countCompletedSets(latestCompletedWorkout) === 1
+                  ? 'SET'
+                  : 'SETS'}
+              </span>
+              <span className="text-[var(--h-accent)] font-bold">
+                {formatVolume(calculateWorkoutVolume(latestCompletedWorkout))}
+              </span>
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  const totalVolume = calculateWorkoutVolume(activeWorkout);
+  const completedSetsCount = countCompletedSets(activeWorkout);
+  const totalSetsCount = activeWorkout.exercises.reduce(
+    (sum, ex) => sum + ex.sets.length,
+    0,
+  );
+  const validCompletedSetsCount = activeWorkout.exercises.reduce(
+    (sum, ex) =>
+      sum +
+      ex.sets.filter((s) => s.completed && isSetValidForCompletion(s)).length,
+    0,
+  );
+  const uncheckedSetsCount = totalSetsCount - validCompletedSetsCount;
+
+  const handleUpdateSet = (
+    workoutExerciseId: string,
+    setId: string,
+    patch: Partial<SetEntry>,
+  ) => {
+    onUpdateWorkout((prev) => ({
+      ...prev,
+      exercises: prev.exercises.map((ex) => {
+        if (ex.id !== workoutExerciseId) return ex;
+        return {
+          ...ex,
+          sets: ex.sets.map((s) => {
+            if (s.id !== setId) return s;
+            const updated: SetEntry = { ...s, ...patch };
+            if (updated.completed && !isSetValidForCompletion(updated)) {
+              updated.completed = false;
+              updated.completedAt = undefined;
+            }
+            return updated;
+          }),
+        };
+      }),
+    }));
+  };
+
+  const handleToggleSetComplete = (workoutExerciseId: string, setId: string) => {
+    onUpdateWorkout((prev) => ({
+      ...prev,
+      exercises: prev.exercises.map((ex) => {
+        if (ex.id !== workoutExerciseId) return ex;
+        return {
+          ...ex,
+          sets: ex.sets.map((s) => {
+            if (s.id !== setId) return s;
+            const nextCompleted = !s.completed;
+            if (nextCompleted && !isSetValidForCompletion(s)) {
+              return s;
+            }
+            return {
+              ...s,
+              weightKg: s.weightKg ?? 0,
+              completed: nextCompleted,
+              completedAt: nextCompleted ? Date.now() : undefined,
+            };
+          }),
+        };
+      }),
+    }));
+  };
+
+  const handleAddSet = (workoutExerciseId: string) => {
+    onUpdateWorkout((prev) => ({
+      ...prev,
+      exercises: prev.exercises.map((ex) => {
+        if (ex.id !== workoutExerciseId) return ex;
+        const prevSet = ex.sets[ex.sets.length - 1];
+        const nextSet: SetEntry = {
+          id: `set-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+          weightKg: prevSet?.weightKg ?? null,
+          reps: prevSet?.reps ?? null,
+          setType: 'normal',
+          completed: false,
+        };
+        return {
+          ...ex,
+          sets: [...ex.sets, nextSet],
+        };
+      }),
+    }));
+  };
+
+  const handleDeleteSet = (workoutExerciseId: string, setId: string) => {
+    onUpdateWorkout((prev) => ({
+      ...prev,
+      exercises: prev.exercises.map((ex) => {
+        if (ex.id !== workoutExerciseId) return ex;
+        if (ex.sets.length <= 1) return ex;
+        return {
+          ...ex,
+          sets: ex.sets.filter((s) => s.id !== setId),
+        };
+      }),
+    }));
+  };
+
+  const handleRemoveExercise = (workoutExerciseId: string) => {
+    onUpdateWorkout((prev) => ({
+      ...prev,
+      exercises: prev.exercises.filter((ex) => ex.id !== workoutExerciseId),
+    }));
+  };
+
+  const handleConfirmFinish = async () => {
+    setFinishing(true);
+    const saved = await onFinishWorkout();
+    setFinishing(false);
+    if (saved) {
+      setFinishModalOpen(false);
+    }
+  };
+
+  return (
+    <div className="pb-8">
+      {/* Sticky Bone Telemetry Header */}
+      <div className="sticky top-0 z-20 bg-[var(--h-surface)]/95 backdrop-blur-md border-b-2 border-[var(--h-accent)]">
+        <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-b border-[var(--h-rule)]">
+          <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--h-accent-soft)] border border-[var(--h-accent-border)] min-w-0">
+            <span className="h-2 w-2 bg-[var(--h-accent)] animate-pulse shrink-0" />
+            <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--h-accent)]">
+              LIVE LABOUR
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              id="open-rest-timer-btn"
+              type="button"
+              onClick={onOpenRestTimer}
+              className={[
+                'h-9 px-3 border font-mono text-xs font-bold tabular-nums inline-flex items-center gap-1.5 transition-colors cursor-pointer uppercase',
+                restTimer.status === 'running'
+                  ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
+                  : restTimer.status === 'completed'
+                    ? 'bg-[var(--h-done-accent)] border-[var(--h-done-accent)] text-[var(--h-done-ink)]'
+                    : restTimer.status === 'paused'
+                      ? 'bg-[var(--h-gold-bg)] border-[var(--h-gold)] text-[var(--h-gold)]'
+                      : 'bg-[var(--h-canvas)] border-[var(--h-rule-strong)] text-[var(--h-ink)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)]',
+              ].join(' ')}
+              aria-label="Open rest timer"
+            >
+              <Timer className="w-3.5 h-3.5" />
+              {restTimer.status === 'running' || restTimer.status === 'paused'
+                ? formatTimerSeconds(restTimer.remainingSec)
+                : restTimer.status === 'completed'
+                  ? 'DONE'
+                  : 'REST'}
+            </button>
+
+            <Button
+              id="finish-workout-btn"
+              variant="success"
+              size="sm"
+              onClick={() => setFinishModalOpen(true)}
+            >
+              Finish
+            </Button>
+          </div>
+        </div>
+
+        {/* Ruled 3-Cell Live Telemetry Bar */}
+        <div className="grid grid-cols-3 divide-x divide-[var(--h-rule)] bg-[var(--h-band)]">
+          <div className="px-3 py-1.5">
+            <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
+              ELAPSED
+            </span>
+            <span className="font-mono text-sm font-extrabold text-[var(--h-ink)] tabular-nums">
+              {formatTimerSeconds(elapsedSec)}
+            </span>
+          </div>
+
+          <div className="px-3 py-1.5">
+            <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
+              VOLUME
+            </span>
+            <span className="font-mono text-sm font-extrabold text-[var(--h-accent)] tabular-nums truncate block">
+              {formatVolume(totalVolume)}
+            </span>
+          </div>
+
+          <div className="px-3 py-1.5">
+            <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
+              SETS
+            </span>
+            <span className="font-mono text-sm font-extrabold text-[var(--h-ink)] tabular-nums">
+              {completedSetsCount}
+              <span className="text-[var(--h-muted)]">/{totalSetsCount}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Editable Session Title & Rest Presets */}
+      <div className="px-4 pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-canvas)] space-y-2.5">
+        <label className="block">
+          <span className="sr-only">Workout title</span>
+          <input
+            id="workout-title-input"
+            type="text"
+            maxLength={60}
+            value={activeWorkout.title}
+            onChange={(e) =>
+              onUpdateWorkout((prev) => ({ ...prev, title: e.target.value }))
+            }
+            placeholder="SESSION TITLE..."
+            className="w-full bg-transparent font-display text-2xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none border-b border-transparent focus:border-[var(--h-accent)] pb-1 transition-colors"
+          />
+        </label>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <span className="font-mono text-[10px] font-bold text-[var(--h-muted)] uppercase tracking-widest mr-1 shrink-0">
+            TIMER:
+          </span>
+          {[60, 90, 120, 180].map((sec) => {
+            const isActivePreset =
+              restTimer.status === 'running' && restTimer.durationSec === sec;
+            return (
+              <button
+                key={sec}
+                type="button"
+                onClick={() => onQuickStartRest(sec)}
+                className={[
+                  'px-2.5 py-1 border font-mono text-[11px] font-bold tabular-nums transition-colors cursor-pointer shrink-0',
+                  isActivePreset
+                    ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
+                    : 'bg-[var(--h-surface)] border-[var(--h-rule-strong)] text-[var(--h-ink)] hover:border-[var(--h-accent)] hover:bg-[var(--h-accent-soft)] hover:text-[var(--h-accent)]',
+                ].join(' ')}
+              >
+                {sec}S
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Ruled Exercise Ledger Blocks */}
+      {activeWorkout.exercises.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            icon={<Dumbbell className="w-6 h-6" />}
+            title="No Trials Assigned"
+            description="Summon movements from the Codex to begin carving sets and iron tonnage."
+            action={
+              <Button
+                id="empty-add-exercise-btn"
+                fullWidth
+                onClick={() => setPickerOpen(true)}
+              >
+                <Plus className="w-4 h-4" />
+                Summon Trial
+              </Button>
+            }
+          />
+        </div>
+      ) : (
+        <div className="divide-y divide-[var(--h-rule)]">
+          {activeWorkout.exercises.map((ex, idx) => (
+            <WorkoutExerciseCard
+              key={ex.id}
+              index={idx + 1}
+              exercise={ex}
+              lastPerformance={lastPerformanceMap.get(ex.exerciseId)}
+              onAddSet={() => handleAddSet(ex.id)}
+              onUpdateSet={(setId, patch) =>
+                handleUpdateSet(ex.id, setId, patch)
+              }
+              onToggleSetComplete={(setId) =>
+                handleToggleSetComplete(ex.id, setId)
+              }
+              onDeleteSet={(setId) => handleDeleteSet(ex.id, setId)}
+              onRemoveExercise={() => handleRemoveExercise(ex.id)}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Warrior Notes */}
+      <div className="px-4 py-4 border-t border-[var(--h-rule)] bg-[var(--h-band)]">
+        <label
+          htmlFor="workout-notes-input"
+          className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-2"
+        >
+          WARRIOR&apos;S FIELD NOTES (OPTIONAL)
+        </label>
+        <textarea
+          id="workout-notes-input"
+          rows={2}
+          maxLength={400}
+          value={activeWorkout.notes ?? ''}
+          onChange={(e) =>
+            onUpdateWorkout((prev) => ({ ...prev, notes: e.target.value }))
+          }
+          placeholder="Bar speed, grip, cues for the next trial..."
+          className="w-full bg-[var(--h-surface)] border border-[var(--h-rule-strong)] p-2.5 font-mono text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] resize-none"
+        />
+      </div>
+
+      {/* Bottom Session Controls */}
+      <div className="px-4 pt-4 space-y-2.5">
+        <Button
+          id="add-exercise-btn"
+          variant="primary"
+          size="lg"
+          fullWidth
+          onClick={() => setPickerOpen(true)}
+        >
+          <Plus className="w-5 h-5" />
+          Add Trial
+        </Button>
+
+        <Button
+          id="discard-workout-btn"
+          variant="danger"
+          size="md"
+          fullWidth
+          onClick={() => setDiscardModalOpen(true)}
+        >
+          <X className="w-4 h-4" />
+          Abandon Labour
+        </Button>
+      </div>
+
+      <ExercisePickerModal
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        exercises={exercises}
+        alreadyAddedIds={alreadyAddedIds}
+        onConfirmSelection={onAddExercises}
+        onCreateExercise={onCreateExercise}
+      />
+
+      {/* Seal Labour Confirmation Modal */}
+      <Modal
+        id="finish-workout-modal"
+        open={finishModalOpen}
+        onClose={() => setFinishModalOpen(false)}
+        title="Seal This Labour?"
+        subtitle={`INSCRIBE "${(activeWorkout.title || 'LABOUR').toUpperCase()}" INTO THE STELE`}
+        footer={
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="secondary"
+              className="flex-1"
+              onClick={() => setFinishModalOpen(false)}
+            >
+              Keep Forging
+            </Button>
+            {validCompletedSetsCount > 0 && (
+              <Button
+                id="confirm-finish-workout-btn"
+                variant="success"
+                className="flex-1"
+                disabled={finishing}
+                onClick={handleConfirmFinish}
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                {finishing ? 'Carving...' : 'Inscribe Labour'}
+              </Button>
+            )}
+          </div>
+        }
+      >
+        {validCompletedSetsCount === 0 ? (
+          <p className="font-mono text-xs text-[var(--h-ink-body)] leading-relaxed">
+            No completed sets recorded yet. Check off at least one valid set
+            before inscribing this labour onto your Stele, or abandon it.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 border border-[var(--h-rule)] divide-x divide-[var(--h-rule)] bg-[var(--h-surface)]">
+              <div className="p-3 text-center">
+                <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
+                  FORGE TIME
+                </span>
+                <span className="font-condensed text-2xl font-extrabold text-[var(--h-ink)] tabular-nums mt-0.5 block">
+                  {formatTimerSeconds(elapsedSec)}
+                </span>
+              </div>
+              <div className="p-3 text-center">
+                <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
+                  TONNAGE
+                </span>
+                <span className="font-condensed text-2xl font-extrabold text-[var(--h-accent)] tabular-nums mt-0.5 block">
+                  {formatVolume(totalVolume)}
+                </span>
+              </div>
+              <div className="p-3 text-center">
+                <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
+                  SEALED SETS
+                </span>
+                <span className="font-condensed text-2xl font-extrabold text-[var(--h-ink)] tabular-nums mt-0.5 block">
+                  {validCompletedSetsCount}
+                </span>
+              </div>
+            </div>
+
+            {uncheckedSetsCount > 0 && (
+              <p className="font-mono text-[11px] text-[var(--h-gold)] border-l-2 border-l-[var(--h-gold)] bg-[var(--h-gold-bg)] px-3 py-2 leading-relaxed">
+                {uncheckedSetsCount}{' '}
+                {uncheckedSetsCount === 1
+                  ? 'unchecked set will'
+                  : 'unchecked sets will'}{' '}
+                be left uncarved from the Stele.
+              </p>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      {/* Abandon Labour Modal */}
+      <Modal
+        id="discard-workout-modal"
+        open={discardModalOpen}
+        onClose={() => setDiscardModalOpen(false)}
+        title="Abandon Active Labour?"
+        subtitle="THIS TRIAL WILL BE ERASED"
+        footer={
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="secondary"
+              className="flex-1"
+              onClick={() => setDiscardModalOpen(false)}
+            >
+              Return
+            </Button>
+            <Button
+              id="confirm-discard-workout-btn"
+              variant="primary"
+              className="flex-1"
+              onClick={async () => {
+                await onDiscardWorkout();
+                setDiscardModalOpen(false);
+              }}
+            >
+              Abandon Labour
+            </Button>
+          </div>
+        }
+      >
+        <p className="font-mono text-xs text-[var(--h-ink-body)] leading-relaxed">
+          All sets forged during this active session will be erased. Your
+          inscribed Stele remains untouched.
+        </p>
+      </Modal>
+    </div>
+  );
+}

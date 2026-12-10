@@ -1,0 +1,249 @@
+import { useState, type FormEvent } from 'react';
+import { Button } from '../../components/Button';
+import { Modal } from '../../components/Modal';
+import {
+  EQUIPMENT_TYPES,
+  MUSCLE_GROUPS,
+  type EquipmentType,
+  type ExerciseItem,
+  type MuscleGroup,
+} from '../../types/fitness';
+import { createId } from '../../utils/workoutMath';
+
+interface CustomExerciseModalProps {
+  open: boolean;
+  onClose: () => void;
+  existingNames: string[];
+  onSave: (exercise: ExerciseItem) => Promise<boolean>;
+}
+
+export function CustomExerciseModal({
+  open,
+  onClose,
+  existingNames,
+  onSave,
+}: CustomExerciseModalProps) {
+  const [name, setName] = useState('');
+  const [primaryMuscle, setPrimaryMuscle] = useState<MuscleGroup>('Chest');
+  const [equipment, setEquipment] = useState<EquipmentType>('Dumbbell');
+  const [secondaryMuscles, setSecondaryMuscles] = useState<MuscleGroup[]>([]);
+  const [instructions, setInstructions] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const resetForm = () => {
+    setName('');
+    setPrimaryMuscle('Chest');
+    setEquipment('Dumbbell');
+    setSecondaryMuscles([]);
+    setInstructions('');
+    setError(null);
+  };
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
+
+  const toggleSecondary = (muscle: MuscleGroup) => {
+    if (muscle === primaryMuscle) return;
+    setSecondaryMuscles((prev) =>
+      prev.includes(muscle)
+        ? prev.filter((m) => m !== muscle)
+        : [...prev, muscle],
+    );
+  };
+
+  const handlePrimaryChange = (next: MuscleGroup) => {
+    setPrimaryMuscle(next);
+    setSecondaryMuscles((prev) => prev.filter((m) => m !== next));
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmedName = name.trim();
+    if (trimmedName.length < 2) {
+      setError('Enter a trial name (at least 2 characters).');
+      return;
+    }
+
+    const duplicate = existingNames.some(
+      (n) => n.trim().toLowerCase() === trimmedName.toLowerCase(),
+    );
+    if (duplicate) {
+      setError('A trial with this name already exists in the Codex.');
+      return;
+    }
+
+    setError(null);
+    setSaving(true);
+
+    const newExercise: ExerciseItem = {
+      id: createId('custom-ex'),
+      name: trimmedName,
+      primaryMuscle,
+      secondaryMuscles,
+      equipment,
+      instructions:
+        instructions.trim() ||
+        'Perform with controlled tempo and full range of motion.',
+      isCustom: true,
+      createdAt: Date.now(),
+    };
+
+    const ok = await onSave(newExercise);
+    setSaving(false);
+    if (ok) {
+      resetForm();
+      onClose();
+    }
+  };
+
+  return (
+    <Modal
+      id="custom-exercise-modal"
+      open={open}
+      onClose={handleClose}
+      title="Forge Custom Trial"
+      subtitle="INSCRIBE A NEW TRIAL INTO THE CODEX"
+      footer={
+        <div className="flex items-center gap-2.5">
+          <Button variant="secondary" onClick={handleClose} className="flex-1">
+            Cancel
+          </Button>
+          <Button
+            id="save-custom-exercise-btn"
+            type="submit"
+            form="custom-exercise-form"
+            disabled={saving}
+            className="flex-1"
+          >
+            {saving ? 'Forging...' : 'Forge Trial'}
+          </Button>
+        </div>
+      }
+    >
+      <form
+        id="custom-exercise-form"
+        onSubmit={handleSubmit}
+        className="space-y-4"
+      >
+        {error && (
+          <div className="px-3 py-2.5 bg-[var(--h-danger-bg)] border-l-4 border-l-[var(--h-accent)] font-mono text-[11px] text-[var(--h-danger-ink)]">
+            {error}
+          </div>
+        )}
+
+        <div>
+          <label
+            htmlFor="custom-exercise-name"
+            className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-1.5"
+          >
+            TRIAL NAME *
+          </label>
+          <input
+            id="custom-exercise-name"
+            type="text"
+            required
+            maxLength={80}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="e.g., Landmine Press"
+            className="w-full h-11 px-3 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-b-2 font-mono text-sm text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label
+              htmlFor="custom-exercise-muscle"
+              className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-1.5"
+            >
+              PRIMARY MUSCLE *
+            </label>
+            <select
+              id="custom-exercise-muscle"
+              value={primaryMuscle}
+              onChange={(e) => handlePrimaryChange(e.target.value as MuscleGroup)}
+              className="w-full h-11 px-2.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+            >
+              {MUSCLE_GROUPS.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="custom-exercise-equipment"
+              className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-1.5"
+            >
+              EQUIPMENT *
+            </label>
+            <select
+              id="custom-exercise-equipment"
+              value={equipment}
+              onChange={(e) => setEquipment(e.target.value as EquipmentType)}
+              className="w-full h-11 px-2.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+            >
+              {EQUIPMENT_TYPES.map((eq) => (
+                <option key={eq} value={eq}>
+                  {eq}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-2">
+            SECONDARY ARMOR (OPTIONAL)
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {MUSCLE_GROUPS.filter((m) => m !== primaryMuscle).map((muscle) => {
+              const selected = secondaryMuscles.includes(muscle);
+              return (
+                <button
+                  key={muscle}
+                  type="button"
+                  onClick={() => toggleSecondary(muscle)}
+                  className={[
+                    'px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer border',
+                    selected
+                      ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
+                      : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                  ].join(' ')}
+                >
+                  {muscle}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="custom-exercise-instructions"
+            className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-1.5"
+          >
+            EXECUTION DOCTRINE (OPTIONAL)
+          </label>
+          <textarea
+            id="custom-exercise-instructions"
+            rows={3}
+            maxLength={500}
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+            placeholder="Setup position, cues, or tempo notes..."
+            className="w-full p-3 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] resize-none"
+          />
+        </div>
+      </form>
+    </Modal>
+  );
+}

@@ -1,0 +1,203 @@
+import { ChevronRight, History, Play } from 'lucide-react';
+import { useState } from 'react';
+import { Button } from '../../components/Button';
+import { EmptyState } from '../../components/EmptyState';
+import type { WorkoutSession } from '../../types/fitness';
+import {
+  calculateWorkoutVolume,
+  countCompletedSets,
+  formatVolume,
+  formatWorkoutDate,
+  formatWorkoutDuration,
+  formatWorkoutTime,
+} from '../../utils/workoutMath';
+import { WorkoutDetailModal } from './WorkoutDetailModal';
+
+interface WorkoutHistoryViewProps {
+  workouts: WorkoutSession[];
+  onDeleteWorkout: (workoutId: string) => Promise<void>;
+  onStartNewWorkout: () => void;
+}
+
+export function WorkoutHistoryView({
+  workouts,
+  onDeleteWorkout,
+  onStartNewWorkout,
+}: WorkoutHistoryViewProps) {
+  const [selectedWorkout, setSelectedWorkout] = useState<WorkoutSession | null>(
+    null,
+  );
+  const [visibleCount, setVisibleCount] = useState(25);
+
+  const lifetimeVolume = workouts.reduce(
+    (sum, w) => sum + calculateWorkoutVolume(w),
+    0,
+  );
+
+  const visibleWorkouts = workouts.slice(0, visibleCount);
+  const remainingCount = Math.max(0, workouts.length - visibleWorkouts.length);
+
+  return (
+    <div className="pb-8">
+      {/* Editorial Stele Masthead */}
+      <header className="px-4 pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-surface)]">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--h-accent)] block">
+          STELE // INSCRIBED DEEDS
+        </span>
+        <div className="flex items-end justify-between gap-2 mt-1">
+          <h1 className="font-display text-2xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] leading-none">
+            Labours Archive
+          </h1>
+          <span className="font-mono text-[10px] font-bold uppercase text-[var(--h-gold)] tabular-nums">
+            {workouts.length} {workouts.length === 1 ? 'LABOUR' : 'LABOURS'}
+          </span>
+        </div>
+        {workouts.length > 0 && (
+          <p className="font-mono text-[10px] text-[var(--h-muted)] mt-1.5 tabular-nums uppercase">
+            WEIGHT OF THE WORLD:{' '}
+            <strong className="text-[var(--h-ink)]">
+              {formatVolume(lifetimeVolume)}
+            </strong>
+          </p>
+        )}
+      </header>
+
+      {workouts.length === 0 ? (
+        <div className="p-4">
+          <EmptyState
+            icon={<History className="w-6 h-6" />}
+            title="Stele Uncarved"
+            description="Seal your first labour to inscribe your tonnage, forge time, and trials into history."
+            action={
+              <Button fullWidth onClick={onStartNewWorkout}>
+                <Play className="w-4 h-4 fill-current" />
+                Begin First Labour
+              </Button>
+            }
+          />
+        </div>
+      ) : (
+        <>
+          <div
+            className="divide-y divide-[var(--h-rule)]"
+            aria-label="Completed workouts list"
+          >
+            {visibleWorkouts.map((workout, idx) => {
+              const volume = calculateWorkoutVolume(workout);
+              const completedSets = countCompletedSets(workout);
+              const timestamp = workout.finishedAt ?? workout.startedAt;
+
+              return (
+                <article
+                  key={workout.id}
+                  className="bg-[var(--h-canvas)] hover:bg-[var(--h-hover)] transition-colors"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSelectedWorkout(workout)}
+                    className="w-full text-left px-4 py-4 space-y-2.5 cursor-pointer"
+                  >
+                    {/* Top Row */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <span className="font-mono text-[11px] font-bold text-[var(--h-accent)] tabular-nums mt-0.5 shrink-0">
+                          #{String(workouts.length - idx).padStart(3, '0')}
+                        </span>
+                        <div className="min-w-0">
+                          <h2 className="font-display text-base font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] truncate">
+                            {workout.title}
+                          </h2>
+                          <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)] mt-0.5">
+                            {formatWorkoutDate(timestamp)} //{' '}
+                            {formatWorkoutTime(timestamp)}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[var(--h-muted)] mt-1 shrink-0" />
+                    </div>
+
+                    {/* Ruled Metrics Strip */}
+                    <div className="grid grid-cols-3 border border-[var(--h-rule-soft)] divide-x divide-[var(--h-rule-soft)] bg-[var(--h-surface)] font-mono text-[11px] tabular-nums">
+                      <div className="px-2.5 py-1.5">
+                        <span className="text-[9px] text-[var(--h-muted)] block">
+                          TIME
+                        </span>
+                        <span className="font-bold text-[var(--h-ink)]">
+                          {formatWorkoutDuration(
+                            workout.startedAt,
+                            workout.finishedAt,
+                          )}
+                        </span>
+                      </div>
+                      <div className="px-2.5 py-1.5">
+                        <span className="text-[9px] text-[var(--h-muted)] block">
+                          TONNAGE
+                        </span>
+                        <span className="font-bold text-[var(--h-accent)]">
+                          {formatVolume(volume)}
+                        </span>
+                      </div>
+                      <div className="px-2.5 py-1.5">
+                        <span className="text-[9px] text-[var(--h-muted)] block">
+                          SETS
+                        </span>
+                        <span className="font-bold text-[var(--h-gold)]">
+                          {completedSets}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Movement Summary Lines */}
+                    <div className="space-y-0.5 pt-0.5">
+                      {workout.exercises.slice(0, 4).map((ex) => (
+                        <div
+                          key={ex.id}
+                          className="flex items-center justify-between text-xs text-[var(--h-ink-body)] gap-2"
+                        >
+                          <span className="truncate font-condensed uppercase tracking-wide">
+                            <span className="font-mono text-[10px] text-[var(--h-accent)] mr-1.5 tabular-nums font-bold">
+                              {ex.sets.length}×
+                            </span>
+                            {ex.exerciseName}
+                          </span>
+                          <span className="font-mono text-[9px] uppercase text-[var(--h-muted)] shrink-0">
+                            {ex.primaryMuscle}
+                          </span>
+                        </div>
+                      ))}
+                      {workout.exercises.length > 4 && (
+                        <p className="font-mono text-[10px] text-[var(--h-muted)] uppercase pt-0.5">
+                          +{workout.exercises.length - 4} MORE TRIALS
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+
+          {remainingCount > 0 && (
+            <div className="px-4 pt-4">
+              <Button
+                variant="secondary"
+                size="md"
+                fullWidth
+                onClick={() => setVisibleCount((c) => c + 25)}
+              >
+                Reveal {Math.min(25, remainingCount)} More Labours (
+                {remainingCount} Remaining)
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+
+      <WorkoutDetailModal
+        workout={selectedWorkout}
+        onClose={() => setSelectedWorkout(null)}
+        onDelete={onDeleteWorkout}
+      />
+    </div>
+  );
+}

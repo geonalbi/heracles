@@ -1,0 +1,1975 @@
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import http, {
+  type IncomingMessage,
+  type ServerResponse,
+} from 'node:http';
+import path from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import {
+  areFriends,
+  cleanupExpiredTokens,
+  computeUserProgressSummary,
+  createUserSession,
+  DEMO_ACCOUNTS,
+  DEMO_PASSWORD,
+  findSessionByRawToken,
+  formatPublicUser,
+  generateUniqueFriendCode,
+  getFriendIds,
+  getLinkedOAuthAccounts,
+  getUserWorkoutCount,
+  recordAuditEvent,
+} from './db.ts';
+import {
+  completeOAuthCallback,
+  createOAuthAuthorizationStart,
+  getAllOAuthProvidersMeta,
+  isOAuthProvider,
+  type FetchLike,
+} from './oauth.ts';
+import {
+  buildClearSessionCookie,
+  buildSessionCookie,
+  hashPassword,
+  isValidExperienceLevel,
+  isValidPrimaryGoal,
+  isValidProfileVisibility,
+  isValidRole,
+  isValidStatus,
+  isValidUnitPreference,
+  LoginRateLimiter,
+  normalizeEmail,
+  normalizeFriendCode,
+  normalizeUsername,
+  parseCookies,
+  SESSION_COOKIE_NAME,
+  validateBio,
+  validateBodyweight,
+  validateDisplayName,
+  validateEmail,
+  validatePassword,
+  validateUsername,
+  verifyPassword,
+} from './security.ts';
+import type {
+  AuthAuditLogRow,
+  OAuthAccountRow,
+  ServerConfig,
+  SessionInfo,
+  SessionRow,
+  UserRow,
+} from './types.ts';
+
+const MAX_BODY_BYTES = 2 * 1024 * 1024; // 2 MB for batch workout sim payloads
+
+interface RequestContext {
+  req: IncomingMessage;
+  res: ServerResponse;
+  url: URL;
+  method: string;
+  ipAddress: string;
+  userAgent: string;
+  viewer: UserRow | null;
+  currentSession: SessionRow | null;
+  isSecureCookie: boolean;
+}
+
+function getClientIp(req: IncomingMessage): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.socket.remoteAddress || '127.0.0.1';
+}
+
+function sendJson(
+  res: ServerResponse,
+  statusCode: number,
+  body: unknown,
+  extraHeaders: Record<string, string | string[]> = {},
+): void {
+  const payload = JSON.stringify(body);
+  res.writeHead(statusCode, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    ...extraHeaders,
+  });
+  res.end(payload);
+}
+
+function sendRedirect(
+  res: ServerResponse,
+  location: string,
+  extraHeaders: Record<string, string | string[]> = {},
+): void {
+  res.writeHead(302, {
+    location,
+    'cache-control': 'no-store',
+    ...extraHeaders,
+  });
+  res.end();
+}
+
+async function readRawBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    req.on('data', (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > MAX_BODY_BYTES) {
+        reject(new Error('Request payload too large.'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', (err) => reject(err));
+  });
+}
+
+async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const raw = await readRawBody(req);
+  if (!raw.trim()) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+    throw new Error('JSON body must be an object.');
+  } catch {
+    throw new Error('Invalid JSON payload.');
+  }
+}
+
+function listUserSessions(
+  db: DatabaseSync,
+  userId: string,
+  currentSessionId: string | null,
+): SessionInfo[] {
+  const nowIso = new Date().toISOString();
+  const rows = db
+    .prepare(
+      'SELECT * FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC',
+    )
+    .all(userId, nowIso) as unknown as SessionRow[];
+
+  return rows.map((row) => ({
+    id: row.id,
+    userAgent: row.user_agent || 'Unknown client',
+    ipAddress: row.ip_address || 'unknown',
+    expiresAt: row.expires_at,
+    createdAt: row.created_at,
+    isCurrent: row.id === currentSessionId,
+  }));
+}
+
+function formatUserForViewer(
+  db: DatabaseSync,
+  user: UserRow,
+  viewer: UserRow | null,
+  includeAccountDetails = false,
+) {
+  const oauthAccounts = getLinkedOAuthAccounts(db, user.id);
+  const workoutsCount = getUserWorkoutCount(db, user.id);
+  return formatPublicUser(user, {
+    viewer,
+    oauthAccounts,
+    workoutsCount,
+    includeAccountDetails,
+  });
+}
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.json': 'application/json; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+};
+
+function tryServeStaticDist(
+  distDir: string,
+  pathname: string,
+  res: ServerResponse,
+): boolean {
+  if (!fs.existsSync(distDir)) return false;
+  const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
+  let target = path.join(distDir, safePath === '/' ? 'index.html' : safePath);
+  if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
+    target = path.join(distDir, 'index.html');
+  }
+  if (!fs.existsSync(target)) return false;
+  const ext = path.extname(target).toLowerCase();
+  res.writeHead(200, {
+    'content-type': MIME_TYPES[ext] || 'application/octet-stream',
+  });
+  fs.createReadStream(target).pipe(res);
+  return true;
+}
+
+export interface CreateAppOptions {
+  db: DatabaseSync;
+  config: ServerConfig;
+  fetchFn?: FetchLike;
+  rateLimiter?: LoginRateLimiter;
+  distDir?: string;
+}
+
+export function createHeraclesServer(options: CreateAppOptions) {
+  const { db, config, fetchFn } = options;
+  const rateLimiter = options.rateLimiter ?? new LoginRateLimiter(10, 15 * 60 * 1000);
+  const distDir = options.distDir ?? path.resolve(process.cwd(), 'dist');
+
+  const isSecureOrigin =
+    config.appOrigin.startsWith('https://') ||
+    (config.isProduction && !config.appOrigin.startsWith('http://localhost'));
+
+  async function handleRequest(
+    req: IncomingMessage,
+    res: ServerResponse,
+  ): Promise<void> {
+    const method = (req.method || 'GET').toUpperCase();
+    const hostHeader = req.headers.host || `127.0.0.1:${config.port}`;
+    const url = new URL(req.url || '/', `http://${hostHeader}`);
+    const pathname = url.pathname;
+
+    // Resolve session cookie if present
+    const cookies = parseCookies(req.headers.cookie);
+    const rawCookieToken = cookies[SESSION_COOKIE_NAME] || '';
+    const resolved = rawCookieToken ? findSessionByRawToken(db, rawCookieToken) : null;
+    const staleCookie = Boolean(rawCookieToken && !resolved);
+
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+
+    const ctx: RequestContext = {
+      req,
+      res,
+      url,
+      method,
+      ipAddress: getClientIp(req),
+      userAgent: String(req.headers['user-agent'] || ''),
+      viewer: resolved?.user ?? null,
+      currentSession: resolved?.session ?? null,
+      isSecureCookie: isSecureOrigin || forwardedProto === 'https',
+    };
+
+    try {
+      // Health check
+      if (method === 'GET' && pathname === '/api/health') {
+        sendJson(res, 200, { ok: true, service: 'heracles-api' });
+        return;
+      }
+
+      // ======================================================================
+      // AUTH: REGISTER
+      // ======================================================================
+      if (method === 'POST' && pathname === '/api/auth/register') {
+        const body = await readJsonBody(req);
+        const email = normalizeEmail(body.email);
+        const username = normalizeUsername(body.username);
+        const displayNameCheck = validateDisplayName(
+          body.displayName ?? body.display_name,
+        );
+        const password = typeof body.password === 'string' ? body.password : '';
+        const unitPref = body.unitPreference ?? body.unit_preference ?? 'kg';
+        const expLevel = body.experienceLevel ?? body.experience_level ?? 'intermediate';
+        const goal = body.primaryGoal ?? body.primary_goal ?? 'strength';
+        const bwCheck = validateBodyweight(body.bodyweight);
+        const bioCheck = validateBio(body.bio);
+
+        const fieldErrors: Record<string, string> = {};
+        const emailErr = validateEmail(email);
+        if (emailErr) fieldErrors.email = emailErr;
+        const usernameErr = validateUsername(username);
+        if (usernameErr) fieldErrors.username = usernameErr;
+        if (displayNameCheck.error) fieldErrors.displayName = displayNameCheck.error;
+        const passwordErr = validatePassword(password);
+        if (passwordErr) fieldErrors.password = passwordErr;
+        if (!isValidUnitPreference(unitPref)) {
+          fieldErrors.unitPreference = 'Unit preference must be "kg" or "lb".';
+        }
+        if (!isValidExperienceLevel(expLevel)) {
+          fieldErrors.experienceLevel =
+            'Experience level must be beginner, intermediate, or advanced.';
+        }
+        if (!isValidPrimaryGoal(goal)) {
+          fieldErrors.primaryGoal =
+            'Primary goal must be hypertrophy, strength, powerlifting, or general.';
+        }
+        if (bwCheck.error) fieldErrors.bodyweight = bwCheck.error;
+        if (bioCheck.error) fieldErrors.bio = bioCheck.error;
+
+        if (Object.keys(fieldErrors).length > 0) {
+          sendJson(res, 400, {
+            error: Object.values(fieldErrors)[0],
+            fieldErrors,
+          });
+          return;
+        }
+
+        const existingEmail = db
+          .prepare('SELECT id FROM users WHERE email = ?')
+          .get(email);
+        if (existingEmail) {
+          sendJson(res, 409, {
+            error: 'An account with this email already exists.',
+            fieldErrors: { email: 'An account with this email already exists.' },
+          });
+          return;
+        }
+
+        const existingUsername = db
+          .prepare('SELECT id FROM users WHERE username = ?')
+          .get(username);
+        if (existingUsername) {
+          sendJson(res, 409, {
+            error: 'This username is already taken.',
+            fieldErrors: { username: 'This username is already taken.' },
+          });
+          return;
+        }
+
+        const visibilityCandidate =
+          body.profileVisibility ?? body.profile_visibility ?? 'public';
+        const profileVisibility = isValidProfileVisibility(visibilityCandidate)
+          ? visibilityCandidate
+          : 'public';
+
+        const userId = randomUUID();
+        const nowIso = new Date().toISOString();
+        const passwordHash = hashPassword(password);
+        const friendCode = generateUniqueFriendCode(db);
+
+        db.prepare(`
+          INSERT INTO users (
+            id, email, email_verified, username, display_name, password_hash,
+            role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
+            bodyweight, bio, last_login_at, created_at, updated_at
+          ) VALUES (?, ?, 0, ?, ?, ?, 'member', 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          userId,
+          email,
+          username,
+          displayNameCheck.value,
+          passwordHash,
+          profileVisibility,
+          friendCode,
+          unitPref as string,
+          expLevel as string,
+          goal as string,
+          bwCheck.value,
+          bioCheck.value,
+          nowIso,
+          nowIso,
+          nowIso,
+        );
+
+        const session = createUserSession(db, {
+          userId,
+          userAgent: ctx.userAgent,
+          ipAddress: ctx.ipAddress,
+          ttlDays: config.sessionTtlDays,
+        });
+
+        recordAuditEvent(db, {
+          userId,
+          event: 'register',
+          ipAddress: ctx.ipAddress,
+          metadata: { method: 'password' },
+        });
+
+        const created = db
+          .prepare('SELECT * FROM users WHERE id = ?')
+          .get(userId) as unknown as UserRow;
+
+        sendJson(
+          res,
+          201,
+          {
+            user: formatUserForViewer(db, created, created, true),
+            sessions: listUserSessions(db, userId, session.sessionId),
+          },
+          {
+            'set-cookie': buildSessionCookie(
+              session.rawToken,
+              session.maxAgeSec,
+              ctx.isSecureCookie,
+            ),
+          },
+        );
+        return;
+      }
+
+      // ======================================================================
+      // AUTH: LOGIN
+      // ======================================================================
+      if (method === 'POST' && pathname === '/api/auth/login') {
+        const body = await readJsonBody(req);
+        const email = normalizeEmail(body.email);
+        const password = typeof body.password === 'string' ? body.password : '';
+
+        if (!email || !password) {
+          sendJson(res, 400, { error: 'Email and password are required.' });
+          return;
+        }
+
+        const limit = rateLimiter.check(ctx.ipAddress, email);
+        if (!limit.allowed) {
+          recordAuditEvent(db, {
+            userId: null,
+            event: 'login_failed',
+            ipAddress: ctx.ipAddress,
+            metadata: { reason: 'rate_limited' },
+          });
+          sendJson(
+            res,
+            429,
+            {
+              error: `Too many failed login attempts. Try again in ${limit.retryAfterSec} seconds.`,
+              retryAfterSec: limit.retryAfterSec,
+            },
+            { 'retry-after': String(limit.retryAfterSec) },
+          );
+          return;
+        }
+
+        const user = db
+          .prepare('SELECT * FROM users WHERE email = ?')
+          .get(email) as UserRow | undefined;
+
+        if (!user || !verifyPassword(password, user.password_hash)) {
+          rateLimiter.recordFailure(ctx.ipAddress, email);
+          recordAuditEvent(db, {
+            userId: user?.id ?? null,
+            event: 'login_failed',
+            ipAddress: ctx.ipAddress,
+            metadata: { reason: 'invalid_credentials' },
+          });
+          sendJson(res, 401, { error: 'Invalid email or password' });
+          return;
+        }
+
+        if (user.status === 'suspended') {
+          recordAuditEvent(db, {
+            userId: user.id,
+            event: 'login_failed',
+            ipAddress: ctx.ipAddress,
+            metadata: { reason: 'account_suspended' },
+          });
+          sendJson(res, 403, {
+            error: 'This account is suspended. Contact an administrator.',
+          });
+          return;
+        }
+
+        rateLimiter.clear(ctx.ipAddress, email);
+
+        const nowIso = new Date().toISOString();
+        db.prepare(
+          'UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?',
+        ).run(nowIso, nowIso, user.id);
+
+        const session = createUserSession(db, {
+          userId: user.id,
+          userAgent: ctx.userAgent,
+          ipAddress: ctx.ipAddress,
+          ttlDays: config.sessionTtlDays,
+        });
+
+        recordAuditEvent(db, {
+          userId: user.id,
+          event: 'login_success',
+          ipAddress: ctx.ipAddress,
+          metadata: { method: 'password' },
+        });
+
+        const updatedUser = db
+          .prepare('SELECT * FROM users WHERE id = ?')
+          .get(user.id) as unknown as UserRow;
+
+        sendJson(
+          res,
+          200,
+          {
+            user: formatUserForViewer(db, updatedUser, updatedUser, true),
+            sessions: listUserSessions(db, updatedUser.id, session.sessionId),
+          },
+          {
+            'set-cookie': buildSessionCookie(
+              session.rawToken,
+              session.maxAgeSec,
+              ctx.isSecureCookie,
+            ),
+          },
+        );
+        return;
+      }
+
+      // ======================================================================
+      // AUTH: LOGOUT & LOGOUT-ALL & REVOKE SINGLE SESSION
+      // ======================================================================
+      if (method === 'POST' && pathname === '/api/auth/logout') {
+        if (ctx.currentSession && ctx.viewer) {
+          db.prepare('DELETE FROM sessions WHERE id = ?').run(
+            ctx.currentSession.id,
+          );
+          recordAuditEvent(db, {
+            userId: ctx.viewer.id,
+            event: 'logout',
+            ipAddress: ctx.ipAddress,
+            metadata: { scope: 'current' },
+          });
+        }
+        sendJson(
+          res,
+          200,
+          { ok: true },
+          { 'set-cookie': buildClearSessionCookie(ctx.isSecureCookie) },
+        );
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/logout-all') {
+        if (!ctx.viewer || !ctx.currentSession) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+
+        const includeCurrent = url.searchParams.get('includeCurrent') === 'true';
+        const info = includeCurrent
+          ? db
+              .prepare('DELETE FROM sessions WHERE user_id = ?')
+              .run(ctx.viewer.id)
+          : db
+              .prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?')
+              .run(ctx.viewer.id, ctx.currentSession.id);
+
+        recordAuditEvent(db, {
+          userId: ctx.viewer.id,
+          event: 'logout',
+          ipAddress: ctx.ipAddress,
+          metadata: {
+            scope: includeCurrent ? 'all' : 'other_sessions',
+            revokedCount: Number(info.changes),
+          },
+        });
+
+        const headers: Record<string, string> = includeCurrent
+          ? { 'set-cookie': buildClearSessionCookie(ctx.isSecureCookie) }
+          : {};
+
+        sendJson(
+          res,
+          200,
+          {
+            ok: true,
+            revokedCount: Number(info.changes),
+            sessions: includeCurrent
+              ? []
+              : listUserSessions(db, ctx.viewer.id, ctx.currentSession.id),
+          },
+          headers,
+        );
+        return;
+      }
+
+      const sessionDeleteMatch = pathname.match(/^\/api\/auth\/sessions\/([^/]+)$/);
+      if (method === 'DELETE' && sessionDeleteMatch) {
+        if (!ctx.viewer || !ctx.currentSession) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+        const targetSessionId = decodeURIComponent(sessionDeleteMatch[1]);
+        const isSelf = targetSessionId === ctx.currentSession.id;
+        const result = db
+          .prepare('DELETE FROM sessions WHERE id = ? AND user_id = ?')
+          .run(targetSessionId, ctx.viewer.id);
+
+        if (Number(result.changes) === 0) {
+          sendJson(res, 404, { error: 'Session not found.' });
+          return;
+        }
+
+        recordAuditEvent(db, {
+          userId: ctx.viewer.id,
+          event: 'logout',
+          ipAddress: ctx.ipAddress,
+          metadata: { scope: isSelf ? 'current' : 'single_other' },
+        });
+
+        sendJson(
+          res,
+          200,
+          {
+            ok: true,
+            revokedCurrent: isSelf,
+            sessions: isSelf
+              ? []
+              : listUserSessions(db, ctx.viewer.id, ctx.currentSession.id),
+          },
+          isSelf
+            ? { 'set-cookie': buildClearSessionCookie(ctx.isSecureCookie) }
+            : {},
+        );
+        return;
+      }
+
+      // ======================================================================
+      // AUTH: ME (GET & PATCH)
+      // ======================================================================
+      if (method === 'GET' && pathname === '/api/auth/me') {
+        if (!ctx.viewer || !ctx.currentSession) {
+          sendJson(
+            res,
+            200,
+            { authenticated: false, user: null, sessions: [] },
+            staleCookie
+              ? { 'set-cookie': buildClearSessionCookie(ctx.isSecureCookie) }
+              : {},
+          );
+          return;
+        }
+
+        sendJson(res, 200, {
+          authenticated: true,
+          user: formatUserForViewer(db, ctx.viewer, ctx.viewer, true),
+          sessions: listUserSessions(db, ctx.viewer.id, ctx.currentSession.id),
+        });
+        return;
+      }
+
+      if (method === 'PATCH' && pathname === '/api/auth/me') {
+        if (!ctx.viewer || !ctx.currentSession) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+
+        const body = await readJsonBody(req);
+        const fieldErrors: Record<string, string> = {};
+
+        let nextDisplayName = ctx.viewer.display_name;
+        if (body.displayName !== undefined || body.display_name !== undefined) {
+          const check = validateDisplayName(body.displayName ?? body.display_name);
+          if (check.error) fieldErrors.displayName = check.error;
+          else nextDisplayName = check.value;
+        }
+
+        let nextUsername = ctx.viewer.username;
+        if (body.username !== undefined) {
+          const candidate = normalizeUsername(body.username);
+          const err = validateUsername(candidate);
+          if (err) {
+            fieldErrors.username = err;
+          } else if (candidate !== ctx.viewer.username) {
+            const taken = db
+              .prepare('SELECT id FROM users WHERE username = ? AND id != ?')
+              .get(candidate, ctx.viewer.id);
+            if (taken) {
+              fieldErrors.username = 'This username is already taken.';
+            } else {
+              nextUsername = candidate;
+            }
+          }
+        }
+
+        let nextUnit = ctx.viewer.unit_preference;
+        if (body.unitPreference !== undefined || body.unit_preference !== undefined) {
+          const candidate = body.unitPreference ?? body.unit_preference;
+          if (!isValidUnitPreference(candidate)) {
+            fieldErrors.unitPreference = 'Unit preference must be "kg" or "lb".';
+          } else {
+            nextUnit = candidate;
+          }
+        }
+
+        let nextExp = ctx.viewer.experience_level;
+        if (
+          body.experienceLevel !== undefined ||
+          body.experience_level !== undefined
+        ) {
+          const candidate = body.experienceLevel ?? body.experience_level;
+          if (!isValidExperienceLevel(candidate)) {
+            fieldErrors.experienceLevel =
+              'Experience level must be beginner, intermediate, or advanced.';
+          } else {
+            nextExp = candidate;
+          }
+        }
+
+        let nextGoal = ctx.viewer.primary_goal;
+        if (body.primaryGoal !== undefined || body.primary_goal !== undefined) {
+          const candidate = body.primaryGoal ?? body.primary_goal;
+          if (!isValidPrimaryGoal(candidate)) {
+            fieldErrors.primaryGoal =
+              'Primary goal must be hypertrophy, strength, powerlifting, or general.';
+          } else {
+            nextGoal = candidate;
+          }
+        }
+
+        let nextBodyweight = ctx.viewer.bodyweight;
+        if (body.bodyweight !== undefined) {
+          const check = validateBodyweight(body.bodyweight);
+          if (check.error) fieldErrors.bodyweight = check.error;
+          else nextBodyweight = check.value;
+        }
+
+        let nextBio = ctx.viewer.bio;
+        if (body.bio !== undefined) {
+          const check = validateBio(body.bio);
+          if (check.error) fieldErrors.bio = check.error;
+          else nextBio = check.value;
+        }
+
+        let nextVisibility = ctx.viewer.profile_visibility || 'public';
+        if (
+          body.profileVisibility !== undefined ||
+          body.profile_visibility !== undefined
+        ) {
+          const candidate = body.profileVisibility ?? body.profile_visibility;
+          if (!isValidProfileVisibility(candidate)) {
+            fieldErrors.profileVisibility =
+              'Profile visibility must be "public" or "private".';
+          } else {
+            nextVisibility = candidate;
+          }
+        }
+
+        if (Object.keys(fieldErrors).length > 0) {
+          const status = fieldErrors.username?.includes('taken') ? 409 : 400;
+          sendJson(res, status, {
+            error: Object.values(fieldErrors)[0],
+            fieldErrors,
+          });
+          return;
+        }
+
+        const nowIso = new Date().toISOString();
+        db.prepare(`
+          UPDATE users
+          SET display_name = ?, username = ?, profile_visibility = ?, unit_preference = ?,
+              experience_level = ?, primary_goal = ?, bodyweight = ?, bio = ?,
+              updated_at = ?
+          WHERE id = ?
+        `).run(
+          nextDisplayName,
+          nextUsername,
+          nextVisibility,
+          nextUnit,
+          nextExp,
+          nextGoal,
+          nextBodyweight,
+          nextBio,
+          nowIso,
+          ctx.viewer.id,
+        );
+
+        const updated = db
+          .prepare('SELECT * FROM users WHERE id = ?')
+          .get(ctx.viewer.id) as unknown as UserRow;
+
+        sendJson(res, 200, {
+          user: formatUserForViewer(db, updated, updated, true),
+        });
+        return;
+      }
+
+      if (
+        method === 'POST' &&
+        pathname === '/api/auth/me/friend-code/rotate'
+      ) {
+        if (!ctx.viewer || !ctx.currentSession) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+        const nextCode = generateUniqueFriendCode(db);
+        const nowIso = new Date().toISOString();
+        db.prepare(
+          'UPDATE users SET friend_code = ?, updated_at = ? WHERE id = ?',
+        ).run(nextCode, nowIso, ctx.viewer.id);
+
+        const updated = db
+          .prepare('SELECT * FROM users WHERE id = ?')
+          .get(ctx.viewer.id) as unknown as UserRow;
+
+        sendJson(res, 200, {
+          user: formatUserForViewer(db, updated, updated, true),
+        });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/auth/demo-accounts') {
+        sendJson(res, 200, {
+          devMode: !config.isProduction,
+          demoAccounts: !config.isProduction
+            ? DEMO_ACCOUNTS.map((d) => ({
+                email: d.email,
+                username: d.username,
+                displayName: d.displayName,
+                role: d.role,
+                password: DEMO_PASSWORD,
+              }))
+            : [],
+        });
+        return;
+      }
+
+      // ======================================================================
+      // AUTH: CHANGE PASSWORD
+      // ======================================================================
+      if (method === 'POST' && pathname === '/api/auth/change-password') {
+        if (!ctx.viewer || !ctx.currentSession) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+
+        const body = await readJsonBody(req);
+        const currentPassword =
+          typeof body.currentPassword === 'string' ? body.currentPassword : '';
+        const newPassword =
+          typeof body.newPassword === 'string' ? body.newPassword : '';
+
+        if (ctx.viewer.password_hash) {
+          if (!verifyPassword(currentPassword, ctx.viewer.password_hash)) {
+            sendJson(res, 400, {
+              error: 'Current password is incorrect.',
+              fieldErrors: { currentPassword: 'Current password is incorrect.' },
+            });
+            return;
+          }
+        }
+
+        const newPassErr = validatePassword(newPassword);
+        if (newPassErr) {
+          sendJson(res, 400, {
+            error: newPassErr,
+            fieldErrors: { newPassword: newPassErr },
+          });
+          return;
+        }
+
+        const nextHash = hashPassword(newPassword);
+        const nowIso = new Date().toISOString();
+        db.prepare(
+          'UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?',
+        ).run(nextHash, nowIso, ctx.viewer.id);
+
+        const revoked = db
+          .prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?')
+          .run(ctx.viewer.id, ctx.currentSession.id);
+
+        recordAuditEvent(db, {
+          userId: ctx.viewer.id,
+          event: 'password_changed',
+          ipAddress: ctx.ipAddress,
+          metadata: {
+            hadPassword: Boolean(ctx.viewer.password_hash),
+            revokedOtherSessions: Number(revoked.changes),
+          },
+        });
+
+        sendJson(res, 200, {
+          ok: true,
+          revokedOtherSessions: Number(revoked.changes),
+          sessions: listUserSessions(db, ctx.viewer.id, ctx.currentSession.id),
+        });
+        return;
+      }
+
+      // ======================================================================
+      // OAUTH 2.0 / OIDC PROVIDERS, START, AND CALLBACKS
+      // ======================================================================
+      if (method === 'GET' && pathname === '/api/auth/oauth/providers') {
+        sendJson(res, 200, {
+          appOrigin: config.appOrigin,
+          providers: getAllOAuthProvidersMeta(config),
+        });
+        return;
+      }
+
+      const oauthStartMatch = pathname.match(/^\/api\/auth\/oauth\/([^/]+)\/start$/);
+      if (method === 'GET' && oauthStartMatch) {
+        const providerRaw = oauthStartMatch[1].toLowerCase();
+        if (!isOAuthProvider(providerRaw)) {
+          sendJson(res, 404, { error: 'Unsupported OAuth provider.' });
+          return;
+        }
+
+        const wantLink = url.searchParams.get('mode') === 'link';
+        if (wantLink && !ctx.viewer) {
+          sendJson(res, 401, {
+            error: 'Sign in before linking an additional OAuth provider.',
+          });
+          return;
+        }
+
+        const started = createOAuthAuthorizationStart(
+          db,
+          providerRaw,
+          config,
+          wantLink && ctx.viewer ? ctx.viewer.id : null,
+        );
+
+        if (!started.configured) {
+          sendJson(res, 501, {
+            error: `${started.meta.label} OAuth is not configured yet. Add the required environment variables to .env and restart the API server.`,
+            ...started.meta,
+          });
+          return;
+        }
+
+        if (url.searchParams.get('format') === 'json') {
+          sendJson(res, 200, {
+            configured: true,
+            provider: providerRaw,
+            redirectUrl: started.redirectUrl,
+            callbackUrl: `${config.appOrigin}/api/auth/oauth/${providerRaw}/callback`,
+          });
+          return;
+        }
+
+        sendRedirect(res, started.redirectUrl);
+        return;
+      }
+
+      const oauthCallbackMatch = pathname.match(
+        /^\/api\/auth\/oauth\/([^/]+)\/callback$/,
+      );
+      if (
+        oauthCallbackMatch &&
+        (method === 'GET' ||
+          (method === 'POST' && oauthCallbackMatch[1].toLowerCase() === 'apple'))
+      ) {
+        const providerRaw = oauthCallbackMatch[1].toLowerCase();
+        if (!isOAuthProvider(providerRaw)) {
+          sendJson(res, 404, { error: 'Unsupported OAuth provider.' });
+          return;
+        }
+
+        let code = '';
+        let state = '';
+        let providerError = '';
+        let appleUserPayload: string | undefined;
+
+        if (method === 'POST') {
+          const raw = await readRawBody(req);
+          const form = new URLSearchParams(raw);
+          code = form.get('code') || '';
+          state = form.get('state') || '';
+          providerError = form.get('error') || '';
+          appleUserPayload = form.get('user') || undefined;
+        } else {
+          code = url.searchParams.get('code') || '';
+          state = url.searchParams.get('state') || '';
+          providerError = url.searchParams.get('error') || '';
+        }
+
+        const wantsJson = (req.headers.accept || '').includes('application/json');
+
+        if (providerError) {
+          const msg = `Provider returned error: ${providerError}`;
+          if (wantsJson) {
+            sendJson(res, 400, { error: msg });
+          } else {
+            sendRedirect(
+              res,
+              `${config.appOrigin}/?auth=oauth_error&provider=${providerRaw}&message=${encodeURIComponent(msg)}`,
+            );
+          }
+          return;
+        }
+
+        if (!code || !state) {
+          const msg = 'Missing OAuth code or state parameter.';
+          if (wantsJson) {
+            sendJson(res, 400, { error: msg });
+          } else {
+            sendRedirect(
+              res,
+              `${config.appOrigin}/?auth=oauth_error&provider=${providerRaw}&message=${encodeURIComponent(msg)}`,
+            );
+          }
+          return;
+        }
+
+        try {
+          const result = await completeOAuthCallback(db, {
+            provider: providerRaw,
+            state,
+            code,
+            appleUserPayloadRaw: appleUserPayload,
+            ipAddress: ctx.ipAddress,
+            userAgent: ctx.userAgent,
+            config,
+            fetchFn,
+          });
+
+          const cookie = buildSessionCookie(
+            result.rawToken,
+            result.maxAgeSec,
+            ctx.isSecureCookie,
+          );
+
+          sendRedirect(
+            res,
+            `${config.appOrigin}/?auth=oauth_success&provider=${result.provider}`,
+            { 'set-cookie': cookie },
+          );
+        } catch (err) {
+          const message =
+            err instanceof Error ? err.message : 'OAuth sign-in failed.';
+          if (wantsJson) {
+            sendJson(res, 400, { error: message });
+          } else {
+            sendRedirect(
+              res,
+              `${config.appOrigin}/?auth=oauth_error&provider=${providerRaw}&message=${encodeURIComponent(message)}`,
+            );
+          }
+        }
+        return;
+      }
+
+      // ======================================================================
+      // FRIENDSHIPS (SECRET ID-CODE COMPANIONS) & PROGRESS
+      // ======================================================================
+      if (method === 'POST' && pathname === '/api/friends/add') {
+        if (!ctx.viewer) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+        const body = await readJsonBody(req);
+        const code = normalizeFriendCode(body.friendCode ?? body.friend_code);
+        if (!code) {
+          sendJson(res, 400, { error: 'Enter a secret ID-code (e.g., HRC-7K4M-9X2P).' });
+          return;
+        }
+
+        const target = db
+          .prepare('SELECT * FROM users WHERE friend_code = ?')
+          .get(code) as UserRow | undefined;
+
+        if (!target || target.status === 'suspended') {
+          sendJson(res, 404, {
+            error: 'No active lifter matches that secret ID-code.',
+          });
+          return;
+        }
+
+        if (target.id === ctx.viewer.id) {
+          sendJson(res, 400, {
+            error: 'You cannot add yourself using your own secret ID-code.',
+          });
+          return;
+        }
+
+        const already = areFriends(db, ctx.viewer.id, target.id);
+        if (!already) {
+          const nowIso = new Date().toISOString();
+          const insertFriend = db.prepare(`
+            INSERT OR IGNORE INTO friendships (id, user_id, friend_id, created_at)
+            VALUES (?, ?, ?, ?)
+          `);
+          insertFriend.run(randomUUID(), ctx.viewer.id, target.id, nowIso);
+          insertFriend.run(randomUUID(), target.id, ctx.viewer.id, nowIso);
+        }
+
+        const friendPublic = formatPublicUser(target, {
+          viewer: ctx.viewer,
+          oauthAccounts: getLinkedOAuthAccounts(db, target.id),
+          workoutsCount: getUserWorkoutCount(db, target.id),
+          isFriend: true,
+          includeAccountDetails: ctx.viewer.role === 'admin',
+        });
+
+        sendJson(res, 200, {
+          friend: friendPublic,
+          alreadyFriends: already,
+        });
+        return;
+      }
+
+      const friendDeleteMatch = pathname.match(/^\/api\/friends\/([^/]+)$/);
+      if (method === 'DELETE' && friendDeleteMatch) {
+        if (!ctx.viewer) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+        const targetId = decodeURIComponent(friendDeleteMatch[1]);
+        db.prepare(
+          'DELETE FROM friendships WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)',
+        ).run(ctx.viewer.id, targetId, targetId, ctx.viewer.id);
+        sendJson(res, 200, { ok: true });
+        return;
+      }
+
+      const userProgressMatch = pathname.match(/^\/api\/users\/([^/]+)\/progress$/);
+      if (method === 'GET' && userProgressMatch) {
+        if (!ctx.viewer) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+        const targetId = decodeURIComponent(userProgressMatch[1]);
+        const target = db
+          .prepare('SELECT * FROM users WHERE id = ?')
+          .get(targetId) as UserRow | undefined;
+
+        if (!target) {
+          sendJson(res, 404, { error: 'Lifter not found.' });
+          return;
+        }
+
+        const isSelf = target.id === ctx.viewer.id;
+        const isAdmin = ctx.viewer.role === 'admin';
+        const isFriend = !isSelf && areFriends(db, ctx.viewer.id, target.id);
+        const canView =
+          isSelf ||
+          isAdmin ||
+          target.profile_visibility === 'public' ||
+          isFriend;
+
+        if (!canView) {
+          sendJson(res, 403, {
+            error:
+              'This profile is private. Add them with their secret ID-code to view progress.',
+          });
+          return;
+        }
+
+        sendJson(res, 200, {
+          progress: computeUserProgressSummary(db, target),
+        });
+        return;
+      }
+
+      // ======================================================================
+      // PANTHEON (LIFTER ROSTER): AUTHENTICATED LIST, ADMIN CREATE, ADMIN PATCH
+      // ======================================================================
+      if (method === 'GET' && pathname === '/api/users') {
+        if (!ctx.viewer) {
+          sendJson(res, 401, {
+            error: 'Sign in to access the Pantheon.',
+          });
+          return;
+        }
+
+        const search = (url.searchParams.get('search') || '').trim().toLowerCase();
+        const roleFilter = (url.searchParams.get('role') || '').trim().toLowerCase();
+        const goalFilter = (url.searchParams.get('goal') || '').trim().toLowerCase();
+        const providerFilter = (url.searchParams.get('provider') || '')
+          .trim()
+          .toLowerCase();
+        const statusFilter = (url.searchParams.get('status') || '')
+          .trim()
+          .toLowerCase();
+        const scopeFilter = (url.searchParams.get('scope') || 'all')
+          .trim()
+          .toLowerCase();
+        const visibilityFilter = (url.searchParams.get('visibility') || 'all')
+          .trim()
+          .toLowerCase();
+        const sort = (url.searchParams.get('sort') || 'newest').trim().toLowerCase();
+
+        const isAdmin = ctx.viewer.role === 'admin';
+        const friendIds = getFriendIds(db, ctx.viewer.id);
+        const whereClauses: string[] = [];
+        const params: Array<string | number> = [];
+
+        // Non-admins only see public accounts, themselves, and mutual companions (friends)
+        if (!isAdmin) {
+          whereClauses.push(
+            "(u.profile_visibility = 'public' OR u.id = ? OR EXISTS (SELECT 1 FROM friendships f WHERE f.user_id = ? AND f.friend_id = u.id))",
+          );
+          params.push(ctx.viewer.id, ctx.viewer.id);
+        }
+
+        if (scopeFilter === 'friends') {
+          whereClauses.push(
+            'EXISTS (SELECT 1 FROM friendships f WHERE f.user_id = ? AND f.friend_id = u.id)',
+          );
+          params.push(ctx.viewer.id);
+        } else if (scopeFilter === 'public') {
+          whereClauses.push("u.profile_visibility = 'public'");
+        }
+
+        if (
+          isAdmin &&
+          visibilityFilter !== 'all' &&
+          isValidProfileVisibility(visibilityFilter)
+        ) {
+          whereClauses.push('u.profile_visibility = ?');
+          params.push(visibilityFilter);
+        }
+
+        if (search) {
+          const pattern = `%${search}%`;
+          if (isAdmin) {
+            whereClauses.push(
+              '(LOWER(u.display_name) LIKE ? OR LOWER(u.username) LIKE ? OR LOWER(u.email) LIKE ?)',
+            );
+            params.push(pattern, pattern, pattern);
+          } else {
+            whereClauses.push(
+              '(LOWER(u.display_name) LIKE ? OR LOWER(u.username) LIKE ? OR (u.id = ? AND LOWER(u.email) LIKE ?))',
+            );
+            params.push(pattern, pattern, ctx.viewer.id, pattern);
+          }
+        }
+
+        if (roleFilter && roleFilter !== 'all' && isValidRole(roleFilter)) {
+          whereClauses.push('u.role = ?');
+          params.push(roleFilter);
+        }
+
+        if (goalFilter && goalFilter !== 'all' && isValidPrimaryGoal(goalFilter)) {
+          whereClauses.push('u.primary_goal = ?');
+          params.push(goalFilter);
+        }
+
+        if (statusFilter && statusFilter !== 'all' && isValidStatus(statusFilter)) {
+          whereClauses.push('u.status = ?');
+          params.push(statusFilter);
+        }
+
+        if (providerFilter && providerFilter !== 'all') {
+          if (providerFilter === 'email') {
+            whereClauses.push('u.password_hash IS NOT NULL');
+          } else if (isOAuthProvider(providerFilter)) {
+            whereClauses.push(
+              'EXISTS (SELECT 1 FROM oauth_accounts oa WHERE oa.user_id = u.id AND oa.provider = ?)',
+            );
+            params.push(providerFilter);
+          }
+        }
+
+        let orderBy = 'u.created_at DESC';
+        if (sort === 'active') {
+          orderBy = 'COALESCE(u.last_login_at, u.created_at) DESC';
+        } else if (sort === 'name') {
+          orderBy = 'LOWER(u.display_name) ASC';
+        }
+
+        const sql = `
+          SELECT u.*
+          FROM users u
+          ${whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : ''}
+          ORDER BY ${orderBy}
+        `;
+
+        const rows = db.prepare(sql).all(...params) as unknown as UserRow[];
+        const oauthRows = db
+          .prepare('SELECT * FROM oauth_accounts')
+          .all() as unknown as OAuthAccountRow[];
+        const workoutCountRows = db
+          .prepare(
+            'SELECT user_id, COUNT(*) AS count FROM workouts WHERE is_active = 0 GROUP BY user_id',
+          )
+          .all() as unknown as Array<{ user_id: string; count: number }>;
+
+        const oauthByUser = new Map<string, OAuthAccountRow[]>();
+        for (const acc of oauthRows) {
+          const list = oauthByUser.get(acc.user_id) || [];
+          list.push(acc);
+          oauthByUser.set(acc.user_id, list);
+        }
+
+        const workoutsByUser = new Map<string, number>();
+        for (const wc of workoutCountRows) {
+          workoutsByUser.set(wc.user_id, wc.count);
+        }
+
+        const users = rows.map((row) =>
+          formatPublicUser(row, {
+            viewer: ctx.viewer,
+            oauthAccounts: oauthByUser.get(row.id) || [],
+            workoutsCount: workoutsByUser.get(row.id) || 0,
+            isFriend: friendIds.has(row.id),
+            includeAccountDetails: isAdmin || ctx.viewer?.id === row.id,
+          }),
+        );
+
+        sendJson(res, 200, {
+          users,
+          total: users.length,
+          viewerRole: ctx.viewer.role,
+        });
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/users') {
+        if (!ctx.viewer) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+        if (ctx.viewer.role !== 'admin') {
+          sendJson(res, 403, { error: 'Administrator privileges required.' });
+          return;
+        }
+
+        const body = await readJsonBody(req);
+        const email = normalizeEmail(body.email);
+        const username = normalizeUsername(body.username);
+        const displayNameCheck = validateDisplayName(
+          body.displayName ?? body.display_name,
+        );
+        const password = typeof body.password === 'string' ? body.password : '';
+        const role = body.role ?? 'member';
+        const status = body.status ?? 'active';
+        const visibilityCandidate =
+          body.profileVisibility ?? body.profile_visibility ?? 'public';
+        const unitPref = body.unitPreference ?? body.unit_preference ?? 'kg';
+        const expLevel = body.experienceLevel ?? body.experience_level ?? 'intermediate';
+        const goal = body.primaryGoal ?? body.primary_goal ?? 'strength';
+        const bwCheck = validateBodyweight(body.bodyweight);
+        const bioCheck = validateBio(body.bio);
+
+        const fieldErrors: Record<string, string> = {};
+        const emailErr = validateEmail(email);
+        if (emailErr) fieldErrors.email = emailErr;
+        const usernameErr = validateUsername(username);
+        if (usernameErr) fieldErrors.username = usernameErr;
+        if (displayNameCheck.error) fieldErrors.displayName = displayNameCheck.error;
+        if (password) {
+          const passErr = validatePassword(password);
+          if (passErr) fieldErrors.password = passErr;
+        }
+        if (!isValidRole(role)) fieldErrors.role = 'Invalid role.';
+        if (!isValidStatus(status)) fieldErrors.status = 'Invalid status.';
+        if (!isValidProfileVisibility(visibilityCandidate)) {
+          fieldErrors.profileVisibility = 'Invalid visibility setting.';
+        }
+        if (!isValidUnitPreference(unitPref)) {
+          fieldErrors.unitPreference = 'Invalid unit preference.';
+        }
+        if (!isValidExperienceLevel(expLevel)) {
+          fieldErrors.experienceLevel = 'Invalid experience level.';
+        }
+        if (!isValidPrimaryGoal(goal)) fieldErrors.primaryGoal = 'Invalid primary goal.';
+        if (bwCheck.error) fieldErrors.bodyweight = bwCheck.error;
+        if (bioCheck.error) fieldErrors.bio = bioCheck.error;
+
+        if (Object.keys(fieldErrors).length > 0) {
+          sendJson(res, 400, {
+            error: Object.values(fieldErrors)[0],
+            fieldErrors,
+          });
+          return;
+        }
+
+        if (db.prepare('SELECT id FROM users WHERE email = ?').get(email)) {
+          sendJson(res, 409, {
+            error: 'An account with this email already exists.',
+            fieldErrors: { email: 'Email already exists.' },
+          });
+          return;
+        }
+
+        if (db.prepare('SELECT id FROM users WHERE username = ?').get(username)) {
+          sendJson(res, 409, {
+            error: 'This username is already taken.',
+            fieldErrors: { username: 'Username already taken.' },
+          });
+          return;
+        }
+
+        const userId = randomUUID();
+        const nowIso = new Date().toISOString();
+        const passwordHash = password ? hashPassword(password) : null;
+        const friendCode = generateUniqueFriendCode(db);
+
+        db.prepare(`
+          INSERT INTO users (
+            id, email, email_verified, username, display_name, password_hash,
+            role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
+            bodyweight, bio, last_login_at, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+        `).run(
+          userId,
+          email,
+          body.emailVerified ? 1 : 0,
+          username,
+          displayNameCheck.value,
+          passwordHash,
+          role as string,
+          status as string,
+          visibilityCandidate as string,
+          friendCode,
+          unitPref as string,
+          expLevel as string,
+          goal as string,
+          bwCheck.value,
+          bioCheck.value,
+          nowIso,
+          nowIso,
+        );
+
+        recordAuditEvent(db, {
+          userId,
+          event: 'admin_created_user',
+          ipAddress: ctx.ipAddress,
+          metadata: {
+            createdBy: ctx.viewer.id,
+            role,
+            status,
+          },
+        });
+
+        const created = db
+          .prepare('SELECT * FROM users WHERE id = ?')
+          .get(userId) as unknown as UserRow;
+
+        sendJson(res, 201, {
+          user: formatUserForViewer(db, created, ctx.viewer, true),
+        });
+        return;
+      }
+
+      const userPatchMatch = pathname.match(/^\/api\/users\/([^/]+)$/);
+      if (method === 'PATCH' && userPatchMatch) {
+        if (!ctx.viewer) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+        if (ctx.viewer.role !== 'admin') {
+          sendJson(res, 403, { error: 'Administrator privileges required.' });
+          return;
+        }
+
+        const targetId = decodeURIComponent(userPatchMatch[1]);
+        const target = db
+          .prepare('SELECT * FROM users WHERE id = ?')
+          .get(targetId) as UserRow | undefined;
+        if (!target) {
+          sendJson(res, 404, { error: 'User not found.' });
+          return;
+        }
+
+        const body = await readJsonBody(req);
+        const fieldErrors: Record<string, string> = {};
+
+        let nextRole = target.role;
+        if (body.role !== undefined) {
+          if (!isValidRole(body.role)) {
+            fieldErrors.role = 'Role must be member, coach, or admin.';
+          } else {
+            nextRole = body.role;
+          }
+        }
+
+        let nextStatus = target.status;
+        if (body.status !== undefined) {
+          if (!isValidStatus(body.status)) {
+            fieldErrors.status = 'Status must be active or suspended.';
+          } else {
+            nextStatus = body.status;
+          }
+        }
+
+        if (target.id === ctx.viewer.id) {
+          if (nextRole !== 'admin') {
+            sendJson(res, 400, {
+              error: 'Administrators cannot demote their own account.',
+            });
+            return;
+          }
+          if (nextStatus === 'suspended') {
+            sendJson(res, 400, {
+              error: 'Administrators cannot suspend their own account.',
+            });
+            return;
+          }
+        }
+
+        let nextDisplayName = target.display_name;
+        if (body.displayName !== undefined || body.display_name !== undefined) {
+          const check = validateDisplayName(body.displayName ?? body.display_name);
+          if (check.error) fieldErrors.displayName = check.error;
+          else nextDisplayName = check.value;
+        }
+
+        let nextGoal = target.primary_goal;
+        if (body.primaryGoal !== undefined || body.primary_goal !== undefined) {
+          const candidate = body.primaryGoal ?? body.primary_goal;
+          if (!isValidPrimaryGoal(candidate)) {
+            fieldErrors.primaryGoal = 'Invalid primary goal.';
+          } else {
+            nextGoal = candidate;
+          }
+        }
+
+        let nextExp = target.experience_level;
+        if (
+          body.experienceLevel !== undefined ||
+          body.experience_level !== undefined
+        ) {
+          const candidate = body.experienceLevel ?? body.experience_level;
+          if (!isValidExperienceLevel(candidate)) {
+            fieldErrors.experienceLevel = 'Invalid experience level.';
+          } else {
+            nextExp = candidate;
+          }
+        }
+
+        if (Object.keys(fieldErrors).length > 0) {
+          sendJson(res, 400, {
+            error: Object.values(fieldErrors)[0],
+            fieldErrors,
+          });
+          return;
+        }
+
+        const nowIso = new Date().toISOString();
+        db.prepare(`
+          UPDATE users
+          SET role = ?, status = ?, display_name = ?, primary_goal = ?,
+              experience_level = ?, updated_at = ?
+          WHERE id = ?
+        `).run(
+          nextRole,
+          nextStatus,
+          nextDisplayName,
+          nextGoal,
+          nextExp,
+          nowIso,
+          target.id,
+        );
+
+        let revokedSessions = 0;
+        if (nextStatus === 'suspended') {
+          const del = db
+            .prepare('DELETE FROM sessions WHERE user_id = ?')
+            .run(target.id);
+          revokedSessions = Number(del.changes);
+        }
+
+        recordAuditEvent(db, {
+          userId: target.id,
+          event: 'admin_updated_user',
+          ipAddress: ctx.ipAddress,
+          metadata: {
+            updatedBy: ctx.viewer.id,
+            previousRole: target.role,
+            nextRole,
+            previousStatus: target.status,
+            nextStatus,
+            revokedSessions,
+          },
+        });
+
+        const updated = db
+          .prepare('SELECT * FROM users WHERE id = ?')
+          .get(target.id) as unknown as UserRow;
+
+        sendJson(res, 200, {
+          user: formatUserForViewer(db, updated, ctx.viewer, true),
+          revokedSessions,
+        });
+        return;
+      }
+
+      // ======================================================================
+      // SYSTEM STATS & AUDIT LOGS (ADMIN ONLY)
+      // ======================================================================
+      if (method === 'GET' && pathname === '/api/system/stats') {
+        if (!ctx.viewer) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+        if (ctx.viewer.role !== 'admin') {
+          sendJson(res, 403, { error: 'Administrator privileges required.' });
+          return;
+        }
+
+        cleanupExpiredTokens(db);
+
+        const countTable = (table: string): number => {
+          const row = db
+            .prepare(`SELECT COUNT(*) AS count FROM ${table}`)
+            .get() as { count: number } | undefined;
+          return row?.count ?? 0;
+        };
+
+        const auditRows = db
+          .prepare(`
+            SELECT a.*, u.username AS actor_username, u.display_name AS actor_name
+            FROM auth_audit_logs a
+            LEFT JOIN users u ON u.id = a.user_id
+            ORDER BY a.created_at DESC
+            LIMIT 25
+          `)
+          .all() as unknown as Array<
+          AuthAuditLogRow & {
+            actor_username: string | null;
+            actor_name: string | null;
+          }
+        >;
+
+        const recentAuditLogs = auditRows.map((row) => {
+          let metadata: Record<string, unknown> = {};
+          try {
+            metadata = JSON.parse(row.metadata) as Record<string, unknown>;
+          } catch {
+            metadata = {};
+          }
+          return {
+            id: row.id,
+            userId: row.user_id,
+            actorUsername: row.actor_username,
+            actorName: row.actor_name,
+            event: row.event,
+            ipAddress: row.ip_address,
+            metadata,
+            createdAt: row.created_at,
+          };
+        });
+
+        sendJson(res, 200, {
+          database: {
+            engine: 'SQLite (node:sqlite WAL)',
+            path: config.dbPath === ':memory:' ? ':memory:' : path.basename(config.dbPath),
+            tables: {
+              users: countTable('users'),
+              friendships: countTable('friendships'),
+              oauth_accounts: countTable('oauth_accounts'),
+              sessions: countTable('sessions'),
+              oauth_states: countTable('oauth_states'),
+              auth_audit_logs: countTable('auth_audit_logs'),
+              workouts: countTable('workouts'),
+              user_exercises: countTable('user_exercises'),
+            },
+          },
+          providers: getAllOAuthProvidersMeta(config),
+          recentAuditLogs,
+          devMode: !config.isProduction,
+          demoAccounts: !config.isProduction
+            ? DEMO_ACCOUNTS.map((d) => ({
+                email: d.email,
+                username: d.username,
+                displayName: d.displayName,
+                role: d.role,
+                password: DEMO_PASSWORD,
+              }))
+            : [],
+        });
+        return;
+      }
+
+      // ======================================================================
+      // USER-OWNED TRAINING DATA (Workouts & Custom Exercises linked to user_id)
+      // ======================================================================
+      if (pathname.startsWith('/api/training/')) {
+        if (!ctx.viewer) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+        const userId = ctx.viewer.id;
+
+        if (method === 'GET' && pathname === '/api/training/state') {
+          const workoutRows = db
+            .prepare(
+              'SELECT * FROM workouts WHERE user_id = ? ORDER BY COALESCE(finished_at, started_at) DESC',
+            )
+            .all(userId) as unknown as Array<{
+            id: string;
+            title: string;
+            started_at: number;
+            finished_at: number | null;
+            notes: string | null;
+            exercises_json: string;
+            is_demo: number;
+            is_active: number;
+          }>;
+
+          let activeWorkout: unknown = null;
+          const completedWorkouts: unknown[] = [];
+
+          for (const row of workoutRows) {
+            const parsed = {
+              id: row.id,
+              title: row.title,
+              startedAt: row.started_at,
+              finishedAt: row.finished_at,
+              ...(row.notes ? { notes: row.notes } : {}),
+              exercises: JSON.parse(row.exercises_json),
+              ...(row.is_demo ? { isDemo: true } : {}),
+            };
+            if (row.is_active) {
+              activeWorkout = parsed;
+            } else {
+              completedWorkouts.push(parsed);
+            }
+          }
+
+          const customRows = db
+            .prepare(
+              'SELECT * FROM user_exercises WHERE user_id = ? ORDER BY LOWER(name) ASC',
+            )
+            .all(userId) as unknown as Array<{
+            id: string;
+            name: string;
+            primary_muscle: string;
+            secondary_muscles_json: string;
+            equipment: string;
+            instructions: string;
+            created_at: number;
+          }>;
+
+          const customExercises = customRows.map((row) => ({
+            id: row.id,
+            name: row.name,
+            primaryMuscle: row.primary_muscle,
+            secondaryMuscles: JSON.parse(row.secondary_muscles_json),
+            equipment: row.equipment,
+            instructions: row.instructions,
+            isCustom: true,
+            createdAt: row.created_at,
+          }));
+
+          sendJson(res, 200, {
+            activeWorkout,
+            completedWorkouts,
+            customExercises,
+          });
+          return;
+        }
+
+        if (method === 'PUT' && pathname === '/api/training/active-workout') {
+          const body = await readJsonBody(req);
+          const session = body.session as
+            | {
+                id: string;
+                title: string;
+                startedAt: number;
+                finishedAt: number | null;
+                notes?: string;
+                exercises: unknown[];
+              }
+            | null
+            | undefined;
+
+          db.prepare(
+            'DELETE FROM workouts WHERE user_id = ? AND is_active = 1',
+          ).run(userId);
+
+          if (session && typeof session.id === 'string') {
+            const nowIso = new Date().toISOString();
+            db.prepare(`
+              INSERT OR REPLACE INTO workouts (
+                id, user_id, title, started_at, finished_at, notes,
+                exercises_json, is_demo, is_active, created_at, updated_at
+              ) VALUES (?, ?, ?, ?, NULL, ?, ?, 0, 1, ?, ?)
+            `).run(
+              session.id,
+              userId,
+              String(session.title || 'Active Labour'),
+              Number(session.startedAt || Date.now()),
+              session.notes ? String(session.notes) : null,
+              JSON.stringify(Array.isArray(session.exercises) ? session.exercises : []),
+              nowIso,
+              nowIso,
+            );
+          }
+
+          sendJson(res, 200, { ok: true });
+          return;
+        }
+
+        if (method === 'POST' && pathname === '/api/training/workouts') {
+          const body = await readJsonBody(req);
+          const session = body.session as
+            | {
+                id: string;
+                title: string;
+                startedAt: number;
+                finishedAt: number | null;
+                notes?: string;
+                exercises: unknown[];
+                isDemo?: boolean;
+              }
+            | undefined;
+
+          if (!session || typeof session.id !== 'string') {
+            sendJson(res, 400, { error: 'Valid workout session is required.' });
+            return;
+          }
+
+          const nowIso = new Date().toISOString();
+          db.prepare(`
+            INSERT OR REPLACE INTO workouts (
+              id, user_id, title, started_at, finished_at, notes,
+              exercises_json, is_demo, is_active, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+          `).run(
+            session.id,
+            userId,
+            String(session.title || 'Labour'),
+            Number(session.startedAt || Date.now()),
+            Number(session.finishedAt || Date.now()),
+            session.notes ? String(session.notes) : null,
+            JSON.stringify(Array.isArray(session.exercises) ? session.exercises : []),
+            session.isDemo ? 1 : 0,
+            nowIso,
+            nowIso,
+          );
+
+          sendJson(res, 201, { ok: true });
+          return;
+        }
+
+        if (method === 'POST' && pathname === '/api/training/workouts/batch') {
+          const body = await readJsonBody(req);
+          const sessions = Array.isArray(body.sessions) ? body.sessions : [];
+          const nowIso = new Date().toISOString();
+
+          const stmt = db.prepare(`
+            INSERT OR REPLACE INTO workouts (
+              id, user_id, title, started_at, finished_at, notes,
+              exercises_json, is_demo, is_active, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+          `);
+
+          db.exec('BEGIN');
+          try {
+            for (const item of sessions) {
+              const s = item as {
+                id?: string;
+                title?: string;
+                startedAt?: number;
+                finishedAt?: number | null;
+                notes?: string;
+                exercises?: unknown[];
+                isDemo?: boolean;
+              };
+              if (!s || typeof s.id !== 'string') continue;
+              const scopedId = `${userId.slice(0, 8)}_${s.id}`;
+              stmt.run(
+                scopedId,
+                userId,
+                String(s.title || 'Labour'),
+                Number(s.startedAt || Date.now()),
+                Number(s.finishedAt || Date.now()),
+                s.notes ? String(s.notes) : null,
+                JSON.stringify(Array.isArray(s.exercises) ? s.exercises : []),
+                s.isDemo ? 1 : 0,
+                nowIso,
+                nowIso,
+              );
+            }
+            db.exec('COMMIT');
+          } catch (txErr) {
+            db.exec('ROLLBACK');
+            throw txErr;
+          }
+
+          sendJson(res, 201, { ok: true, count: sessions.length });
+          return;
+        }
+
+        if (method === 'DELETE' && pathname === '/api/training/workouts/demo') {
+          db.prepare(
+            'DELETE FROM workouts WHERE user_id = ? AND is_demo = 1 AND is_active = 0',
+          ).run(userId);
+          sendJson(res, 200, { ok: true });
+          return;
+        }
+
+        const deleteWorkoutMatch = pathname.match(
+          /^\/api\/training\/workouts\/([^/]+)$/,
+        );
+        if (method === 'DELETE' && deleteWorkoutMatch) {
+          const workoutId = decodeURIComponent(deleteWorkoutMatch[1]);
+          db.prepare('DELETE FROM workouts WHERE id = ? AND user_id = ?').run(
+            workoutId,
+            userId,
+          );
+          sendJson(res, 200, { ok: true });
+          return;
+        }
+
+        if (method === 'POST' && pathname === '/api/training/exercises') {
+          const body = await readJsonBody(req);
+          const ex = body.exercise as
+            | {
+                id: string;
+                name: string;
+                primaryMuscle: string;
+                secondaryMuscles?: string[];
+                equipment: string;
+                instructions: string;
+                createdAt?: number;
+              }
+            | undefined;
+
+          if (!ex || typeof ex.id !== 'string' || typeof ex.name !== 'string') {
+            sendJson(res, 400, { error: 'Valid exercise payload is required.' });
+            return;
+          }
+
+          db.prepare(`
+            INSERT OR REPLACE INTO user_exercises (
+              id, user_id, name, primary_muscle, secondary_muscles_json,
+              equipment, instructions, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          `).run(
+            ex.id,
+            userId,
+            ex.name.trim(),
+            String(ex.primaryMuscle || 'Full Body'),
+            JSON.stringify(Array.isArray(ex.secondaryMuscles) ? ex.secondaryMuscles : []),
+            String(ex.equipment || 'Other'),
+            String(ex.instructions || ''),
+            Number(ex.createdAt || Date.now()),
+          );
+
+          sendJson(res, 201, { ok: true });
+          return;
+        }
+
+        const deleteExMatch = pathname.match(
+          /^\/api\/training\/exercises\/([^/]+)$/,
+        );
+        if (method === 'DELETE' && deleteExMatch) {
+          const exId = decodeURIComponent(deleteExMatch[1]);
+          db.prepare(
+            'DELETE FROM user_exercises WHERE id = ? AND user_id = ?',
+          ).run(exId, userId);
+          sendJson(res, 200, { ok: true });
+          return;
+        }
+      }
+
+      if (pathname.startsWith('/api/')) {
+        sendJson(res, 404, { error: `Unknown API route: ${method} ${pathname}` });
+        return;
+      }
+
+      if (method === 'GET' && tryServeStaticDist(distDir, pathname, res)) {
+        return;
+      }
+
+      sendJson(res, 404, { error: 'Not found' });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Internal server error.';
+      const status = message.includes('Invalid JSON') || message.includes('too large')
+        ? 400
+        : 500;
+      sendJson(res, status, { error: message });
+    }
+  }
+
+  const server = http.createServer((req, res) => {
+    void handleRequest(req, res);
+  });
+
+  return { server, db, rateLimiter, config };
+}

@@ -1,0 +1,927 @@
+import { LogIn, LogOut, ShieldCheck, Timer, User } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { heraclesApi } from './api/heraclesApi';
+import { ErrorBanner } from './components/ErrorBanner';
+import { HeraclesLogo } from './components/HeraclesLogo';
+import { ThemeModeSwitcher } from './components/ThemeModeSwitcher';
+import { generateMockWorkoutSimulation } from './data/mockSimulationData';
+import { SEED_EXERCISES } from './data/seedExercises';
+import { AgoraHubView } from './features/agora/AgoraHubView';
+import { ExerciseCatalogView } from './features/exercises/ExerciseCatalogView';
+import { ReportsView } from './features/reports/ReportsView';
+import { ActiveWorkoutView } from './features/workouts/ActiveWorkoutView';
+import { RestTimerSheet } from './features/workouts/RestTimerSheet';
+import { useRestTimer } from './features/workouts/useRestTimer';
+import { WorkoutHistoryView } from './features/workouts/WorkoutHistoryView';
+import {
+  createFitnessRepository,
+  type FitnessRepository,
+} from './storage/fitnessRepository';
+import type {
+  AgoraSubTab,
+  DemoAccountHint,
+  OAuthProviderMeta,
+  SessionItem,
+  SystemStats,
+  UserAccount,
+} from './types/auth';
+import type {
+  AppTab,
+  ExerciseItem,
+  RestTimerState,
+  WorkoutExercise,
+  WorkoutSession,
+} from './types/fitness';
+import {
+  applyThemeToDocument,
+  loadSavedTheme,
+  saveTheme,
+  type ThemeMode,
+} from './utils/theme';
+import {
+  buildLastPerformanceMap,
+  createId,
+  formatTimerSeconds,
+  sanitizeWorkoutForFinish,
+} from './utils/workoutMath';
+
+function createDefaultWorkoutTitle(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Dawn Labour';
+  if (hour < 17) return 'Zenith Labour';
+  return 'Dusk Labour';
+}
+
+function buildWorkoutExercise(exercise: ExerciseItem): WorkoutExercise {
+  return {
+    id: createId('wex'),
+    exerciseId: exercise.id,
+    exerciseName: exercise.name,
+    primaryMuscle: exercise.primaryMuscle,
+    equipment: exercise.equipment,
+    sets: [
+      {
+        id: createId('set'),
+        weightKg: null,
+        reps: null,
+        setType: 'normal',
+        completed: false,
+      },
+    ],
+  };
+}
+
+function mergeSeedAndCustomExercises(custom: ExerciseItem[]): ExerciseItem[] {
+  const byId = new Map<string, ExerciseItem>();
+  for (const ex of SEED_EXERCISES) byId.set(ex.id, ex);
+  for (const ex of custom) byId.set(ex.id, ex);
+  return Array.from(byId.values()).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+interface BannerMessage {
+  text: string;
+  tone: 'error' | 'warning';
+}
+
+const NAV_STATIONS: Array<{ id: AppTab; code: string; label: string }> = [
+  { id: 'workout', code: '01', label: 'LABOUR' },
+  { id: 'exercises', code: '02', label: 'CODEX' },
+  { id: 'history', code: '03', label: 'STELE' },
+  { id: 'reports', code: '04', label: 'ATLAS' },
+  { id: 'agora', code: '05', label: 'AGORA' },
+];
+
+export default function App() {
+  const repoRef = useRef<FitnessRepository | null>(null);
+
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadSavedTheme());
+  const [tab, setTab] = useState<AppTab>('reports');
+  const [agoraSubTab, setAgoraSubTab] = useState<AgoraSubTab>('account');
+  const [loading, setLoading] = useState(true);
+  const [banner, setBanner] = useState<BannerMessage | null>(null);
+
+  // Auth, Pantheon & Admin Oracle state
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
+  const [sessions, setSessions] = useState<SessionItem[]>([]);
+  const [oauthProviders, setOAuthProviders] = useState<OAuthProviderMeta[]>([]);
+  const [demoAccounts, setDemoAccounts] = useState<DemoAccountHint[]>([]);
+  const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+
+  const currentUserRef = useRef<UserAccount | null>(null);
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
+
+  useEffect(() => {
+    applyThemeToDocument(themeMode);
+  }, [themeMode]);
+
+  const handleChangeTheme = useCallback((next: ThemeMode) => {
+    setThemeMode(next);
+    saveTheme(next);
+  }, []);
+
+  const [exercises, setExercises] = useState<ExerciseItem[]>(SEED_EXERCISES);
+  const [activeWorkout, setActiveWorkout] = useState<WorkoutSession | null>(null);
+  const [completedWorkouts, setCompletedWorkouts] = useState<WorkoutSession[]>([]);
+  const [initialTimerState, setInitialTimerState] = useState<RestTimerState | null>(
+    null,
+  );
+  const [restSheetOpen, setRestSheetOpen] = useState(false);
+
+  const reportError = useCallback((err: unknown, fallbackMessage: string) => {
+    const message =
+      err instanceof Error && err.message ? err.message : fallbackMessage;
+    setBanner({ text: message, tone: 'error' });
+  }, []);
+
+  const refreshSystemStats = useCallback(async (forceAdmin = false) => {
+    if (!forceAdmin && currentUserRef.current?.role !== 'admin') {
+      return;
+    }
+    setStatsLoading(true);
+    try {
+      const stats = await heraclesApi.getSystemStats();
+      setSystemStats(stats);
+      setOAuthProviders(stats.providers);
+    } catch {
+      // Admin stats unavailable or server offline
+    } finally {
+      setStatsLoading(false);
+    }
+  }, []);
+
+  const loadLocalTrainingData = useCallback(async (repo: FitnessRepository) => {
+    const [loadedExercises, loadedActive, loadedHistory, loadedTimer] =
+      await Promise.all([
+        repo.getExercises(),
+        repo.getActiveWorkout(),
+        repo.getCompletedWorkouts(),
+        repo.getRestTimerState(),
+      ]);
+
+    setExercises(loadedExercises.length > 0 ? loadedExercises : SEED_EXERCISES);
+    setActiveWorkout(loadedActive);
+    setCompletedWorkouts(loadedHistory);
+    if (loadedTimer) {
+      setInitialTimerState(loadedTimer);
+    }
+    return { loadedActive };
+  }, []);
+
+  const loadUserTrainingData = useCallback(async () => {
+    const state = await heraclesApi.getTrainingState();
+    setExercises(mergeSeedAndCustomExercises(state.customExercises));
+    setActiveWorkout(state.activeWorkout);
+    setCompletedWorkouts(state.completedWorkouts);
+    return { loadedActive: state.activeWorkout };
+  }, []);
+
+  const persistRestTimer = useCallback(
+    (state: RestTimerState) => {
+      const repo = repoRef.current;
+      if (!repo) return;
+      void repo.saveRestTimerState(state).catch((err) => {
+        reportError(err, 'Failed to save rest timer state locally.');
+      });
+    },
+    [reportError],
+  );
+
+  const {
+    timer: restTimer,
+    start: startRestTimer,
+    selectPreset: selectRestPreset,
+    pause: pauseRestTimer,
+    resume: resumeRestTimer,
+    reset: resetRestTimer,
+    skip: skipRestTimer,
+    adjust: adjustRestTimer,
+    toggleMute: toggleRestMute,
+  } = useRestTimer(initialTimerState, persistRestTimer);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function bootstrap() {
+      try {
+        // Check OAuth redirect query params
+        const searchParams = new URLSearchParams(window.location.search);
+        const authStatus = searchParams.get('auth');
+        const authMessage = searchParams.get('message');
+        if (authStatus === 'oauth_error') {
+          setBanner({
+            text: authMessage || 'OAuth sign-in did not complete.',
+            tone: 'error',
+          });
+          setTab('agora');
+          setAgoraSubTab('account');
+          window.history.replaceState({}, '', window.location.pathname);
+        } else if (authStatus === 'oauth_success') {
+          setTab('agora');
+          setAgoraSubTab('account');
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+
+        const [repoResult, meResult, providersResult, demoResult] =
+          await Promise.all([
+            createFitnessRepository(),
+            heraclesApi.getMe().catch(() => null),
+            heraclesApi.getOAuthProviders().catch(() => null),
+            heraclesApi.getDemoAccounts().catch(() => null),
+          ]);
+
+        if (cancelled) return;
+        repoRef.current = repoResult.repository;
+
+        if (repoResult.warning) {
+          setBanner({ text: repoResult.warning, tone: 'warning' });
+        }
+
+        if (providersResult) {
+          setOAuthProviders(providersResult.providers);
+        }
+        if (demoResult) {
+          setDemoAccounts(demoResult.demoAccounts);
+        }
+
+        if (meResult?.authenticated && meResult.user) {
+          setCurrentUser(meResult.user);
+          setSessions(meResult.sessions);
+          if (meResult.user.role === 'admin') {
+            void heraclesApi
+              .getSystemStats()
+              .then((stats) => {
+                if (!cancelled) {
+                  setSystemStats(stats);
+                  setOAuthProviders(stats.providers);
+                }
+              })
+              .catch(() => undefined);
+          }
+          const { loadedActive } = await loadUserTrainingData();
+          if (!cancelled && loadedActive && !authStatus) {
+            setTab('workout');
+          }
+          const loadedTimer = await repoResult.repository.getRestTimerState();
+          if (!cancelled && loadedTimer) {
+            setInitialTimerState(loadedTimer);
+          }
+        } else {
+          const { loadedActive } = await loadLocalTrainingData(
+            repoResult.repository,
+          );
+          if (!cancelled && loadedActive && !authStatus) {
+            setTab('workout');
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          reportError(
+            err,
+            'Local storage could not be initialized. Using temporary in-memory session.',
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void bootstrap();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadLocalTrainingData, loadUserTrainingData, reportError]);
+
+  const handleAuthenticated = useCallback(
+    (user: UserAccount, nextSessions: SessionItem[]) => {
+      setCurrentUser(user);
+      setSessions(nextSessions);
+      setBanner(null);
+      if (user.role === 'admin') {
+        void refreshSystemStats(true);
+      } else {
+        setSystemStats(null);
+      }
+      void loadUserTrainingData().catch((err) => {
+        reportError(err, 'Could not load your training records from database.');
+      });
+    },
+    [loadUserTrainingData, refreshSystemStats, reportError],
+  );
+
+  const handleLoggedOut = useCallback(() => {
+    setCurrentUser(null);
+    setSessions([]);
+    setSystemStats(null);
+    setAgoraSubTab('account');
+    const repo = repoRef.current;
+    if (repo) {
+      void loadLocalTrainingData(repo);
+    } else {
+      setActiveWorkout(null);
+      setCompletedWorkouts([]);
+      setExercises(SEED_EXERCISES);
+    }
+  }, [loadLocalTrainingData]);
+
+  const handleQuickSignOut = useCallback(async () => {
+    try {
+      await heraclesApi.logout();
+    } catch {
+      // ignore network error and clear client state
+    }
+    handleLoggedOut();
+  }, [handleLoggedOut]);
+
+  const lastPerformanceMap = useMemo(
+    () => buildLastPerformanceMap(completedWorkouts),
+    [completedWorkouts],
+  );
+
+  const persistActiveWorkout = useCallback(
+    (session: WorkoutSession | null) => {
+      if (currentUserRef.current) {
+        void heraclesApi.saveActiveWorkout(session).catch((err) => {
+          reportError(err, 'Could not sync active labour to database.');
+        });
+        return;
+      }
+      const repo = repoRef.current;
+      if (!repo) return;
+      void repo.saveActiveWorkout(session).catch((err) => {
+        reportError(
+          err,
+          'Could not save active workout to local storage. Changes stay in memory.',
+        );
+      });
+    },
+    [reportError],
+  );
+
+  const handleStartWorkout = useCallback(
+    (initialExercises: ExerciseItem[] = []) => {
+      const newSession: WorkoutSession = {
+        id: createId('workout'),
+        title: createDefaultWorkoutTitle(),
+        startedAt: Date.now(),
+        finishedAt: null,
+        exercises: initialExercises.map(buildWorkoutExercise),
+      };
+      setActiveWorkout(newSession);
+      persistActiveWorkout(newSession);
+      setTab('workout');
+    },
+    [persistActiveWorkout],
+  );
+
+  const handleUpdateWorkout = useCallback(
+    (updater: (prev: WorkoutSession) => WorkoutSession) => {
+      setActiveWorkout((prev) => {
+        if (!prev) return prev;
+        const next = updater(prev);
+        persistActiveWorkout(next);
+        return next;
+      });
+    },
+    [persistActiveWorkout],
+  );
+
+  const handleAddExercisesToWorkout = useCallback(
+    (selected: ExerciseItem[]) => {
+      if (selected.length === 0) return;
+
+      setActiveWorkout((prev) => {
+        if (!prev) {
+          const started: WorkoutSession = {
+            id: createId('workout'),
+            title: createDefaultWorkoutTitle(),
+            startedAt: Date.now(),
+            finishedAt: null,
+            exercises: selected.map(buildWorkoutExercise),
+          };
+          persistActiveWorkout(started);
+          return started;
+        }
+
+        const next: WorkoutSession = {
+          ...prev,
+          exercises: [...prev.exercises, ...selected.map(buildWorkoutExercise)],
+        };
+        persistActiveWorkout(next);
+        return next;
+      });
+    },
+    [persistActiveWorkout],
+  );
+
+  const handleAddSingleFromCatalog = useCallback(
+    (exercise: ExerciseItem) => {
+      handleAddExercisesToWorkout([exercise]);
+      setTab('workout');
+    },
+    [handleAddExercisesToWorkout],
+  );
+
+  const handleFinishWorkout = useCallback(async (): Promise<boolean> => {
+    if (!activeWorkout) return false;
+
+    const sanitized = sanitizeWorkoutForFinish(activeWorkout, Date.now());
+    if (sanitized.exercises.length === 0) {
+      setBanner({
+        text: 'Complete at least one valid set before saving the workout.',
+        tone: 'warning',
+      });
+      return false;
+    }
+
+    if (currentUserRef.current) {
+      try {
+        await heraclesApi.saveCompletedWorkout(sanitized);
+        await heraclesApi.saveActiveWorkout(null);
+      } catch (err) {
+        reportError(
+          err,
+          'Could not save completed labour to database. Please try again.',
+        );
+        return false;
+      }
+    } else {
+      const repo = repoRef.current;
+      if (repo) {
+        try {
+          await repo.saveCompletedWorkout(sanitized);
+          await repo.saveActiveWorkout(null);
+        } catch (err) {
+          reportError(
+            err,
+            'Could not save completed workout to storage. Please try again.',
+          );
+          return false;
+        }
+      }
+    }
+
+    setCompletedWorkouts((prev) => [sanitized, ...prev]);
+    setActiveWorkout(null);
+    skipRestTimer();
+    setTab('history');
+    void refreshSystemStats();
+    return true;
+  }, [activeWorkout, refreshSystemStats, reportError, skipRestTimer]);
+
+  const handleDiscardWorkout = useCallback(async (): Promise<void> => {
+    if (currentUserRef.current) {
+      try {
+        await heraclesApi.saveActiveWorkout(null);
+      } catch (err) {
+        reportError(err, 'Could not clear active labour from database.');
+      }
+    } else {
+      const repo = repoRef.current;
+      if (repo) {
+        try {
+          await repo.saveActiveWorkout(null);
+        } catch (err) {
+          reportError(err, 'Could not clear active workout from storage.');
+        }
+      }
+    }
+    setActiveWorkout(null);
+    skipRestTimer();
+  }, [reportError, skipRestTimer]);
+
+  const handleCreateExercise = useCallback(
+    async (exercise: ExerciseItem): Promise<boolean> => {
+      if (currentUserRef.current) {
+        try {
+          await heraclesApi.saveCustomExercise(exercise);
+        } catch (err) {
+          reportError(err, 'Could not save custom trial to database.');
+          return false;
+        }
+      } else {
+        const repo = repoRef.current;
+        if (repo) {
+          try {
+            await repo.saveExercise(exercise);
+          } catch (err) {
+            reportError(err, 'Could not save custom exercise to local storage.');
+            return false;
+          }
+        }
+      }
+      setExercises((prev) =>
+        [...prev, exercise].sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      void refreshSystemStats();
+      return true;
+    },
+    [refreshSystemStats, reportError],
+  );
+
+  const handleDeleteExercise = useCallback(
+    async (exerciseId: string): Promise<void> => {
+      if (currentUserRef.current) {
+        try {
+          await heraclesApi.deleteCustomExercise(exerciseId);
+        } catch (err) {
+          reportError(err, 'Could not delete custom trial from database.');
+          return;
+        }
+      } else {
+        const repo = repoRef.current;
+        if (repo) {
+          try {
+            await repo.deleteExercise(exerciseId);
+          } catch (err) {
+            reportError(err, 'Could not delete exercise from local storage.');
+            return;
+          }
+        }
+      }
+      setExercises((prev) => prev.filter((e) => e.id !== exerciseId));
+      void refreshSystemStats();
+    },
+    [refreshSystemStats, reportError],
+  );
+
+  const handleDeleteCompletedWorkout = useCallback(
+    async (workoutId: string): Promise<void> => {
+      if (currentUserRef.current) {
+        try {
+          await heraclesApi.deleteCompletedWorkout(workoutId);
+        } catch (err) {
+          reportError(err, 'Could not delete labour from database.');
+          return;
+        }
+      } else {
+        const repo = repoRef.current;
+        if (repo) {
+          try {
+            await repo.deleteCompletedWorkout(workoutId);
+          } catch (err) {
+            reportError(err, 'Could not delete workout from history.');
+            return;
+          }
+        }
+      }
+      setCompletedWorkouts((prev) => prev.filter((w) => w.id !== workoutId));
+      void refreshSystemStats();
+    },
+    [refreshSystemStats, reportError],
+  );
+
+  const handleLoadSimulation = useCallback(async (): Promise<void> => {
+    const mockSessions = generateMockWorkoutSimulation();
+    if (currentUserRef.current) {
+      try {
+        await heraclesApi.saveCompletedWorkoutsBatch(mockSessions);
+        await loadUserTrainingData();
+        void refreshSystemStats();
+        return;
+      } catch (err) {
+        reportError(err, 'Could not store simulated labours in database.');
+        return;
+      }
+    }
+
+    const repo = repoRef.current;
+    if (repo) {
+      try {
+        await repo.saveCompletedWorkoutsBatch(mockSessions);
+      } catch (err) {
+        reportError(err, 'Could not store simulated workouts locally.');
+        return;
+      }
+    }
+    setCompletedWorkouts((prev) => {
+      const userWorkouts = prev.filter((w) => !w.isDemo);
+      return [...userWorkouts, ...mockSessions].sort(
+        (a, b) => (b.finishedAt ?? b.startedAt) - (a.finishedAt ?? a.startedAt),
+      );
+    });
+  }, [loadUserTrainingData, refreshSystemStats, reportError]);
+
+  const handleClearDemoData = useCallback(async (): Promise<void> => {
+    if (currentUserRef.current) {
+      try {
+        await heraclesApi.clearDemoWorkouts();
+        setCompletedWorkouts((prev) => prev.filter((w) => !w.isDemo));
+        void refreshSystemStats();
+        return;
+      } catch (err) {
+        reportError(err, 'Could not clear simulated labours from database.');
+        return;
+      }
+    }
+
+    const repo = repoRef.current;
+    if (repo) {
+      try {
+        await repo.clearDemoWorkouts();
+      } catch (err) {
+        reportError(err, 'Could not clear simulated demo workouts.');
+        return;
+      }
+    }
+    setCompletedWorkouts((prev) => prev.filter((w) => !w.isDemo));
+  }, [refreshSystemStats, reportError]);
+
+  const handleQuickStartRest = useCallback(
+    (seconds: number) => {
+      selectRestPreset(seconds);
+      setRestSheetOpen(true);
+    },
+    [selectRestPreset],
+  );
+
+  const openAgora = useCallback((sub: AgoraSubTab) => {
+    setAgoraSubTab(sub);
+    setTab('agora');
+  }, []);
+
+  const showFloatingTimer =
+    tab !== 'workout' &&
+    (restTimer.status === 'running' ||
+      restTimer.status === 'paused' ||
+      restTimer.status === 'completed');
+
+  return (
+    <div className="min-h-dvh bg-[var(--h-outer)] text-[var(--h-ink)] flex justify-center">
+      {/* Creamy Bone Mobile-First Monolith Shell */}
+      <div className="w-full max-w-lg min-h-dvh flex flex-col bg-[var(--h-canvas)] sm:border-x sm:border-[var(--h-rule)] relative">
+        {/* HERACLES Brand Masthead + Compact Identity Strip */}
+        {!(tab === 'workout' && activeWorkout) && (
+          <>
+            <div className="px-4 py-2.5 border-b-2 border-[var(--h-accent)] bg-[var(--h-surface)] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <HeraclesLogo size={36} className="shrink-0" />
+                <div className="min-w-0">
+                  <span className="font-display text-base sm:text-lg font-extrabold uppercase tracking-[0.08em] sm:tracking-[0.12em] text-[var(--h-ink)] leading-none block truncate">
+                    HERACLES
+                  </span>
+                  <span className="font-mono text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] block mt-0.5 truncate">
+                    XII LABOURS // FORGE
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {activeWorkout && (
+                  <button
+                    type="button"
+                    onClick={() => setTab('workout')}
+                    className="inline-flex items-center gap-1.5 px-2 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider chamfer-sm cursor-pointer shrink-0"
+                  >
+                    <span className="h-2 w-2 bg-[var(--h-surface)] animate-pulse" />
+                    LIVE
+                  </button>
+                )}
+                <ThemeModeSwitcher mode={themeMode} onChange={handleChangeTheme} />
+              </div>
+            </div>
+
+            {/* Slim Identity & Auth Strip */}
+            <div className="px-4 py-1.5 border-b border-[var(--h-rule)] bg-[var(--h-band)] flex items-center justify-between gap-2">
+              {currentUser ? (
+                <>
+                  <button
+                    id="identity-strip-account-btn"
+                    type="button"
+                    onClick={() => openAgora('account')}
+                    className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[var(--h-ink)] hover:text-[var(--h-accent)] transition-colors min-w-0 cursor-pointer"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-[var(--h-accent)] shrink-0" />
+                    <span className="font-bold truncate">@{currentUser.username}</span>
+                    <span className="px-1 py-0.5 bg-[var(--h-surface)] border border-[var(--h-rule)] text-[8.5px] font-extrabold uppercase text-[var(--h-muted)] shrink-0">
+                      {currentUser.role}
+                    </span>
+                    <span className="text-[9px] text-[var(--h-muted)] uppercase hidden sm:inline">
+                      · {currentUser.unitPreference}
+                    </span>
+                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openAgora('pantheon')}
+                      className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
+                    >
+                      PANTHEON
+                    </button>
+                    <span className="text-[var(--h-faint)]">/</span>
+                    <button
+                      id="identity-strip-signout-btn"
+                      type="button"
+                      onClick={() => void handleQuickSignOut()}
+                      className="inline-flex items-center gap-1 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-accent)] hover:underline cursor-pointer"
+                    >
+                      <LogOut className="w-3 h-3" />
+                      OUT
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-wider text-[var(--h-muted)] truncate">
+                    <User className="w-3 h-3 text-[var(--h-faint)] shrink-0" />
+                    GUEST LEDGER
+                  </span>
+                  <button
+                    id="identity-strip-signin-btn"
+                    type="button"
+                    onClick={() => openAgora('account')}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[9.5px] font-extrabold uppercase tracking-wider hover:bg-[var(--h-accent-hover)] cursor-pointer chamfer-sm shrink-0"
+                  >
+                    <LogIn className="w-3 h-3" />
+                    Sign In
+                  </button>
+                </>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* Non-blocking Alert Tape */}
+        {banner && (
+          <ErrorBanner
+            message={banner.text}
+            tone={banner.tone}
+            onDismiss={() => setBanner(null)}
+          />
+        )}
+
+        {/* Main Content */}
+        <main className="flex-1 pb-24">
+          {loading ? (
+            <div className="px-4 py-20 text-center space-y-3">
+              <HeraclesLogo size={48} className="mx-auto animate-pulse" />
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--h-muted)]">
+                AWAKENING THE FORGE...
+              </p>
+            </div>
+          ) : tab === 'workout' ? (
+            <ActiveWorkoutView
+              activeWorkout={activeWorkout}
+              completedWorkoutsCount={completedWorkouts.length}
+              latestCompletedWorkout={completedWorkouts[0] ?? null}
+              exercises={exercises}
+              lastPerformanceMap={lastPerformanceMap}
+              restTimer={restTimer}
+              onStartWorkout={() => handleStartWorkout([])}
+              onUpdateWorkout={handleUpdateWorkout}
+              onAddExercises={handleAddExercisesToWorkout}
+              onFinishWorkout={handleFinishWorkout}
+              onDiscardWorkout={handleDiscardWorkout}
+              onCreateExercise={handleCreateExercise}
+              onOpenRestTimer={() => setRestSheetOpen(true)}
+              onQuickStartRest={handleQuickStartRest}
+              onGoToExercises={() => setTab('exercises')}
+              onGoToHistory={() => setTab('history')}
+            />
+          ) : tab === 'exercises' ? (
+            <ExerciseCatalogView
+              exercises={exercises}
+              lastPerformanceMap={lastPerformanceMap}
+              hasActiveWorkout={Boolean(activeWorkout)}
+              onCreateExercise={handleCreateExercise}
+              onDeleteExercise={handleDeleteExercise}
+              onAddToWorkout={handleAddSingleFromCatalog}
+            />
+          ) : tab === 'history' ? (
+            <WorkoutHistoryView
+              workouts={completedWorkouts}
+              onDeleteWorkout={handleDeleteCompletedWorkout}
+              onStartNewWorkout={() => {
+                if (activeWorkout) {
+                  setTab('workout');
+                } else {
+                  handleStartWorkout([]);
+                }
+              }}
+            />
+          ) : tab === 'reports' ? (
+            <ReportsView
+              workouts={completedWorkouts}
+              themeMode={themeMode}
+              onLoadSimulation={handleLoadSimulation}
+              onClearDemoData={handleClearDemoData}
+            />
+          ) : (
+            <AgoraHubView
+              subTab={agoraSubTab}
+              onSubTabChange={setAgoraSubTab}
+              currentUser={currentUser}
+              sessions={sessions}
+              providers={oauthProviders}
+              demoAccounts={demoAccounts}
+              systemStats={systemStats}
+              statsLoading={statsLoading}
+              onAuthenticated={handleAuthenticated}
+              onUserUpdated={setCurrentUser}
+              onSessionsUpdated={setSessions}
+              onLoggedOut={handleLoggedOut}
+              onRefreshStats={() => void refreshSystemStats()}
+            />
+          )}
+        </main>
+
+        {/* Floating Rest Chronograph Tape */}
+        {showFloatingTimer && (
+          <div className="fixed bottom-18 left-1/2 -translate-x-1/2 w-full max-w-lg px-4 z-30 pointer-events-none">
+            <button
+              type="button"
+              onClick={() => setRestSheetOpen(true)}
+              className={[
+                'pointer-events-auto w-full px-3.5 py-2.5 border-l-4 border-y border-r shadow-lg shadow-black/25 flex items-center justify-between font-mono text-xs font-extrabold uppercase cursor-pointer',
+                restTimer.status === 'completed'
+                  ? 'bg-[var(--h-done-bg)] border-[var(--h-done-accent)] text-[var(--h-done-text)]'
+                  : 'bg-[var(--h-badge-bg)] border-[var(--h-accent)] text-[var(--h-badge-ink)]',
+              ].join(' ')}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Timer className="w-4 h-4 text-[var(--h-accent)]" />
+                {restTimer.status === 'completed'
+                  ? 'REST COMPLETE'
+                  : restTimer.status === 'paused'
+                    ? 'REST PAUSED'
+                    : 'REST ACTIVE'}
+              </span>
+              <span className="text-sm tabular-nums">
+                {formatTimerSeconds(restTimer.remainingSec)}
+              </span>
+            </button>
+          </div>
+        )}
+
+        {/* Indexed 5-Station Bottom Control Rail */}
+        <nav
+          aria-label="Primary navigation"
+          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)] border-t border-[var(--h-rule-strong)] z-30 safe-bottom"
+        >
+          <div className="grid grid-cols-5 h-16 divide-x divide-[var(--h-rule-soft)]">
+            {NAV_STATIONS.map((station) => {
+              const active = tab === station.id;
+              return (
+                <button
+                  key={station.id}
+                  id={`nav-tab-${station.id}`}
+                  type="button"
+                  onClick={() => setTab(station.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={[
+                    'relative flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer px-0.5',
+                    active
+                      ? 'bg-[var(--h-accent-soft)] text-[var(--h-ink)]'
+                      : 'text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-canvas)]',
+                  ].join(' ')}
+                >
+                  {active && (
+                    <span className="absolute top-0 left-0 right-0 h-[3px] bg-[var(--h-accent)]" />
+                  )}
+
+                  <span
+                    className={[
+                      'font-mono text-[9px] font-bold tracking-widest flex items-center gap-1',
+                      active ? 'text-[var(--h-accent)]' : 'text-[var(--h-faint)]',
+                    ].join(' ')}
+                  >
+                    {station.code}
+                    {station.id === 'workout' && activeWorkout && (
+                      <span className="h-1.5 w-1.5 bg-[var(--h-done-accent)] inline-block" />
+                    )}
+                    {station.id === 'agora' && currentUser && (
+                      <span className="h-1.5 w-1.5 bg-[var(--h-accent)] inline-block" />
+                    )}
+                  </span>
+
+                  <span className="font-condensed text-[13px] font-extrabold uppercase tracking-[0.11em] leading-none">
+                    {station.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Global Rest Chronograph Sheet */}
+        <RestTimerSheet
+          open={restSheetOpen}
+          onClose={() => setRestSheetOpen(false)}
+          timer={restTimer}
+          onStart={startRestTimer}
+          onSelectPreset={selectRestPreset}
+          onPause={pauseRestTimer}
+          onResume={resumeRestTimer}
+          onReset={resetRestTimer}
+          onSkip={skipRestTimer}
+          onAdjust={adjustRestTimer}
+          onToggleMute={toggleRestMute}
+        />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,838 @@
+import {
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Globe,
+  KeyRound,
+  Link2,
+  Lock,
+  LogOut,
+  Mail,
+  MonitorSmartphone,
+  RefreshCw,
+  Save,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
+import { Button } from '../../components/Button';
+import type {
+  ExperienceLevel,
+  OAuthProviderMeta,
+  PrimaryGoal,
+  ProfileVisibility,
+  SessionItem,
+  UnitPreference,
+  UserAccount,
+} from '../../types/auth';
+import { OAuthSetupModal, ProviderGlyph } from '../auth/OAuthBrandIcons';
+import { PasswordStrengthMeter } from '../auth/PasswordStrengthMeter';
+
+interface MyAccountViewProps {
+  user: UserAccount;
+  sessions: SessionItem[];
+  providers: OAuthProviderMeta[];
+  onUserUpdated: (user: UserAccount) => void;
+  onSessionsUpdated: (sessions: SessionItem[]) => void;
+  onLoggedOut: () => void;
+}
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function MyAccountView({
+  user,
+  sessions,
+  providers,
+  onUserUpdated,
+  onSessionsUpdated,
+  onLoggedOut,
+}: MyAccountViewProps) {
+  const [displayName, setDisplayName] = useState(user.displayName);
+  const [username, setUsername] = useState(user.username);
+  const [profileVisibility, setProfileVisibility] = useState<ProfileVisibility>(
+    user.profileVisibility,
+  );
+  const [unitPreference, setUnitPreference] = useState<UnitPreference>(
+    user.unitPreference,
+  );
+  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>(
+    user.experienceLevel,
+  );
+  const [primaryGoal, setPrimaryGoal] = useState<PrimaryGoal>(user.primaryGoal);
+  const [bodyweight, setBodyweight] = useState(
+    user.bodyweight !== null ? String(user.bodyweight) : '',
+  );
+  const [bio, setBio] = useState(user.bio);
+
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMessage, setProfileMessage] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+
+  // Privacy / secret ID-code state
+  const [visibilityBusy, setVisibilityBusy] = useState(false);
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
+  const [privacyFeedback, setPrivacyFeedback] = useState<string | null>(null);
+
+  // Change password state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwMessage, setPwMessage] = useState<string | null>(null);
+  const [pwError, setPwError] = useState<string | null>(null);
+
+  // Session actions
+  const [sessionBusy, setSessionBusy] = useState(false);
+  const [sessionFeedback, setSessionFeedback] = useState<string | null>(null);
+  const [setupModalProvider, setSetupModalProvider] =
+    useState<OAuthProviderMeta | null>(null);
+
+  const handleSaveProfile = async (e: FormEvent) => {
+    e.preventDefault();
+    setProfileError(null);
+    setProfileMessage(null);
+    setProfileSaving(true);
+
+    try {
+      const parsedBw =
+        bodyweight.trim() === '' ? null : Number.parseFloat(bodyweight.trim());
+      const res = await heraclesApi.updateMe({
+        displayName: displayName.trim(),
+        username: username.trim().toLowerCase(),
+        profileVisibility,
+        unitPreference,
+        experienceLevel,
+        primaryGoal,
+        bodyweight: parsedBw,
+        bio: bio.trim(),
+      });
+      onUserUpdated(res.user);
+      setProfileMessage('Lifter profile inscribed.');
+    } catch (err) {
+      setProfileError(
+        err instanceof ApiRequestError
+          ? err.message
+          : 'Could not update profile.',
+      );
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const handleToggleVisibility = async (next: ProfileVisibility) => {
+    if (next === profileVisibility || visibilityBusy) return;
+    setProfileVisibility(next);
+    setVisibilityBusy(true);
+    setPrivacyFeedback(null);
+    try {
+      const res = await heraclesApi.updateMe({ profileVisibility: next });
+      onUserUpdated(res.user);
+      setPrivacyFeedback(
+        next === 'private'
+          ? 'Account set to PRIVATE. Only companions with your secret ID-code can find you and view your progress.'
+          : 'Account set to PUBLIC. Visible in the Pantheon hall.',
+      );
+    } catch (err) {
+      setProfileVisibility(user.profileVisibility);
+      setPrivacyFeedback(
+        err instanceof Error ? err.message : 'Could not update visibility.',
+      );
+    } finally {
+      setVisibilityBusy(false);
+    }
+  };
+
+  const handleCopyFriendCode = async () => {
+    if (!user.friendCode) return;
+    try {
+      await navigator.clipboard.writeText(user.friendCode);
+      setCodeCopied(true);
+      window.setTimeout(() => setCodeCopied(false), 1800);
+    } catch {
+      // Clipboard blocked in sandbox
+    }
+  };
+
+  const handleRotateFriendCode = async () => {
+    setCodeBusy(true);
+    setPrivacyFeedback(null);
+    try {
+      const res = await heraclesApi.rotateFriendCode();
+      onUserUpdated(res.user);
+      setPrivacyFeedback(
+        'Secret ID-code regenerated. Your previous code is no longer valid.',
+      );
+    } catch (err) {
+      setPrivacyFeedback(
+        err instanceof Error ? err.message : 'Could not rotate secret ID-code.',
+      );
+    } finally {
+      setCodeBusy(false);
+    }
+  };
+
+  const handleChangePassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setPwError(null);
+    setPwMessage(null);
+    setPwSaving(true);
+    try {
+      const res = await heraclesApi.changePassword({
+        currentPassword,
+        newPassword,
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      onSessionsUpdated(res.sessions);
+      onUserUpdated({ ...user, hasPassword: true });
+      setPwMessage(
+        res.revokedOtherSessions > 0
+          ? `Password updated. Revoked ${res.revokedOtherSessions} other active ${res.revokedOtherSessions === 1 ? 'session' : 'sessions'}.`
+          : 'Password updated.',
+      );
+    } catch (err) {
+      setPwError(
+        err instanceof ApiRequestError
+          ? err.message
+          : 'Could not change password.',
+      );
+    } finally {
+      setPwSaving(false);
+    }
+  };
+
+  const handleLogoutCurrent = async () => {
+    setSessionBusy(true);
+    try {
+      await heraclesApi.logout();
+      onLoggedOut();
+    } finally {
+      setSessionBusy(false);
+    }
+  };
+
+  const handleLogoutOthers = async () => {
+    setSessionBusy(true);
+    setSessionFeedback(null);
+    try {
+      const res = await heraclesApi.logoutAll(false);
+      onSessionsUpdated(res.sessions);
+      setSessionFeedback(
+        res.revokedCount > 0
+          ? `Signed out ${res.revokedCount} other ${res.revokedCount === 1 ? 'session' : 'sessions'}.`
+          : 'No other active sessions to revoke.',
+      );
+    } catch (err) {
+      setSessionFeedback(
+        err instanceof Error ? err.message : 'Failed to revoke other sessions.',
+      );
+    } finally {
+      setSessionBusy(false);
+    }
+  };
+
+  const handleRevokeSession = async (sessionId: string) => {
+    setSessionBusy(true);
+    setSessionFeedback(null);
+    try {
+      const res = await heraclesApi.revokeSession(sessionId);
+      if (res.revokedCurrent) {
+        onLoggedOut();
+      } else {
+        onSessionsUpdated(res.sessions);
+        setSessionFeedback('Session revoked.');
+      }
+    } catch (err) {
+      setSessionFeedback(
+        err instanceof Error ? err.message : 'Could not revoke session.',
+      );
+    } finally {
+      setSessionBusy(false);
+    }
+  };
+
+  const handleConnectProvider = (prov: OAuthProviderMeta) => {
+    if (!prov.configured) {
+      setSetupModalProvider(prov);
+      return;
+    }
+    window.location.assign(`/api/auth/oauth/${prov.provider}/start?mode=link`);
+  };
+
+  return (
+    <div className="px-4 py-5 space-y-5 pb-8">
+      {/* Identity Hero Strip */}
+      <section className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-accent)] p-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--h-accent)] block">
+            MY ACCOUNT // {user.role.toUpperCase()}
+          </span>
+          <h2 className="font-display text-xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] truncate mt-0.5">
+            {user.displayName}
+          </h2>
+          <p className="font-mono text-[11px] text-[var(--h-muted)] truncate mt-0.5">
+            @{user.username} · {user.email}
+          </p>
+        </div>
+        <Button
+          id="account-signout-btn"
+          variant="danger"
+          size="sm"
+          className="shrink-0 whitespace-nowrap"
+          disabled={sessionBusy}
+          onClick={() => void handleLogoutCurrent()}
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          Sign Out
+        </Button>
+      </section>
+
+      {/* Section 1: Privacy Visibility & Secret Companion ID-Code */}
+      <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3.5">
+        <div className="border-b border-[var(--h-rule-soft)] pb-2">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
+            01 // PRIVACY & COMPANION SEAL
+          </span>
+          <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
+            Pantheon Visibility & Secret ID-Code
+          </h3>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5 bg-[var(--h-band)] border border-[var(--h-rule-strong)] p-1">
+          <button
+            id="visibility-public-btn"
+            type="button"
+            disabled={visibilityBusy}
+            onClick={() => void handleToggleVisibility('public')}
+            className={[
+              'py-2.5 px-2 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 transition-colors cursor-pointer',
+              profileVisibility === 'public'
+                ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
+                : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+            ].join(' ')}
+          >
+            <Globe className="w-3.5 h-3.5 shrink-0" />
+            Public
+          </button>
+          <button
+            id="visibility-private-btn"
+            type="button"
+            disabled={visibilityBusy}
+            onClick={() => void handleToggleVisibility('private')}
+            className={[
+              'py-2.5 px-2 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 transition-colors cursor-pointer',
+              profileVisibility === 'private'
+                ? 'bg-[var(--h-badge-bg)] text-[var(--h-badge-ink)] chamfer-sm'
+                : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+            ].join(' ')}
+          >
+            <Lock className="w-3.5 h-3.5 shrink-0" />
+            Private
+          </button>
+        </div>
+
+        <p className="font-mono text-[10px] text-[var(--h-muted)] leading-relaxed">
+          {profileVisibility === 'public'
+            ? 'PUBLIC: Signed-in lifters can see your profile and training progress in the Pantheon.'
+            : 'PRIVATE: Hidden from the Pantheon. Only companions you share your secret ID-code with can link and view your progress.'}
+        </p>
+
+        {/* Secret ID-Code Display */}
+        {user.friendCode && (
+          <div className="p-3 bg-[var(--h-band)] border border-[var(--h-rule-strong)] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]">
+                YOUR SECRET ID-CODE
+              </span>
+              <span className="font-mono text-[9px] uppercase text-[var(--h-gold)] font-bold">
+                SHARE WITH FRIENDS ONLY
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <code
+                id="my-secret-friend-code"
+                className="font-mono text-sm font-extrabold tracking-[0.12em] text-[var(--h-ink)] select-all whitespace-nowrap"
+              >
+                {user.friendCode}
+              </code>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  id="copy-friend-code-btn"
+                  type="button"
+                  onClick={() => void handleCopyFriendCode()}
+                  className="px-2.5 py-1.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-accent)] font-mono text-[10px] font-bold uppercase text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  {codeCopied ? (
+                    <>
+                      <Check className="w-3 h-3 text-[var(--h-done-accent)]" />
+                      COPIED
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      COPY
+                    </>
+                  )}
+                </button>
+                <button
+                  id="rotate-friend-code-btn"
+                  type="button"
+                  disabled={codeBusy}
+                  onClick={() => void handleRotateFriendCode()}
+                  title="Generate a new secret ID-code"
+                  className="px-2 py-1.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-accent)] font-mono text-[10px] font-bold uppercase text-[var(--h-muted)] hover:text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`w-3 h-3 ${codeBusy ? 'animate-spin' : ''}`}
+                  />
+                  NEW
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {privacyFeedback && (
+          <p className="p-2.5 bg-[var(--h-done-bg)] border border-[var(--h-done-border)] font-mono text-[10px] text-[var(--h-done-text)]">
+            {privacyFeedback}
+          </p>
+        )}
+      </section>
+
+      {/* Section 2: Lifter Profile Form */}
+      <form
+        onSubmit={handleSaveProfile}
+        className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3.5"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--h-rule-soft)] pb-2">
+          <div>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
+              02 // LIFTER DOSSIER
+            </span>
+            <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
+              Profile & Training Preferences
+            </h3>
+          </div>
+        </div>
+
+        {profileError && (
+          <div className="p-2.5 bg-[var(--h-accent-soft)] border-l-4 border-l-[var(--h-accent)] font-mono text-[11px] text-[var(--h-ink)]">
+            {profileError}
+          </div>
+        )}
+        {profileMessage && (
+          <div className="p-2.5 bg-[var(--h-done-bg)] border border-[var(--h-done-border)] font-mono text-[11px] text-[var(--h-done-text)] flex items-center gap-1.5">
+            <Check className="w-3.5 h-3.5 shrink-0" />
+            {profileMessage}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label
+              htmlFor="profile-display-name"
+              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+            >
+              DISPLAY NAME
+            </label>
+            <input
+              id="profile-display-name"
+              type="text"
+              required
+              maxLength={60}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="profile-username"
+              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+            >
+              USERNAME (@HANDLE)
+            </label>
+            <input
+              id="profile-username"
+              type="text"
+              required
+              maxLength={24}
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase())}
+              className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label
+              htmlFor="profile-unit"
+              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+            >
+              UNIT PREFERENCE
+            </label>
+            <select
+              id="profile-unit"
+              value={unitPreference}
+              onChange={(e) =>
+                setUnitPreference(e.target.value as UnitPreference)
+              }
+              className="w-full h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)]"
+            >
+              <option value="kg">KILOGRAMS (KG)</option>
+              <option value="lb">POUNDS (LB)</option>
+            </select>
+          </div>
+          <div>
+            <label
+              htmlFor="profile-bodyweight"
+              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+            >
+              BODYWEIGHT ({unitPreference.toUpperCase()})
+            </label>
+            <input
+              id="profile-bodyweight"
+              type="number"
+              step="0.1"
+              min="20"
+              max="500"
+              value={bodyweight}
+              onChange={(e) => setBodyweight(e.target.value)}
+              placeholder="Optional"
+              className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)] tabular-nums"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="profile-experience"
+              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+            >
+              EXPERIENCE LEVEL
+            </label>
+            <select
+              id="profile-experience"
+              value={experienceLevel}
+              onChange={(e) =>
+                setExperienceLevel(e.target.value as ExperienceLevel)
+              }
+              className="w-full h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)]"
+            >
+              <option value="beginner">BEGINNER</option>
+              <option value="intermediate">INTERMEDIATE</option>
+              <option value="advanced">ADVANCED</option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="profile-goal"
+              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+            >
+              PRIMARY GOAL
+            </label>
+            <select
+              id="profile-goal"
+              value={primaryGoal}
+              onChange={(e) => setPrimaryGoal(e.target.value as PrimaryGoal)}
+              className="w-full h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)]"
+            >
+              <option value="strength">STRENGTH</option>
+              <option value="hypertrophy">HYPERTROPHY</option>
+              <option value="powerlifting">POWERLIFTING</option>
+              <option value="general">GENERAL</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <label
+              htmlFor="profile-bio"
+              className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]"
+            >
+              WARRIOR BIO
+            </label>
+            <span className="font-mono text-[9px] text-[var(--h-faint)] tabular-nums">
+              {bio.length} / 240
+            </span>
+          </div>
+          <textarea
+            id="profile-bio"
+            rows={2}
+            maxLength={240}
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            placeholder="Training focus, PR goals, or motto..."
+            className="w-full p-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)] resize-none focus:outline-none focus:border-[var(--h-accent)]"
+          />
+        </div>
+
+        <Button
+          id="save-profile-btn"
+          type="submit"
+          fullWidth
+          disabled={profileSaving}
+        >
+          <Save className="w-4 h-4" />
+          {profileSaving ? 'Saving Profile...' : 'Save Lifter Profile'}
+        </Button>
+      </form>
+
+      {/* Section 3: Connected Sign-In Methods */}
+      <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3">
+        <div className="border-b border-[var(--h-rule-soft)] pb-2">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
+            03 // CREDENTIALS & OAUTH
+          </span>
+          <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
+            Sign-In Methods
+          </h3>
+        </div>
+
+        <div className="space-y-2">
+          <div className="p-3 bg-[var(--h-band)] border border-[var(--h-rule)] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Mail className="w-4 h-4 text-[var(--h-accent)] shrink-0" />
+              <div className="min-w-0">
+                <span className="font-condensed text-sm font-extrabold uppercase text-[var(--h-ink)] block">
+                  Email & Password
+                </span>
+                <span className="font-mono text-[10px] text-[var(--h-muted)] truncate block">
+                  {user.email}
+                </span>
+              </div>
+            </div>
+            <span
+              className={[
+                'px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase border shrink-0',
+                user.hasPassword
+                  ? 'bg-[var(--h-done-bg)] border-[var(--h-done-border)] text-[var(--h-done-text)]'
+                  : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)]',
+              ].join(' ')}
+            >
+              {user.hasPassword ? 'ACTIVE' : 'NOT SET'}
+            </span>
+          </div>
+
+          {providers.map((prov) => {
+            const linked = user.providers.includes(prov.provider);
+            return (
+              <div
+                key={prov.provider}
+                className="p-3 bg-[var(--h-band)] border border-[var(--h-rule)] flex items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <ProviderGlyph
+                    provider={prov.provider}
+                    className="w-4 h-4 text-[var(--h-ink)] shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <span className="font-condensed text-sm font-extrabold uppercase text-[var(--h-ink)] block">
+                      {prov.label}
+                    </span>
+                    <span className="font-mono text-[9px] uppercase text-[var(--h-muted)] block">
+                      {linked
+                        ? 'LINKED TO THIS ACCOUNT'
+                        : prov.configured
+                          ? 'READY TO CONNECT'
+                          : 'ENV CREDENTIALS REQUIRED'}
+                    </span>
+                  </div>
+                </div>
+                {linked ? (
+                  <span className="px-2 py-0.5 bg-[var(--h-done-bg)] border border-[var(--h-done-border)] text-[var(--h-done-text)] font-mono text-[9px] font-extrabold uppercase shrink-0">
+                    LINKED
+                  </span>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handleConnectProvider(prov)}
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    {prov.configured ? 'Connect' : 'Setup'}
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Section 4: Change Password */}
+      <form
+        onSubmit={handleChangePassword}
+        className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--h-rule-soft)] pb-2">
+          <div>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
+              04 // IRON SEAL
+            </span>
+            <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
+              {user.hasPassword ? 'Change Password' : 'Set Account Password'}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowPasswords((v) => !v)}
+            className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
+          >
+            {showPasswords ? (
+              <>
+                <EyeOff className="w-3.5 h-3.5" /> HIDE
+              </>
+            ) : (
+              <>
+                <Eye className="w-3.5 h-3.5" /> SHOW
+              </>
+            )}
+          </button>
+        </div>
+
+        {pwError && (
+          <div className="p-2.5 bg-[var(--h-accent-soft)] border-l-4 border-l-[var(--h-accent)] font-mono text-[11px] text-[var(--h-ink)]">
+            {pwError}
+          </div>
+        )}
+        {pwMessage && (
+          <div className="p-2.5 bg-[var(--h-done-bg)] border border-[var(--h-done-border)] font-mono text-[11px] text-[var(--h-done-text)]">
+            {pwMessage}
+          </div>
+        )}
+
+        {user.hasPassword && (
+          <div>
+            <label
+              htmlFor="pw-current"
+              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+            >
+              CURRENT PASSWORD
+            </label>
+            <input
+              id="pw-current"
+              type={showPasswords ? 'text' : 'password'}
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)]"
+            />
+          </div>
+        )}
+
+        <div>
+          <label
+            htmlFor="pw-new"
+            className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+          >
+            NEW PASSWORD
+          </label>
+          <input
+            id="pw-new"
+            type={showPasswords ? 'text' : 'password'}
+            required
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder="Min 8 chars, 1 letter & 1 number"
+            className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)]"
+          />
+          <PasswordStrengthMeter password={newPassword} />
+        </div>
+
+        <Button type="submit" variant="secondary" fullWidth disabled={pwSaving}>
+          <KeyRound className="w-4 h-4" />
+          {pwSaving ? 'Updating...' : 'Update Password & Revoke Other Sessions'}
+        </Button>
+      </form>
+
+      {/* Section 5: Active Sessions */}
+      <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3">
+        <div className="flex items-end justify-between gap-2 border-b border-[var(--h-rule-soft)] pb-2">
+          <div>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
+              05 // SESSION LEDGER
+            </span>
+            <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
+              Active Sessions ({sessions.length})
+            </h3>
+          </div>
+          {sessions.length > 1 && (
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={sessionBusy}
+              onClick={() => void handleLogoutOthers()}
+            >
+              Sign Out Others
+            </Button>
+          )}
+        </div>
+
+        {sessionFeedback && (
+          <div className="p-2 bg-[var(--h-band)] border border-[var(--h-rule)] font-mono text-[10px] text-[var(--h-ink)]">
+            {sessionFeedback}
+          </div>
+        )}
+
+        <ul className="space-y-2">
+          {sessions.map((s) => (
+            <li
+              key={s.id}
+              className="p-3 bg-[var(--h-band)] border border-[var(--h-rule)] flex items-start justify-between gap-2.5"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <MonitorSmartphone className="w-3.5 h-3.5 text-[var(--h-accent)] shrink-0" />
+                  <span className="font-mono text-[10px] font-bold text-[var(--h-ink)] truncate">
+                    {s.ipAddress}
+                  </span>
+                  {s.isCurrent && (
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-done-bg)] border border-[var(--h-done-border)] text-[var(--h-done-text)] font-mono text-[8px] font-extrabold uppercase">
+                      <ShieldCheck className="w-2.5 h-2.5" />
+                      THIS DEVICE
+                    </span>
+                  )}
+                </div>
+                <p className="font-mono text-[10px] text-[var(--h-muted)] truncate mt-1">
+                  {s.userAgent}
+                </p>
+                <p className="font-mono text-[9px] text-[var(--h-faint)] uppercase mt-0.5 tabular-nums">
+                  STARTED {formatDate(s.createdAt)} · EXPIRES {formatDate(s.expiresAt)}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={sessionBusy}
+                onClick={() => void handleRevokeSession(s.id)}
+                aria-label="Revoke session"
+                className="px-2 py-1 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] font-mono text-[9px] font-bold uppercase text-[var(--h-muted)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <Trash2 className="w-3 h-3" />
+                Revoke
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <OAuthSetupModal
+        provider={setupModalProvider}
+        onClose={() => setSetupModalProvider(null)}
+      />
+    </div>
+  );
+}
