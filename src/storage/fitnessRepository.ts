@@ -1,4 +1,3 @@
-import { generateMockWorkoutSimulation } from '../data/mockSimulationData';
 import { SEED_EXERCISES } from '../data/seedExercises';
 import type {
   ExerciseItem,
@@ -16,9 +15,7 @@ export interface FitnessRepository {
   saveActiveWorkout(session: WorkoutSession | null): Promise<void>;
   getCompletedWorkouts(): Promise<WorkoutSession[]>;
   saveCompletedWorkout(session: WorkoutSession): Promise<void>;
-  saveCompletedWorkoutsBatch(sessions: WorkoutSession[]): Promise<void>;
   deleteCompletedWorkout(workoutId: string): Promise<void>;
-  clearDemoWorkouts(): Promise<void>;
   getRestTimerState(): Promise<RestTimerState | null>;
   saveRestTimerState(state: RestTimerState | null): Promise<void>;
 }
@@ -41,8 +38,14 @@ const STORE_APP_STATE = 'app_state';
 
 const KEY_ACTIVE_WORKOUT = 'active_workout';
 const KEY_REST_TIMER = 'rest_timer';
-const KEY_SEEDED = 'seeded_exercises_v1';
-const KEY_DEMO_SEEDED = 'seeded_demo_simulation_v1';
+const KEY_SEEDED = 'seeded_exercises_v2';
+const KEY_LEGACY_DEMO_PURGED = 'purged_legacy_demo_v1';
+
+type LegacyWorkoutRecord = WorkoutSession & { isDemo?: boolean };
+
+function isLegacyDemoWorkout(item: LegacyWorkoutRecord): boolean {
+  return item.isDemo === true || item.id.startsWith('demo-workout-');
+}
 
 interface AppStateRecord {
   key: string;
@@ -152,29 +155,26 @@ export class IndexedDbFitnessRepository implements FitnessRepository {
     const db = await this.openDatabase();
     try {
       const readTx = db.transaction(
-        [STORE_APP_STATE, STORE_EXERCISES, STORE_WORKOUTS],
+        [STORE_APP_STATE, STORE_EXERCISES],
         'readonly',
       );
       const seededRecord = (await requestToPromise(
         readTx.objectStore(STORE_APP_STATE).get(KEY_SEEDED),
       )) as AppStateRecord | undefined;
-      const demoSeededRecord = (await requestToPromise(
-        readTx.objectStore(STORE_APP_STATE).get(KEY_DEMO_SEEDED),
+      const purgedRecord = (await requestToPromise(
+        readTx.objectStore(STORE_APP_STATE).get(KEY_LEGACY_DEMO_PURGED),
       )) as AppStateRecord | undefined;
       const existingExerciseCount = await requestToPromise(
         readTx.objectStore(STORE_EXERCISES).count(),
       );
-      const existingWorkoutCount = await requestToPromise(
-        readTx.objectStore(STORE_WORKOUTS).count(),
-      );
       await transactionDone(readTx);
 
       const needExercises =
-        seededRecord?.value !== true || existingExerciseCount === 0;
-      const needDemoSeed =
-        demoSeededRecord?.value !== true && existingWorkoutCount === 0;
+        seededRecord?.value !== SEED_EXERCISES.length ||
+        existingExerciseCount < SEED_EXERCISES.length;
+      const needDemoPurge = purgedRecord?.value !== true;
 
-      if (!needExercises && !needDemoSeed) {
+      if (!needExercises && !needDemoPurge) {
         return;
       }
 
@@ -186,23 +186,31 @@ export class IndexedDbFitnessRepository implements FitnessRepository {
       if (needExercises) {
         const exerciseStore = writeTx.objectStore(STORE_EXERCISES);
         for (const item of SEED_EXERCISES) {
-          const existing = await requestToPromise(exerciseStore.get(item.id));
-          if (!existing) {
+          const existing = (await requestToPromise(
+            exerciseStore.get(item.id),
+          )) as ExerciseItem | undefined;
+          if (!existing || !existing.isCustom) {
             exerciseStore.put(item);
           }
         }
-        writeTx.objectStore(STORE_APP_STATE).put({ key: KEY_SEEDED, value: true });
+        writeTx
+          .objectStore(STORE_APP_STATE)
+          .put({ key: KEY_SEEDED, value: SEED_EXERCISES.length });
       }
 
-      if (needDemoSeed) {
+      if (needDemoPurge) {
         const workoutStore = writeTx.objectStore(STORE_WORKOUTS);
-        const demoSessions = generateMockWorkoutSimulation();
-        for (const session of demoSessions) {
-          workoutStore.put(session);
+        const allWorkouts = (await requestToPromise(
+          workoutStore.getAll(),
+        )) as LegacyWorkoutRecord[];
+        for (const item of allWorkouts) {
+          if (isLegacyDemoWorkout(item)) {
+            workoutStore.delete(item.id);
+          }
         }
         writeTx
           .objectStore(STORE_APP_STATE)
-          .put({ key: KEY_DEMO_SEEDED, value: true });
+          .put({ key: KEY_LEGACY_DEMO_PURGED, value: true });
       }
 
       await transactionDone(writeTx);
@@ -317,24 +325,6 @@ export class IndexedDbFitnessRepository implements FitnessRepository {
     }
   }
 
-  async saveCompletedWorkoutsBatch(sessions: WorkoutSession[]): Promise<void> {
-    const db = await this.openDatabase();
-    try {
-      const tx = db.transaction([STORE_WORKOUTS, STORE_APP_STATE], 'readwrite');
-      const store = tx.objectStore(STORE_WORKOUTS);
-      for (const session of sessions) {
-        store.put(session);
-      }
-      tx.objectStore(STORE_APP_STATE).put({ key: KEY_DEMO_SEEDED, value: true });
-      await transactionDone(tx);
-    } catch (err) {
-      throw new StorageOperationError(
-        'Failed to save simulated workouts to storage.',
-        err,
-      );
-    }
-  }
-
   async deleteCompletedWorkout(workoutId: string): Promise<void> {
     const db = await this.openDatabase();
     try {
@@ -344,27 +334,6 @@ export class IndexedDbFitnessRepository implements FitnessRepository {
     } catch (err) {
       throw new StorageOperationError(
         'Failed to delete workout from history.',
-        err,
-      );
-    }
-  }
-
-  async clearDemoWorkouts(): Promise<void> {
-    const db = await this.openDatabase();
-    try {
-      const tx = db.transaction([STORE_WORKOUTS, STORE_APP_STATE], 'readwrite');
-      const store = tx.objectStore(STORE_WORKOUTS);
-      const all = (await requestToPromise(store.getAll())) as WorkoutSession[];
-      for (const item of all) {
-        if (item.isDemo) {
-          store.delete(item.id);
-        }
-      }
-      tx.objectStore(STORE_APP_STATE).put({ key: KEY_DEMO_SEEDED, value: true });
-      await transactionDone(tx);
-    } catch (err) {
-      throw new StorageOperationError(
-        'Failed to clear demo workouts from storage.',
         err,
       );
     }
@@ -439,22 +408,31 @@ export class LocalStorageFitnessRepository implements FitnessRepository {
   }
 
   async init(): Promise<void> {
-    const seeded = this.readJson<boolean>(KEY_SEEDED, false);
+    const seededCount = this.readJson<number>(KEY_SEEDED, 0);
     const existing = this.readJson<ExerciseItem[]>(STORE_EXERCISES, []);
-    if (!seeded || existing.length === 0) {
+    if (seededCount !== SEED_EXERCISES.length || existing.length < SEED_EXERCISES.length) {
       const byId = new Map<string, ExerciseItem>();
       for (const item of SEED_EXERCISES) byId.set(item.id, item);
-      for (const item of existing) byId.set(item.id, item);
+      for (const item of existing) {
+        if (item.isCustom || !byId.has(item.id)) {
+          byId.set(item.id, item);
+        }
+      }
       this.writeJson(STORE_EXERCISES, Array.from(byId.values()));
-      this.writeJson(KEY_SEEDED, true);
+      this.writeJson(KEY_SEEDED, SEED_EXERCISES.length);
     }
 
-    const demoSeeded = this.readJson<boolean>(KEY_DEMO_SEEDED, false);
-    const existingWorkouts = this.readJson<WorkoutSession[]>(STORE_WORKOUTS, []);
-    if (!demoSeeded && existingWorkouts.length === 0) {
-      const demoSessions = generateMockWorkoutSimulation();
-      this.writeJson(STORE_WORKOUTS, demoSessions);
-      this.writeJson(KEY_DEMO_SEEDED, true);
+    const demoPurged = this.readJson<boolean>(KEY_LEGACY_DEMO_PURGED, false);
+    if (!demoPurged) {
+      const existingWorkouts = this.readJson<LegacyWorkoutRecord[]>(
+        STORE_WORKOUTS,
+        [],
+      );
+      const cleaned = existingWorkouts.filter((w) => !isLegacyDemoWorkout(w));
+      if (cleaned.length !== existingWorkouts.length) {
+        this.writeJson(STORE_WORKOUTS, cleaned);
+      }
+      this.writeJson(KEY_LEGACY_DEMO_PURGED, true);
     }
   }
 
@@ -498,30 +476,12 @@ export class LocalStorageFitnessRepository implements FitnessRepository {
     this.writeJson(STORE_WORKOUTS, next);
   }
 
-  async saveCompletedWorkoutsBatch(sessions: WorkoutSession[]): Promise<void> {
-    const current = this.readJson<WorkoutSession[]>(STORE_WORKOUTS, []);
-    const byId = new Map<string, WorkoutSession>();
-    for (const item of current) byId.set(item.id, item);
-    for (const item of sessions) byId.set(item.id, item);
-    this.writeJson(STORE_WORKOUTS, Array.from(byId.values()));
-    this.writeJson(KEY_DEMO_SEEDED, true);
-  }
-
   async deleteCompletedWorkout(workoutId: string): Promise<void> {
     const current = this.readJson<WorkoutSession[]>(STORE_WORKOUTS, []);
     this.writeJson(
       STORE_WORKOUTS,
       current.filter((w) => w.id !== workoutId),
     );
-  }
-
-  async clearDemoWorkouts(): Promise<void> {
-    const current = this.readJson<WorkoutSession[]>(STORE_WORKOUTS, []);
-    this.writeJson(
-      STORE_WORKOUTS,
-      current.filter((w) => !w.isDemo),
-    );
-    this.writeJson(KEY_DEMO_SEEDED, true);
   }
 
   async getRestTimerState(): Promise<RestTimerState | null> {

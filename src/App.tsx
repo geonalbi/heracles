@@ -4,7 +4,6 @@ import { heraclesApi } from './api/heraclesApi';
 import { ErrorBanner } from './components/ErrorBanner';
 import { HeraclesLogo } from './components/HeraclesLogo';
 import { ThemeModeSwitcher } from './components/ThemeModeSwitcher';
-import { generateMockWorkoutSimulation } from './data/mockSimulationData';
 import { SEED_EXERCISES } from './data/seedExercises';
 import { AgoraHubView } from './features/agora/AgoraHubView';
 import { ExerciseCatalogView } from './features/exercises/ExerciseCatalogView';
@@ -19,7 +18,6 @@ import {
 } from './storage/fitnessRepository';
 import type {
   AgoraSubTab,
-  DemoAccountHint,
   OAuthProviderMeta,
   SessionItem,
   SystemStats,
@@ -104,7 +102,6 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [oauthProviders, setOAuthProviders] = useState<OAuthProviderMeta[]>([]);
-  const [demoAccounts, setDemoAccounts] = useState<DemoAccountHint[]>([]);
   const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
 
@@ -224,13 +221,11 @@ export default function App() {
           window.history.replaceState({}, '', window.location.pathname);
         }
 
-        const [repoResult, meResult, providersResult, demoResult] =
-          await Promise.all([
-            createFitnessRepository(),
-            heraclesApi.getMe().catch(() => null),
-            heraclesApi.getOAuthProviders().catch(() => null),
-            heraclesApi.getDemoAccounts().catch(() => null),
-          ]);
+        const [repoResult, meResult, providersResult] = await Promise.all([
+          createFitnessRepository(),
+          heraclesApi.getMe().catch(() => null),
+          heraclesApi.getOAuthProviders().catch(() => null),
+        ]);
 
         if (cancelled) return;
         repoRef.current = repoResult.repository;
@@ -241,9 +236,6 @@ export default function App() {
 
         if (providersResult) {
           setOAuthProviders(providersResult.providers);
-        }
-        if (demoResult) {
-          setDemoAccounts(demoResult.demoAccounts);
         }
 
         if (meResult?.authenticated && meResult.user) {
@@ -575,62 +567,6 @@ export default function App() {
     [refreshSystemStats, reportError],
   );
 
-  const handleLoadSimulation = useCallback(async (): Promise<void> => {
-    const mockSessions = generateMockWorkoutSimulation();
-    if (currentUserRef.current) {
-      try {
-        await heraclesApi.saveCompletedWorkoutsBatch(mockSessions);
-        await loadUserTrainingData();
-        void refreshSystemStats();
-        return;
-      } catch (err) {
-        reportError(err, 'Could not store simulated labours in database.');
-        return;
-      }
-    }
-
-    const repo = repoRef.current;
-    if (repo) {
-      try {
-        await repo.saveCompletedWorkoutsBatch(mockSessions);
-      } catch (err) {
-        reportError(err, 'Could not store simulated workouts locally.');
-        return;
-      }
-    }
-    setCompletedWorkouts((prev) => {
-      const userWorkouts = prev.filter((w) => !w.isDemo);
-      return [...userWorkouts, ...mockSessions].sort(
-        (a, b) => (b.finishedAt ?? b.startedAt) - (a.finishedAt ?? a.startedAt),
-      );
-    });
-  }, [loadUserTrainingData, refreshSystemStats, reportError]);
-
-  const handleClearDemoData = useCallback(async (): Promise<void> => {
-    if (currentUserRef.current) {
-      try {
-        await heraclesApi.clearDemoWorkouts();
-        setCompletedWorkouts((prev) => prev.filter((w) => !w.isDemo));
-        void refreshSystemStats();
-        return;
-      } catch (err) {
-        reportError(err, 'Could not clear simulated labours from database.');
-        return;
-      }
-    }
-
-    const repo = repoRef.current;
-    if (repo) {
-      try {
-        await repo.clearDemoWorkouts();
-      } catch (err) {
-        reportError(err, 'Could not clear simulated demo workouts.');
-        return;
-      }
-    }
-    setCompletedWorkouts((prev) => prev.filter((w) => !w.isDemo));
-  }, [refreshSystemStats, reportError]);
-
   const handleQuickStartRest = useCallback(
     (seconds: number) => {
       selectRestPreset(seconds);
@@ -807,8 +743,6 @@ export default function App() {
             <ReportsView
               workouts={completedWorkouts}
               themeMode={themeMode}
-              onLoadSimulation={handleLoadSimulation}
-              onClearDemoData={handleClearDemoData}
             />
           ) : (
             <AgoraHubView
@@ -817,7 +751,6 @@ export default function App() {
               currentUser={currentUser}
               sessions={sessions}
               providers={oauthProviders}
-              demoAccounts={demoAccounts}
               systemStats={systemStats}
               statsLoading={statsLoading}
               onAuthenticated={handleAuthenticated}

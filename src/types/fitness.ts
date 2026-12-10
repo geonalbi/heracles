@@ -85,7 +85,6 @@ export interface WorkoutSession {
   finishedAt: number | null;
   notes?: string;
   exercises: WorkoutExercise[];
-  isDemo?: boolean;
 }
 
 export interface PreviousSetSummary {

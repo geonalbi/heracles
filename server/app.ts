@@ -11,8 +11,6 @@ import {
   cleanupExpiredTokens,
   computeUserProgressSummary,
   createUserSession,
-  DEMO_ACCOUNTS,
-  DEMO_PASSWORD,
   findSessionByRawToken,
   formatPublicUser,
   generateUniqueFriendCode,
@@ -189,6 +187,7 @@ const MIME_TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
 };
@@ -349,18 +348,24 @@ export function createHeraclesServer(options: CreateAppOptions) {
         const passwordHash = hashPassword(password);
         const friendCode = generateUniqueFriendCode(db);
 
+        const userCountRow = db
+          .prepare('SELECT COUNT(*) AS count FROM users')
+          .get() as { count: number } | undefined;
+        const initialRole = (userCountRow?.count ?? 0) === 0 ? 'admin' : 'member';
+
         db.prepare(`
           INSERT INTO users (
             id, email, email_verified, username, display_name, password_hash,
             role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
             bodyweight, bio, last_login_at, created_at, updated_at
-          ) VALUES (?, ?, 0, ?, ?, ?, 'member', 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ) VALUES (?, ?, 0, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).run(
           userId,
           email,
           username,
           displayNameCheck.value,
           passwordHash,
+          initialRole,
           profileVisibility,
           friendCode,
           unitPref as string,
@@ -803,22 +808,6 @@ export function createHeraclesServer(options: CreateAppOptions) {
 
         sendJson(res, 200, {
           user: formatUserForViewer(db, updated, updated, true),
-        });
-        return;
-      }
-
-      if (method === 'GET' && pathname === '/api/auth/demo-accounts') {
-        sendJson(res, 200, {
-          devMode: !config.isProduction,
-          demoAccounts: !config.isProduction
-            ? DEMO_ACCOUNTS.map((d) => ({
-                email: d.email,
-                username: d.username,
-                displayName: d.displayName,
-                role: d.role,
-                password: DEMO_PASSWORD,
-              }))
-            : [],
         });
         return;
       }
@@ -1650,15 +1639,6 @@ export function createHeraclesServer(options: CreateAppOptions) {
           providers: getAllOAuthProvidersMeta(config),
           recentAuditLogs,
           devMode: !config.isProduction,
-          demoAccounts: !config.isProduction
-            ? DEMO_ACCOUNTS.map((d) => ({
-                email: d.email,
-                username: d.username,
-                displayName: d.displayName,
-                role: d.role,
-                password: DEMO_PASSWORD,
-              }))
-            : [],
         });
         return;
       }

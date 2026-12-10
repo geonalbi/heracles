@@ -90,14 +90,6 @@ export interface AuditLogItem {
   createdAt: string;
 }
 
-export interface DemoAccountHint {
-  email: string;
-  username: string;
-  displayName: string;
-  role: UserRole;
-  password: string;
-}
-
 export interface SystemStats {
   database: {
     engine: string;
@@ -116,7 +108,6 @@ export interface SystemStats {
   providers: OAuthProviderMeta[];
   recentAuditLogs: AuditLogItem[];
   devMode: boolean;
-  demoAccounts: DemoAccountHint[];
 }
 
 export type AgoraSubTab = 'account' | 'pantheon' | 'oracle';

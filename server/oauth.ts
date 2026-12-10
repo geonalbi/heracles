@@ -574,18 +574,24 @@ export async function completeOAuthCallback(
         `${identity.provider}.lifter`;
       const username = generateUniqueUsername(db, usernameSeed);
 
+      const userCountRow = db
+        .prepare('SELECT COUNT(*) AS count FROM users')
+        .get() as { count: number } | undefined;
+      const initialRole = (userCountRow?.count ?? 0) === 0 ? 'admin' : 'member';
+
       db.prepare(`
         INSERT INTO users (
           id, email, email_verified, username, display_name, password_hash,
           role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
           bodyweight, bio, last_login_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, NULL, 'member', 'active', 'public', ?, 'kg', 'intermediate', 'strength', NULL, '', ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, NULL, ?, 'active', 'public', ?, 'kg', 'intermediate', 'strength', NULL, '', ?, ?, ?)
       `).run(
         userId,
         emailToStore,
         emailVerifiedFlag,
         username,
         displayName,
+        initialRole,
         generateUniqueFriendCode(db),
         nowIso,
         nowIso,

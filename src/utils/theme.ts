@@ -89,10 +89,21 @@ export function applyThemeToDocument(mode: ThemeMode): void {
     themeColorTag.setAttribute('content', meta.metaColor);
   }
 
+  const statusBarTag = document.querySelector(
+    'meta[name="apple-mobile-web-app-status-bar-style"]',
+  );
+  if (statusBarTag) {
+    statusBarTag.setAttribute(
+      'content',
+      mode === 'dark' ? 'black-translucent' : 'default',
+    );
+  }
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${meta.faviconBg}"/><polygon points="14,38 33,38 33,88 14,88" fill="${meta.faviconPrimary}"/><polygon points="14,31 35,10 61,10 65,16 65,10 89,34 73,34 62,23 44,23 55,34 55,81 39,65 39,31" fill="${meta.faviconPrimary}"/><polygon points="62,39 78,39 78,63 62,47" fill="${meta.faviconAccent}"/><polygon points="62,56 78,72 78,88 62,88" fill="${meta.faviconPrimary}"/></svg>`;
-  const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  const iconLink = document.querySelector<HTMLLinkElement>(
+    'link[rel="icon"][type="image/svg+xml"]',
+  );
   if (iconLink) {
-    iconLink.type = 'image/svg+xml';
     iconLink.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   }
 }

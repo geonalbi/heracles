@@ -5,7 +5,6 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   generateFriendCode,
   generateOpaqueToken,
-  hashPassword,
   hashSessionToken,
   maskEmail,
   slugifyUsernameCandidate,
@@ -15,68 +14,10 @@ import type {
   LifterProgressSummary,
   LinkedProviderSummary,
   OAuthAccountRow,
-  OAuthProvider,
   PublicUser,
   SessionRow,
   UserRow,
 } from './types.ts';
-
-export const DEMO_ACCOUNTS = [
-  {
-    email: 'heracles@olympus.gym',
-    username: 'heracles',
-    displayName: 'Heracles of Thebes',
-    role: 'admin' as const,
-    profileVisibility: 'public' as const,
-    unitPreference: 'kg' as const,
-    experienceLevel: 'advanced' as const,
-    primaryGoal: 'powerlifting' as const,
-    bodyweight: 102.5,
-    bio: 'Keeper of the Twelve Labours. Heavy barbell compounds and obsidian discipline.',
-    demoProviders: ['google'] as OAuthProvider[],
-  },
-  {
-    email: 'chiron@olympus.gym',
-    username: 'chiron.coach',
-    displayName: 'Chiron Pelion',
-    role: 'coach' as const,
-    profileVisibility: 'public' as const,
-    unitPreference: 'kg' as const,
-    experienceLevel: 'advanced' as const,
-    primaryGoal: 'strength' as const,
-    bodyweight: 88,
-    bio: 'Strength architect & programming mentor for Olympian lifters.',
-    demoProviders: ['apple'] as OAuthProvider[],
-  },
-  {
-    email: 'atalanta@olympus.gym',
-    username: 'atalanta',
-    displayName: 'Atalanta Arcadia',
-    role: 'member' as const,
-    profileVisibility: 'public' as const,
-    unitPreference: 'lb' as const,
-    experienceLevel: 'intermediate' as const,
-    primaryGoal: 'hypertrophy' as const,
-    bodyweight: 142,
-    bio: 'Chasing explosive lower-body strength and lean hypertrophy blocks.',
-    demoProviders: ['google', 'meta'] as OAuthProvider[],
-  },
-  {
-    email: 'milo@olympus.gym',
-    username: 'milo.croton',
-    displayName: 'Milo of Croton',
-    role: 'member' as const,
-    profileVisibility: 'private' as const,
-    unitPreference: 'kg' as const,
-    experienceLevel: 'beginner' as const,
-    primaryGoal: 'general' as const,
-    bodyweight: 81.5,
-    bio: 'Progressive overload one calf at a time. Building an unbroken weekly streak.',
-    demoProviders: [] as OAuthProvider[],
-  },
-] as const;
-
-export const DEMO_PASSWORD = 'Olympus123';
 
 export function openDatabase(dbPath: string): DatabaseSync {
   if (dbPath !== ':memory:') {
@@ -264,144 +205,6 @@ export function applyMigrations(db: DatabaseSync): void {
       updateStmt.run(generateUniqueFriendCode(db), row.id);
     }
   }
-}
-
-export function seedDemoUsersIfEmpty(db: DatabaseSync): boolean {
-  const countRow = db.prepare('SELECT COUNT(*) AS count FROM users').get() as
-    | { count: number }
-    | undefined;
-  if ((countRow?.count ?? 0) > 0) return false;
-
-  const now = Date.now();
-  const passwordHash = hashPassword(DEMO_PASSWORD);
-
-  const insertUser = db.prepare(`
-    INSERT INTO users (
-      id, email, email_verified, username, display_name, password_hash,
-      role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
-      bodyweight, bio, last_login_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  const insertOAuth = db.prepare(`
-    INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, provider_email, created_at)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `);
-
-  const insertWorkout = db.prepare(`
-    INSERT INTO workouts (
-      id, user_id, title, started_at, finished_at, notes, exercises_json,
-      is_demo, is_active, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?)
-  `);
-
-  DEMO_ACCOUNTS.forEach((account, index) => {
-    const userId = randomUUID();
-    const createdIso = new Date(now - (30 - index * 5) * 86_400_000).toISOString();
-    const lastLoginIso = new Date(now - (index + 1) * 3_600_000 * 6).toISOString();
-
-    insertUser.run(
-      userId,
-      account.email,
-      1,
-      account.username,
-      account.displayName,
-      passwordHash,
-      account.role,
-      account.profileVisibility,
-      generateUniqueFriendCode(db),
-      account.unitPreference,
-      account.experienceLevel,
-      account.primaryGoal,
-      account.bodyweight,
-      account.bio,
-      lastLoginIso,
-      createdIso,
-      createdIso,
-    );
-
-    for (const provider of account.demoProviders) {
-      insertOAuth.run(
-        randomUUID(),
-        userId,
-        provider,
-        `demo_${provider}_${account.username}`,
-        account.email,
-        createdIso,
-      );
-    }
-
-    const workoutStart = now - (index + 2) * 86_400_000;
-    const workoutFinish = workoutStart + 52 * 60_000;
-    const sampleExercises = [
-      {
-        id: `wex-seed-${index}-1`,
-        exerciseId: 'ex-barbell-bench-press',
-        exerciseName: 'Bench Press (Barbell)',
-        primaryMuscle: 'Chest',
-        equipment: 'Barbell',
-        sets: [
-          {
-            id: `set-seed-${index}-1`,
-            weightKg: 80 + (3 - index) * 10,
-            reps: 6,
-            setType: 'normal',
-            completed: true,
-            completedAt: workoutStart + 12 * 60_000,
-          },
-          {
-            id: `set-seed-${index}-2`,
-            weightKg: 85 + (3 - index) * 10,
-            reps: 5,
-            setType: 'normal',
-            completed: true,
-            completedAt: workoutStart + 18 * 60_000,
-          },
-        ],
-      },
-      {
-        id: `wex-seed-${index}-2`,
-        exerciseId: 'ex-barbell-back-squat',
-        exerciseName: 'Back Squat (Barbell)',
-        primaryMuscle: 'Quadriceps',
-        equipment: 'Barbell',
-        sets: [
-          {
-            id: `set-seed-${index}-3`,
-            weightKg: 100 + (3 - index) * 15,
-            reps: 5,
-            setType: 'normal',
-            completed: true,
-            completedAt: workoutStart + 35 * 60_000,
-          },
-        ],
-      },
-    ];
-
-    insertWorkout.run(
-      randomUUID(),
-      userId,
-      index % 2 === 0
-        ? 'Nemean Push — Chest & Shoulders'
-        : 'Pillars of Heracles — Lower Body',
-      workoutStart,
-      workoutFinish,
-      'Seeded inaugural labour linked to lifter profile.',
-      JSON.stringify(sampleExercises),
-      createdIso,
-      createdIso,
-    );
-
-    recordAuditEvent(db, {
-      userId,
-      event: 'register',
-      ipAddress: '127.0.0.1',
-      metadata: { seeded: true, role: account.role },
-      createdAt: createdIso,
-    });
-  });
-
-  return true;
 }
 
 export function recordAuditEvent(

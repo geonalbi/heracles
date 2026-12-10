@@ -1,5 +1,4 @@
 import type {
-  DemoAccountHint,
   ExperienceLevel,
   LifterProgressSummary,
   OAuthProviderMeta,
@@ -109,13 +108,6 @@ export interface TrainingStateResponse {
 export const heraclesApi = {
   getMe(): Promise<MeResponse> {
     return apiFetch<MeResponse>('/api/auth/me');
-  },
-
-  getDemoAccounts(): Promise<{
-    devMode: boolean;
-    demoAccounts: DemoAccountHint[];
-  }> {
-    return apiFetch('/api/auth/demo-accounts');
   },
 
   register(payload: {
@@ -308,23 +300,10 @@ export const heraclesApi = {
     });
   },
 
-  saveCompletedWorkoutsBatch(
-    sessions: WorkoutSession[],
-  ): Promise<{ ok: boolean; count: number }> {
-    return apiFetch('/api/training/workouts/batch', {
-      method: 'POST',
-      body: { sessions },
-    });
-  },
-
   deleteCompletedWorkout(workoutId: string): Promise<{ ok: boolean }> {
     return apiFetch(`/api/training/workouts/${encodeURIComponent(workoutId)}`, {
       method: 'DELETE',
     });
-  },
-
-  clearDemoWorkouts(): Promise<{ ok: boolean }> {
-    return apiFetch('/api/training/workouts/demo', { method: 'DELETE' });
   },
 
   saveCustomExercise(exercise: ExerciseItem): Promise<{ ok: boolean }> {

@@ -1,13 +1,169 @@
 import assert from 'node:assert/strict';
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
+import type { DatabaseSync } from 'node:sqlite';
 import { describe, it } from 'node:test';
 import { createHeraclesServer } from './app.ts';
-import { DEMO_PASSWORD, openDatabase, seedDemoUsersIfEmpty } from './db.ts';
+import {
+  generateUniqueFriendCode,
+  openDatabase,
+  recordAuditEvent,
+} from './db.ts';
 import { loadServerConfig } from './env.ts';
 import type { FetchLike } from './oauth.ts';
-import { SESSION_COOKIE_NAME } from './security.ts';
-import type { ServerConfig } from './types.ts';
+import { hashPassword, SESSION_COOKIE_NAME } from './security.ts';
+import type { OAuthProvider, ServerConfig } from './types.ts';
+
+const DEMO_PASSWORD = 'TestPassword123';
+
+const TEST_FIXTURE_ACCOUNTS = [
+  {
+    email: 'heracles@olympus.gym',
+    username: 'heracles',
+    displayName: 'Heracles of Thebes',
+    role: 'admin' as const,
+    profileVisibility: 'public' as const,
+    unitPreference: 'kg' as const,
+    experienceLevel: 'advanced' as const,
+    primaryGoal: 'powerlifting' as const,
+    bodyweight: 102.5,
+    bio: 'Test admin fixture account.',
+    providers: ['google'] as OAuthProvider[],
+  },
+  {
+    email: 'chiron@olympus.gym',
+    username: 'chiron.coach',
+    displayName: 'Chiron Pelion',
+    role: 'coach' as const,
+    profileVisibility: 'public' as const,
+    unitPreference: 'kg' as const,
+    experienceLevel: 'advanced' as const,
+    primaryGoal: 'strength' as const,
+    bodyweight: 88,
+    bio: 'Test coach fixture account.',
+    providers: ['apple'] as OAuthProvider[],
+  },
+  {
+    email: 'atalanta@olympus.gym',
+    username: 'atalanta',
+    displayName: 'Atalanta Arcadia',
+    role: 'member' as const,
+    profileVisibility: 'public' as const,
+    unitPreference: 'lb' as const,
+    experienceLevel: 'intermediate' as const,
+    primaryGoal: 'hypertrophy' as const,
+    bodyweight: 142,
+    bio: 'Test public member fixture account.',
+    providers: ['google', 'meta'] as OAuthProvider[],
+  },
+  {
+    email: 'milo@olympus.gym',
+    username: 'milo.croton',
+    displayName: 'Milo of Croton',
+    role: 'member' as const,
+    profileVisibility: 'private' as const,
+    unitPreference: 'kg' as const,
+    experienceLevel: 'beginner' as const,
+    primaryGoal: 'general' as const,
+    bodyweight: 81.5,
+    bio: 'Test private member fixture account.',
+    providers: [] as OAuthProvider[],
+  },
+] as const;
+
+function seedTestFixtureUsers(db: DatabaseSync): void {
+  const now = Date.now();
+  const passwordHash = hashPassword(DEMO_PASSWORD);
+  const insertUser = db.prepare(`
+    INSERT INTO users (
+      id, email, email_verified, username, display_name, password_hash,
+      role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
+      bodyweight, bio, last_login_at, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const insertOAuth = db.prepare(`
+    INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, provider_email, created_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+  const insertWorkout = db.prepare(`
+    INSERT INTO workouts (
+      id, user_id, title, started_at, finished_at, notes, exercises_json,
+      is_demo, is_active, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
+  `);
+
+  TEST_FIXTURE_ACCOUNTS.forEach((account, index) => {
+    const userId = randomUUID();
+    const createdIso = new Date(now - (30 - index * 5) * 86_400_000).toISOString();
+    insertUser.run(
+      userId,
+      account.email,
+      1,
+      account.username,
+      account.displayName,
+      passwordHash,
+      account.role,
+      account.profileVisibility,
+      generateUniqueFriendCode(db),
+      account.unitPreference,
+      account.experienceLevel,
+      account.primaryGoal,
+      account.bodyweight,
+      account.bio,
+      createdIso,
+      createdIso,
+      createdIso,
+    );
+    for (const provider of account.providers) {
+      insertOAuth.run(
+        randomUUID(),
+        userId,
+        provider,
+        `test_${provider}_${account.username}`,
+        account.email,
+        createdIso,
+      );
+    }
+    const workoutStart = now - (index + 2) * 86_400_000;
+    const workoutFinish = workoutStart + 45 * 60_000;
+    insertWorkout.run(
+      randomUUID(),
+      userId,
+      'Fixture Training Session',
+      workoutStart,
+      workoutFinish,
+      'Test fixture workout.',
+      JSON.stringify([
+        {
+          id: `wex-fixture-${index}-1`,
+          exerciseId: 'seed-bench-press-barbell',
+          exerciseName: 'Bench Press (Barbell)',
+          primaryMuscle: 'Chest',
+          equipment: 'Barbell',
+          sets: [
+            {
+              id: `set-fixture-${index}-1`,
+              weightKg: 80,
+              reps: 6,
+              setType: 'normal',
+              completed: true,
+              completedAt: workoutStart + 10 * 60_000,
+            },
+          ],
+        },
+      ]),
+      createdIso,
+      createdIso,
+    );
+    recordAuditEvent(db, {
+      userId,
+      event: 'register',
+      ipAddress: '127.0.0.1',
+      metadata: { fixture: true, role: account.role },
+      createdAt: createdIso,
+    });
+  });
+}
 
 interface TestClient {
   baseUrl: string;
@@ -44,7 +200,7 @@ async function createTestHarness(options?: {
 }): Promise<TestClient> {
   const db = openDatabase(':memory:');
   if (options?.seedDemo !== false) {
-    seedDemoUsersIfEmpty(db);
+    seedTestFixtureUsers(db);
   }
   const config = loadServerConfig({
     dbPath: ':memory:',
@@ -907,6 +1063,63 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
         { cookie: atalantaLogin.cookiePair },
       );
       assert.equal(blockedAgain.status, 403);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('starts cleanly with zero mock users, grants admin to first registered user, and serves PWA icons/manifest', async () => {
+    const app = await createTestHarness({ seedDemo: false });
+    try {
+      const userCount = app.db
+        .prepare('SELECT COUNT(*) AS count FROM users')
+        .get() as { count: number };
+      const workoutCount = app.db
+        .prepare('SELECT COUNT(*) AS count FROM workouts')
+        .get() as { count: number };
+      assert.equal(userCount.count, 0);
+      assert.equal(workoutCount.count, 0);
+
+      // First registered user on a clean DB becomes admin
+      const firstReg = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'founder@heracles.app',
+          username: 'founder',
+          displayName: 'Founder Lifter',
+          password: 'CleanPassword1',
+        },
+      });
+      assert.equal(firstReg.status, 201);
+      assert.equal((firstReg.json.user as Record<string, unknown>).role, 'admin');
+
+      // Second registered user becomes a regular member
+      const secondReg = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'member@heracles.app',
+          username: 'memberone',
+          displayName: 'Member Lifter',
+          password: 'CleanPassword2',
+        },
+      });
+      assert.equal(secondReg.status, 201);
+      assert.equal(
+        (secondReg.json.user as Record<string, unknown>).role,
+        'member',
+      );
+
+      // Built dist serves PWA manifest and Apple Touch Icon with exact MIME types
+      const manifestRes = await fetch(`${app.baseUrl}/manifest.webmanifest`);
+      assert.equal(manifestRes.status, 200);
+      assert.match(
+        manifestRes.headers.get('content-type') || '',
+        /application\/manifest\+json/i,
+      );
+
+      const appleIconRes = await fetch(`${app.baseUrl}/apple-touch-icon.png`);
+      assert.equal(appleIconRes.status, 200);
+      assert.match(appleIconRes.headers.get('content-type') || '', /image\/png/i);
     } finally {
       await app.close();
     }

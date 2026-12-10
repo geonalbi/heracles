@@ -4,7 +4,6 @@ import {
   EyeOff,
   LogIn,
   Shield,
-  Sparkles,
   UserPlus,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -12,7 +11,6 @@ import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
 import type {
-  DemoAccountHint,
   ExperienceLevel,
   OAuthProviderMeta,
   PrimaryGoal,
@@ -25,15 +23,10 @@ import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 
 interface AuthViewProps {
   providers: OAuthProviderMeta[];
-  demoAccounts: DemoAccountHint[];
   onAuthenticated: (user: UserAccount, sessions: SessionItem[]) => void;
 }
 
-export function AuthView({
-  providers,
-  demoAccounts,
-  onAuthenticated,
-}: AuthViewProps) {
+export function AuthView({ providers, onAuthenticated }: AuthViewProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [setupModalProvider, setSetupModalProvider] =
     useState<OAuthProviderMeta | null>(null);
@@ -107,14 +100,6 @@ export function AuthView({
     } finally {
       setOAuthBusy(null);
     }
-  };
-
-  const handleQuickFill = (demo: DemoAccountHint) => {
-    setMode('login');
-    setEmail(demo.email);
-    setPassword(demo.password);
-    setFormError(null);
-    setFieldErrors({});
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -539,52 +524,6 @@ export function AuthView({
           HttpOnly session cookie · scrypt salted hash · rate-limited login
         </p>
       </form>
-
-      {/* Development Quick-Fill Seeded Demo Accounts */}
-      {demoAccounts.length > 0 && (
-        <section className="bg-[var(--h-band)] border border-[var(--h-rule)] p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-gold)] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              DEV QUICK-FILL // SEEDED LIFTERS
-            </span>
-            <span className="font-mono text-[9px] text-[var(--h-muted)]">
-              PW: {demoAccounts[0]?.password}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {demoAccounts.map((demo) => (
-              <button
-                key={demo.username}
-                type="button"
-                onClick={() => handleQuickFill(demo)}
-                className="text-left p-2.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-accent)] transition-colors cursor-pointer"
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="font-condensed text-xs font-extrabold uppercase tracking-wider text-[var(--h-ink)] truncate">
-                    @{demo.username}
-                  </span>
-                  <span
-                    className={[
-                      'px-1.5 py-0.5 font-mono text-[8px] font-extrabold uppercase',
-                      demo.role === 'admin'
-                        ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)]'
-                        : demo.role === 'coach'
-                          ? 'bg-[var(--h-gold-bg)] text-[var(--h-gold)] border border-[var(--h-gold-border)]'
-                          : 'bg-[var(--h-band)] text-[var(--h-muted)]',
-                    ].join(' ')}
-                  >
-                    {demo.role}
-                  </span>
-                </div>
-                <p className="font-mono text-[9px] text-[var(--h-muted)] truncate mt-0.5">
-                  {demo.email}
-                </p>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
 
       <OAuthSetupModal
         provider={setupModalProvider}

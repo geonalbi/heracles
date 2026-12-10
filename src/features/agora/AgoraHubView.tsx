@@ -1,7 +1,6 @@
 import { Database, ShieldCheck, Users } from 'lucide-react';
 import type {
   AgoraSubTab,
-  DemoAccountHint,
   OAuthProviderMeta,
   SessionItem,
   SystemStats,
@@ -18,7 +17,6 @@ interface AgoraHubViewProps {
   currentUser: UserAccount | null;
   sessions: SessionItem[];
   providers: OAuthProviderMeta[];
-  demoAccounts: DemoAccountHint[];
   systemStats: SystemStats | null;
   statsLoading: boolean;
   onAuthenticated: (user: UserAccount, sessions: SessionItem[]) => void;
@@ -34,7 +32,6 @@ export function AgoraHubView({
   currentUser,
   sessions,
   providers,
-  demoAccounts,
   systemStats,
   statsLoading,
   onAuthenticated,
@@ -48,7 +45,6 @@ export function AgoraHubView({
     return (
       <AuthView
         providers={providers}
-        demoAccounts={demoAccounts}
         onAuthenticated={onAuthenticated}
       />
     );

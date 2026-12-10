@@ -1,4 +1,4 @@
-import { Check, Copy, Database, Sparkles, X } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { WorkoutSession } from '../../types/fitness';
 import type { ThemeMode } from '../../utils/theme';
@@ -17,16 +17,9 @@ type ReportMode = 'monthly' | 'annual';
 interface ReportsViewProps {
   workouts: WorkoutSession[];
   themeMode: ThemeMode;
-  onLoadSimulation: () => Promise<void>;
-  onClearDemoData: () => Promise<void>;
 }
 
-export function ReportsView({
-  workouts,
-  themeMode,
-  onLoadSimulation,
-  onClearDemoData,
-}: ReportsViewProps) {
+export function ReportsView({ workouts, themeMode }: ReportsViewProps) {
   const [today] = useState(() => {
     const d = new Date();
     return { year: d.getFullYear(), month: d.getMonth() };
@@ -34,13 +27,7 @@ export function ReportsView({
   const [mode, setMode] = useState<ReportMode>('annual');
   const [selectedYear, setSelectedYear] = useState<number>(() => today.year);
   const [selectedMonth, setSelectedMonth] = useState<number>(() => today.month);
-  const [simulating, setSimulating] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  const demoCount = useMemo(
-    () => workouts.filter((w) => w.isDemo).length,
-    [workouts],
-  );
 
   const availableYears = useMemo(() => getAvailableYears(workouts), [workouts]);
 
@@ -81,20 +68,6 @@ export function ReportsView({
     setSelectedYear(year);
     setSelectedMonth(monthIndex);
     setMode('monthly');
-  };
-
-  const handleRunSimulation = async () => {
-    setSimulating(true);
-    await onLoadSimulation();
-    setSelectedYear(today.year);
-    setSelectedMonth(today.month);
-    setSimulating(false);
-  };
-
-  const handleClearDemo = async () => {
-    setSimulating(true);
-    await onClearDemoData();
-    setSimulating(false);
   };
 
   const handleCopySummary = async () => {
@@ -184,50 +157,6 @@ export function ReportsView({
         >
           Annual Monolith
         </button>
-      </div>
-
-      {/* Simulation Telemetry Control Strip */}
-      <div className="border-t border-[var(--h-rule)] bg-[var(--h-band)] px-4 py-2 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0 font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
-          <Database className="w-3.5 h-3.5 text-[var(--h-accent)] shrink-0" />
-          <span className="truncate">
-            {demoCount > 0 ? (
-              <>
-                CHRONICLE SIM:{' '}
-                <strong className="text-[var(--h-ink)] tabular-nums">
-                  {demoCount}
-                </strong>{' '}
-                {demoCount === 1 ? 'LABOUR' : 'LABOURS'}
-              </>
-            ) : (
-              'CHRONICLE SIMULATOR READY'
-            )}
-          </span>
-        </div>
-
-        {demoCount > 0 ? (
-          <button
-            id="clear-demo-data-btn"
-            type="button"
-            disabled={simulating}
-            onClick={handleClearDemo}
-            className="inline-flex items-center gap-1 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-hover)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-          >
-            <X className="w-3 h-3" />
-            CLEAR
-          </button>
-        ) : (
-          <button
-            id="load-simulation-btn"
-            type="button"
-            disabled={simulating}
-            onClick={handleRunSimulation}
-            className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--h-badge-bg)] text-[var(--h-badge-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider hover:bg-[var(--h-accent)] hover:text-[var(--h-accent-ink)] cursor-pointer disabled:opacity-50 shrink-0"
-          >
-            <Sparkles className="w-3 h-3" />
-            {simulating ? 'FORGING...' : 'FORGE 1Y SIM'}
-          </button>
-        )}
       </div>
 
       {/* Active Report */}
