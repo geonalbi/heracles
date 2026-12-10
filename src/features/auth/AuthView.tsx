@@ -9,6 +9,10 @@ import {
 import { useState, type FormEvent } from 'react';
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { Button } from '../../components/Button';
+import {
+  HeraclesSelect,
+  type SelectOption,
+} from '../../components/HeraclesSelect';
 import { Modal } from '../../components/Modal';
 import type {
   ExperienceLevel,
@@ -20,6 +24,24 @@ import type {
 } from '../../types/auth';
 import { OAuthSetupModal, ProviderGlyph } from './OAuthBrandIcons';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
+
+const UNIT_OPTIONS: readonly SelectOption<UnitPreference>[] = [
+  { value: 'kg', label: 'KG' },
+  { value: 'lb', label: 'LB' },
+];
+
+const EXPERIENCE_OPTIONS: readonly SelectOption<ExperienceLevel>[] = [
+  { value: 'beginner', label: 'Beginner' },
+  { value: 'intermediate', label: 'Intermediate' },
+  { value: 'advanced', label: 'Advanced' },
+];
+
+const GOAL_OPTIONS: readonly SelectOption<PrimaryGoal>[] = [
+  { value: 'strength', label: 'Strength' },
+  { value: 'hypertrophy', label: 'Hypertrophy' },
+  { value: 'powerlifting', label: 'Powerlifting' },
+  { value: 'general', label: 'General' },
+];
 
 interface AuthViewProps {
   providers: OAuthProviderMeta[];
@@ -449,17 +471,14 @@ export function AuthView({ providers, onAuthenticated }: AuthViewProps) {
               >
                 UNITS
               </label>
-              <select
+              <HeraclesSelect
                 id="auth-unit"
                 value={unitPreference}
-                onChange={(e) =>
-                  setUnitPreference(e.target.value as UnitPreference)
-                }
-                className="w-full h-10 px-2 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-[11px] uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
-              >
-                <option value="kg">KG</option>
-                <option value="lb">LB</option>
-              </select>
+                onChange={setUnitPreference}
+                options={UNIT_OPTIONS}
+                ariaLabel="Unit preference"
+                presentation="rollout"
+              />
             </div>
             <div>
               <label
@@ -468,18 +487,14 @@ export function AuthView({ providers, onAuthenticated }: AuthViewProps) {
               >
                 EXPERIENCE
               </label>
-              <select
+              <HeraclesSelect
                 id="auth-level"
                 value={experienceLevel}
-                onChange={(e) =>
-                  setExperienceLevel(e.target.value as ExperienceLevel)
-                }
-                className="w-full h-10 px-2 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-[11px] uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
-              >
-                <option value="beginner">BEGINNER</option>
-                <option value="intermediate">INTERMEDIATE</option>
-                <option value="advanced">ADVANCED</option>
-              </select>
+                onChange={setExperienceLevel}
+                options={EXPERIENCE_OPTIONS}
+                ariaLabel="Experience level"
+                presentation="rollout"
+              />
             </div>
             <div>
               <label
@@ -488,17 +503,14 @@ export function AuthView({ providers, onAuthenticated }: AuthViewProps) {
               >
                 GOAL
               </label>
-              <select
+              <HeraclesSelect
                 id="auth-goal"
                 value={primaryGoal}
-                onChange={(e) => setPrimaryGoal(e.target.value as PrimaryGoal)}
-                className="w-full h-10 px-2 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-[11px] uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
-              >
-                <option value="strength">STRENGTH</option>
-                <option value="hypertrophy">HYPERTROPHY</option>
-                <option value="powerlifting">POWERLIFTING</option>
-                <option value="general">GENERAL</option>
-              </select>
+                onChange={setPrimaryGoal}
+                options={GOAL_OPTIONS}
+                ariaLabel="Primary goal"
+                presentation="rollout"
+              />
             </div>
           </div>
         )}

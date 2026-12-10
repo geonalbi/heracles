@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { lockBodyScroll, unlockBodyScroll } from '../utils/scrollLock';
 
@@ -14,6 +14,8 @@ interface ModalProps {
   id?: string;
 }
 
+const EXIT_DURATION_MS = 150;
+
 export function Modal({
   open,
   onClose,
@@ -24,12 +26,30 @@ export function Modal({
   maxHeightClass = 'max-h-[88dvh]',
   id,
 }: ModalProps) {
+  const [keepMounted, setKeepMounted] = useState(open);
+
+  if (open && !keepMounted) {
+    setKeepMounted(true);
+  }
+
+  const rendered = open || keepMounted;
+  const closing = !open && keepMounted;
+
   // Keep latest onClose in a ref so parent re-renders (e.g. 1s timer ticks)
   // NEVER tear down and re-lock document scroll while the modal stays open.
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+
+  useEffect(() => {
+    if (open || !keepMounted) return;
+    const timerId = window.setTimeout(() => {
+      setKeepMounted(false);
+    }, EXIT_DURATION_MS);
+
+    return () => window.clearTimeout(timerId);
+  }, [open, keepMounted]);
 
   useEffect(() => {
     if (!open) return;
@@ -58,7 +78,7 @@ export function Modal({
     };
   }, [open]);
 
-  if (!open || typeof document === 'undefined') return null;
+  if (!rendered || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
@@ -66,9 +86,14 @@ export function Modal({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--h-backdrop)] sm:backdrop-blur-[2px] overscroll-none animate-fade-in"
+      className={[
+        'fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--h-backdrop)] sm:backdrop-blur-[2px] overscroll-none',
+        closing
+          ? 'animate-fade-out pointer-events-none'
+          : 'animate-fade-in',
+      ].join(' ')}
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (!closing && event.target === event.currentTarget) {
           onCloseRef.current();
         }
       }}
@@ -77,11 +102,17 @@ export function Modal({
         data-modal-dialog="true"
         className={[
           'w-full max-w-lg bg-[var(--h-canvas)] border-t-2 border-t-[var(--h-accent)] sm:border border-[var(--h-rule-strong)]',
-          'shadow-2xl shadow-black/40 flex flex-col overflow-hidden animate-sheet-up',
+          'shadow-2xl shadow-black/40 flex flex-col overflow-hidden',
+          closing ? 'animate-sheet-down' : 'animate-sheet-up',
           maxHeightClass,
         ].join(' ')}
       >
-        <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-band)] shrink-0">
+        {/* Subtle tactile handle indicator on mobile */}
+        <div className="sm:hidden flex justify-center pt-2 bg-[var(--h-band)] shrink-0">
+          <span className="w-9 h-1 bg-[var(--h-rule-strong)] opacity-60" />
+        </div>
+
+        <div className="flex items-start justify-between gap-3 px-4 pt-3 sm:pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-band)] shrink-0">
           <div className="min-w-0">
             <h2 className="font-display text-base font-extrabold uppercase tracking-[0.04em] text-[var(--h-ink)] truncate">
               {title}
@@ -96,7 +127,7 @@ export function Modal({
             type="button"
             onClick={() => onCloseRef.current()}
             aria-label="Close dialog"
-            className="h-9 w-9 -mt-1 -mr-1 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink-body)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] transition-colors cursor-pointer shrink-0"
+            className="h-9 w-9 -mt-1 -mr-1 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink-body)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

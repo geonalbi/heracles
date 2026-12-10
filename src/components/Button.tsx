@@ -45,7 +45,7 @@ export function Button({
       type={type}
       disabled={disabled}
       className={[
-        'inline-flex items-center justify-center select-none transition-colors duration-150 cursor-pointer font-condensed',
+        'inline-flex items-center justify-center select-none transition-all duration-150 active:scale-[0.985] cursor-pointer font-condensed',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--h-canvas)]',
         'disabled:opacity-40 disabled:pointer-events-none',
         VARIANT_CLASSES[variant],

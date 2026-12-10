@@ -18,6 +18,10 @@ import {
 import { useState, type FormEvent } from 'react';
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { Button } from '../../components/Button';
+import {
+  HeraclesSelect,
+  type SelectOption,
+} from '../../components/HeraclesSelect';
 import type {
   ExperienceLevel,
   OAuthProviderMeta,
@@ -29,6 +33,24 @@ import type {
 } from '../../types/auth';
 import { OAuthSetupModal, ProviderGlyph } from '../auth/OAuthBrandIcons';
 import { PasswordStrengthMeter } from '../auth/PasswordStrengthMeter';
+
+const PROFILE_UNIT_OPTIONS: readonly SelectOption<UnitPreference>[] = [
+  { value: 'kg', label: 'Kilograms (KG)' },
+  { value: 'lb', label: 'Pounds (LB)' },
+];
+
+const PROFILE_EXPERIENCE_OPTIONS: readonly SelectOption<ExperienceLevel>[] = [
+  { value: 'beginner', label: 'Beginner' },
+  { value: 'intermediate', label: 'Intermediate' },
+  { value: 'advanced', label: 'Advanced' },
+];
+
+const PROFILE_GOAL_OPTIONS: readonly SelectOption<PrimaryGoal>[] = [
+  { value: 'strength', label: 'Strength' },
+  { value: 'hypertrophy', label: 'Hypertrophy' },
+  { value: 'powerlifting', label: 'Powerlifting' },
+  { value: 'general', label: 'General' },
+];
 
 interface MyAccountViewProps {
   user: UserAccount;
@@ -484,17 +506,14 @@ export function MyAccountView({
             >
               UNIT PREFERENCE
             </label>
-            <select
+            <HeraclesSelect
               id="profile-unit"
               value={unitPreference}
-              onChange={(e) =>
-                setUnitPreference(e.target.value as UnitPreference)
-              }
-              className="w-full h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)]"
-            >
-              <option value="kg">KILOGRAMS (KG)</option>
-              <option value="lb">POUNDS (LB)</option>
-            </select>
+              onChange={setUnitPreference}
+              options={PROFILE_UNIT_OPTIONS}
+              ariaLabel="Unit preference"
+              presentation="rollout"
+            />
           </div>
           <div>
             <label
@@ -512,7 +531,7 @@ export function MyAccountView({
               value={bodyweight}
               onChange={(e) => setBodyweight(e.target.value)}
               placeholder="Optional"
-              className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)] tabular-nums"
+              className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] tabular-nums"
             />
           </div>
 
@@ -523,18 +542,14 @@ export function MyAccountView({
             >
               EXPERIENCE LEVEL
             </label>
-            <select
+            <HeraclesSelect
               id="profile-experience"
               value={experienceLevel}
-              onChange={(e) =>
-                setExperienceLevel(e.target.value as ExperienceLevel)
-              }
-              className="w-full h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)]"
-            >
-              <option value="beginner">BEGINNER</option>
-              <option value="intermediate">INTERMEDIATE</option>
-              <option value="advanced">ADVANCED</option>
-            </select>
+              onChange={setExperienceLevel}
+              options={PROFILE_EXPERIENCE_OPTIONS}
+              ariaLabel="Experience level"
+              presentation="rollout"
+            />
           </div>
 
           <div>
@@ -544,17 +559,14 @@ export function MyAccountView({
             >
               PRIMARY GOAL
             </label>
-            <select
+            <HeraclesSelect
               id="profile-goal"
               value={primaryGoal}
-              onChange={(e) => setPrimaryGoal(e.target.value as PrimaryGoal)}
-              className="w-full h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)]"
-            >
-              <option value="strength">STRENGTH</option>
-              <option value="hypertrophy">HYPERTROPHY</option>
-              <option value="powerlifting">POWERLIFTING</option>
-              <option value="general">GENERAL</option>
-            </select>
+              onChange={setPrimaryGoal}
+              options={PROFILE_GOAL_OPTIONS}
+              ariaLabel="Primary goal"
+              presentation="rollout"
+            />
           </div>
         </div>
 

@@ -86,6 +86,7 @@ export function ExerciseCatalogView({
           onEquipmentChange={setSelectedEquipment}
           resultCount={filtered.length}
           totalCount={exercises.length}
+          exercises={exercises}
           idPrefix="catalog"
         />
       </div>

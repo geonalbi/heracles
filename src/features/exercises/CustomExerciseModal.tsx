@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button';
+import { HeraclesSelect } from '../../components/HeraclesSelect';
 import { Modal } from '../../components/Modal';
 import {
   EQUIPMENT_TYPES,
@@ -9,6 +10,12 @@ import {
   type MuscleGroup,
 } from '../../types/fitness';
 import { createId } from '../../utils/workoutMath';
+
+const MUSCLE_SELECT_OPTIONS = MUSCLE_GROUPS.map((m) => ({ value: m, label: m }));
+const EQUIPMENT_SELECT_OPTIONS = EQUIPMENT_TYPES.map((eq) => ({
+  value: eq,
+  label: eq,
+}));
 
 interface CustomExerciseModalProps {
   open: boolean;
@@ -152,7 +159,7 @@ export function CustomExerciseModal({
               if (error) setError(null);
             }}
             placeholder="e.g., Landmine Press"
-            className="w-full h-11 px-3 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-b-2 font-mono text-sm text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
+            className="w-full h-11 px-3 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-b-2 font-mono text-base sm:text-sm text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
           />
         </div>
 
@@ -164,18 +171,18 @@ export function CustomExerciseModal({
             >
               PRIMARY MUSCLE *
             </label>
-            <select
+            <HeraclesSelect
               id="custom-exercise-muscle"
               value={primaryMuscle}
-              onChange={(e) => handlePrimaryChange(e.target.value as MuscleGroup)}
-              className="w-full h-11 px-2.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
-            >
-              {MUSCLE_GROUPS.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
+              onChange={handlePrimaryChange}
+              options={MUSCLE_SELECT_OPTIONS}
+              ariaLabel="Primary muscle group"
+              sheetTitle="Primary Muscle"
+              sheetSubtitle="SELECT PRIMARY TARGET"
+              presentation="sheet"
+              columns={2}
+              className="h-11"
+            />
           </div>
 
           <div>
@@ -185,18 +192,18 @@ export function CustomExerciseModal({
             >
               EQUIPMENT *
             </label>
-            <select
+            <HeraclesSelect
               id="custom-exercise-equipment"
               value={equipment}
-              onChange={(e) => setEquipment(e.target.value as EquipmentType)}
-              className="w-full h-11 px-2.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
-            >
-              {EQUIPMENT_TYPES.map((eq) => (
-                <option key={eq} value={eq}>
-                  {eq}
-                </option>
-              ))}
-            </select>
+              onChange={setEquipment}
+              options={EQUIPMENT_SELECT_OPTIONS}
+              ariaLabel="Equipment type"
+              sheetTitle="Equipment"
+              sheetSubtitle="SELECT IMPLEMENT OR MACHINE"
+              presentation="sheet"
+              columns={2}
+              className="h-11"
+            />
           </div>
         </div>
 
@@ -213,7 +220,7 @@ export function CustomExerciseModal({
                   type="button"
                   onClick={() => toggleSecondary(muscle)}
                   className={[
-                    'px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer border',
+                    'px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-all duration-150 active:scale-95 cursor-pointer border',
                     selected
                       ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
                       : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
@@ -240,7 +247,7 @@ export function CustomExerciseModal({
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
             placeholder="Setup position, cues, or tempo notes..."
-            className="w-full p-3 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] resize-none"
+            className="w-full p-3 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] resize-none"
           />
         </div>
       </form>

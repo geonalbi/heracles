@@ -125,6 +125,7 @@ export function ExercisePickerModal({
             onEquipmentChange={setSelectedEquipment}
             resultCount={filtered.length}
             totalCount={exercises.length}
+            exercises={exercises}
             idPrefix="picker"
           />
 
@@ -143,7 +144,7 @@ export function ExercisePickerModal({
                       type="button"
                       onClick={() => togglePick(exercise.id)}
                       className={[
-                        'w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer border-l-2',
+                        'w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 transition-all duration-150 active:scale-[0.99] cursor-pointer border-l-2',
                         selected
                           ? 'bg-[var(--h-accent-soft)] border-l-[var(--h-accent)]'
                           : 'border-l-transparent hover:bg-[var(--h-band)]',
@@ -166,13 +167,15 @@ export function ExercisePickerModal({
                       </div>
                       <span
                         className={[
-                          'h-6 w-6 flex items-center justify-center border transition-colors shrink-0',
+                          'h-6 w-6 flex items-center justify-center border transition-all duration-150 shrink-0',
                           selected
                             ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
                             : 'border-[var(--h-rule-strong)] bg-[var(--h-band)] text-transparent',
                         ].join(' ')}
                       >
-                        <Check className="w-4 h-4 stroke-[3]" />
+                        {selected && (
+                          <Check className="w-4 h-4 stroke-[3] animate-pop-check" />
+                        )}
                       </span>
                     </button>
                   </li>

@@ -20,6 +20,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import {
+  HeraclesSelect,
+  type SelectOption,
+} from '../../components/HeraclesSelect';
 import { Modal } from '../../components/Modal';
 import type {
   ExperienceLevel,
@@ -32,6 +36,69 @@ import type {
   UserStatus,
 } from '../../types/auth';
 import { formatVolume, formatWorkoutDate } from '../../utils/workoutMath';
+
+const ROLE_FILTER_OPTIONS: readonly SelectOption<string>[] = [
+  { value: 'all', label: 'All Roles' },
+  { value: 'admin', label: 'Admin' },
+  { value: 'coach', label: 'Coach' },
+  { value: 'member', label: 'Member' },
+];
+
+const GOAL_FILTER_OPTIONS: readonly SelectOption<string>[] = [
+  { value: 'all', label: 'All Goals' },
+  { value: 'strength', label: 'Strength' },
+  { value: 'hypertrophy', label: 'Hypertrophy' },
+  { value: 'powerlifting', label: 'Powerlifting' },
+  { value: 'general', label: 'General' },
+];
+
+const PROVIDER_FILTER_OPTIONS: readonly SelectOption<string>[] = [
+  { value: 'all', label: 'All Providers' },
+  { value: 'email', label: 'Email / Password' },
+  { value: 'apple', label: 'Apple' },
+  { value: 'google', label: 'Google' },
+  { value: 'meta', label: 'Meta' },
+];
+
+const SORT_OPTIONS: readonly SelectOption<'newest' | 'active' | 'name'>[] = [
+  { value: 'newest', label: 'Sort: Newest' },
+  { value: 'active', label: 'Sort: Last Active' },
+  { value: 'name', label: 'Sort: Name A-Z' },
+];
+
+const ROLE_OPTIONS: readonly SelectOption<UserRole>[] = [
+  { value: 'member', label: 'Member' },
+  { value: 'coach', label: 'Coach' },
+  { value: 'admin', label: 'Admin' },
+];
+
+const STATUS_OPTIONS: readonly SelectOption<UserStatus>[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'suspended', label: 'Suspended' },
+];
+
+const VISIBILITY_OPTIONS: readonly SelectOption<ProfileVisibility>[] = [
+  { value: 'public', label: 'Public' },
+  { value: 'private', label: 'Private' },
+];
+
+const CREATE_GOAL_OPTIONS: readonly SelectOption<PrimaryGoal>[] = [
+  { value: 'strength', label: 'Strength' },
+  { value: 'hypertrophy', label: 'Hypertrophy' },
+  { value: 'powerlifting', label: 'Powerlifting' },
+  { value: 'general', label: 'General' },
+];
+
+const CREATE_LEVEL_OPTIONS: readonly SelectOption<ExperienceLevel>[] = [
+  { value: 'beginner', label: 'BEG' },
+  { value: 'intermediate', label: 'INT' },
+  { value: 'advanced', label: 'ADV' },
+];
+
+const CREATE_UNIT_OPTIONS: readonly SelectOption<UnitPreference>[] = [
+  { value: 'kg', label: 'KG' },
+  { value: 'lb', label: 'LB' },
+];
 
 interface UserCatalogViewProps {
   currentUser: UserAccount;
@@ -452,56 +519,41 @@ export function UserCatalogView({
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <select
-            aria-label="Filter by role"
+          <HeraclesSelect
             value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="h-9 px-2 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-[10px] uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
-          >
-            <option value="all">ALL ROLES</option>
-            <option value="admin">ADMIN</option>
-            <option value="coach">COACH</option>
-            <option value="member">MEMBER</option>
-          </select>
+            onChange={setRoleFilter}
+            options={ROLE_FILTER_OPTIONS}
+            ariaLabel="Filter by role"
+            presentation="rollout"
+            size="sm"
+          />
 
-          <select
-            aria-label="Filter by goal"
+          <HeraclesSelect
             value={goalFilter}
-            onChange={(e) => setGoalFilter(e.target.value)}
-            className="h-9 px-2 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-[10px] uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
-          >
-            <option value="all">ALL GOALS</option>
-            <option value="strength">STRENGTH</option>
-            <option value="hypertrophy">HYPERTROPHY</option>
-            <option value="powerlifting">POWERLIFTING</option>
-            <option value="general">GENERAL</option>
-          </select>
+            onChange={setGoalFilter}
+            options={GOAL_FILTER_OPTIONS}
+            ariaLabel="Filter by goal"
+            presentation="rollout"
+            size="sm"
+          />
 
-          <select
-            aria-label="Filter by auth provider"
+          <HeraclesSelect
             value={providerFilter}
-            onChange={(e) => setProviderFilter(e.target.value)}
-            className="h-9 px-2 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-[10px] uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
-          >
-            <option value="all">ALL PROVIDERS</option>
-            <option value="email">EMAIL / PASSWORD</option>
-            <option value="apple">APPLE</option>
-            <option value="google">GOOGLE</option>
-            <option value="meta">META</option>
-          </select>
+            onChange={setProviderFilter}
+            options={PROVIDER_FILTER_OPTIONS}
+            ariaLabel="Filter by auth provider"
+            presentation="rollout"
+            size="sm"
+          />
 
-          <select
-            aria-label="Sort lifters"
+          <HeraclesSelect
             value={sortBy}
-            onChange={(e) =>
-              setSortBy(e.target.value as 'newest' | 'active' | 'name')
-            }
-            className="h-9 px-2 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-[10px] uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
-          >
-            <option value="newest">SORT: NEWEST</option>
-            <option value="active">SORT: LAST ACTIVE</option>
-            <option value="name">SORT: NAME A-Z</option>
-          </select>
+            onChange={setSortBy}
+            options={SORT_OPTIONS}
+            ariaLabel="Sort lifters"
+            presentation="rollout"
+            size="sm"
+          />
         </div>
 
         {isAdmin && (
@@ -890,17 +942,15 @@ export function UserCatalogView({
                     >
                       ROLE
                     </label>
-                    <select
+                    <HeraclesSelect
                       id="admin-edit-role"
                       value={editRole}
                       disabled={selectedUser.id === currentUser.id}
-                      onChange={(e) => setEditRole(e.target.value as UserRole)}
-                      className="w-full h-10 px-2 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)] disabled:opacity-50"
-                    >
-                      <option value="member">MEMBER</option>
-                      <option value="coach">COACH</option>
-                      <option value="admin">ADMIN</option>
-                    </select>
+                      onChange={setEditRole}
+                      options={ROLE_OPTIONS}
+                      ariaLabel="Account role"
+                      presentation="rollout"
+                    />
                   </div>
 
                   <div>
@@ -910,18 +960,15 @@ export function UserCatalogView({
                     >
                       STATUS
                     </label>
-                    <select
+                    <HeraclesSelect
                       id="admin-edit-status"
                       value={editStatus}
                       disabled={selectedUser.id === currentUser.id}
-                      onChange={(e) =>
-                        setEditStatus(e.target.value as UserStatus)
-                      }
-                      className="w-full h-10 px-2 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)] disabled:opacity-50"
-                    >
-                      <option value="active">ACTIVE</option>
-                      <option value="suspended">SUSPENDED</option>
-                    </select>
+                      onChange={setEditStatus}
+                      options={STATUS_OPTIONS}
+                      ariaLabel="Account status"
+                      presentation="rollout"
+                    />
                   </div>
                 </div>
 
@@ -1064,70 +1111,57 @@ export function UserCatalogView({
               <label className="block font-mono text-[9px] font-bold uppercase text-[var(--h-muted)] mb-1">
                 ROLE
               </label>
-              <select
+              <HeraclesSelect
                 value={newRole}
-                onChange={(e) => setNewRole(e.target.value as UserRole)}
-                className="w-full h-10 px-2 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)]"
-              >
-                <option value="member">MEMBER</option>
-                <option value="coach">COACH</option>
-                <option value="admin">ADMIN</option>
-              </select>
+                onChange={setNewRole}
+                options={ROLE_OPTIONS}
+                ariaLabel="New account role"
+                presentation="rollout"
+              />
             </div>
             <div>
               <label className="block font-mono text-[9px] font-bold uppercase text-[var(--h-muted)] mb-1">
                 VISIBILITY
               </label>
-              <select
+              <HeraclesSelect
                 value={newVisibility}
-                onChange={(e) =>
-                  setNewVisibility(e.target.value as ProfileVisibility)
-                }
-                className="w-full h-10 px-2 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)]"
-              >
-                <option value="public">PUBLIC</option>
-                <option value="private">PRIVATE</option>
-              </select>
+                onChange={setNewVisibility}
+                options={VISIBILITY_OPTIONS}
+                ariaLabel="New account profile visibility"
+                presentation="rollout"
+              />
             </div>
             <div>
               <label className="block font-mono text-[9px] font-bold uppercase text-[var(--h-muted)] mb-1">
                 PRIMARY GOAL
               </label>
-              <select
+              <HeraclesSelect
                 value={newGoal}
-                onChange={(e) => setNewGoal(e.target.value as PrimaryGoal)}
-                className="w-full h-10 px-2 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase text-[var(--h-ink)]"
-              >
-                <option value="strength">STRENGTH</option>
-                <option value="hypertrophy">HYPERTROPHY</option>
-                <option value="powerlifting">POWERLIFTING</option>
-                <option value="general">GENERAL</option>
-              </select>
+                onChange={setNewGoal}
+                options={CREATE_GOAL_OPTIONS}
+                ariaLabel="New account primary goal"
+                presentation="rollout"
+              />
             </div>
             <div>
               <label className="block font-mono text-[9px] font-bold uppercase text-[var(--h-muted)] mb-1">
                 EXPERIENCE / UNITS
               </label>
               <div className="grid grid-cols-2 gap-1">
-                <select
+                <HeraclesSelect
                   value={newLevel}
-                  onChange={(e) =>
-                    setNewLevel(e.target.value as ExperienceLevel)
-                  }
-                  className="h-10 px-1.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-[10px] uppercase text-[var(--h-ink)]"
-                >
-                  <option value="beginner">BEG</option>
-                  <option value="intermediate">INT</option>
-                  <option value="advanced">ADV</option>
-                </select>
-                <select
+                  onChange={setNewLevel}
+                  options={CREATE_LEVEL_OPTIONS}
+                  ariaLabel="New account experience level"
+                  presentation="rollout"
+                />
+                <HeraclesSelect
                   value={newUnit}
-                  onChange={(e) => setNewUnit(e.target.value as UnitPreference)}
-                  className="h-10 px-1.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-[10px] uppercase text-[var(--h-ink)]"
-                >
-                  <option value="kg">KG</option>
-                  <option value="lb">LB</option>
-                </select>
+                  onChange={setNewUnit}
+                  options={CREATE_UNIT_OPTIONS}
+                  ariaLabel="New account unit preference"
+                  presentation="rollout"
+                />
               </div>
             </div>
           </div>
