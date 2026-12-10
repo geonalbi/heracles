@@ -25,7 +25,7 @@ dist-ssr
 
 # Environment & local SQLite database files
 .env
-data/
+/data/
 *.db
 *.db-wal
 *.db-shm
