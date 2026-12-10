@@ -109,7 +109,7 @@ export function NumericInput({
       onChange={(e) => handleChange(e.target.value)}
       className={[
         'w-full h-11 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-b-2 px-1.5 text-center',
-        'font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums placeholder:text-[var(--h-faint)]',
+        'font-mono text-base sm:text-sm font-bold text-[var(--h-ink)] tabular-nums placeholder:text-[var(--h-faint)]',
         'focus:outline-none focus:border-[var(--h-accent)] focus:bg-[var(--h-input-focus)] transition-colors',
         'disabled:opacity-45',
         className,

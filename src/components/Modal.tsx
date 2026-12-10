@@ -1,5 +1,7 @@
 import { X } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { lockBodyScroll, unlockBodyScroll } from '../utils/scrollLock';
 
 interface ModalProps {
   open: boolean;
@@ -22,41 +24,57 @@ export function Modal({
   maxHeightClass = 'max-h-[88dvh]',
   id,
 }: ModalProps) {
+  // Keep latest onClose in a ref so parent re-renders (e.g. 1s timer ticks)
+  // NEVER tear down and re-lock document scroll while the modal stays open.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return;
 
+    // Dismiss any open mobile virtual keyboard behind the modal so it doesn't
+    // trap the iOS viewport behind a bottom sheet.
+    if (
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement !== document.body
+    ) {
+      document.activeElement.blur();
+    }
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    lockBodyScroll();
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      unlockBodyScroll();
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, onClose]);
+  }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       id={id}
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--h-backdrop)] backdrop-blur-[2px] animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--h-backdrop)] sm:backdrop-blur-[2px] overscroll-none animate-fade-in"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
-          onClose();
+          onCloseRef.current();
         }
       }}
     >
       <div
+        data-modal-dialog="true"
         className={[
           'w-full max-w-lg bg-[var(--h-canvas)] border-t-2 border-t-[var(--h-accent)] sm:border border-[var(--h-rule-strong)]',
           'shadow-2xl shadow-black/40 flex flex-col overflow-hidden animate-sheet-up',
@@ -76,7 +94,7 @@ export function Modal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => onCloseRef.current()}
             aria-label="Close dialog"
             className="h-9 w-9 -mt-1 -mr-1 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink-body)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] transition-colors cursor-pointer shrink-0"
           >
@@ -84,7 +102,13 @@ export function Modal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4">{children}</div>
+        <div
+          data-modal-scroll="true"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-4 py-4"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          {children}
+        </div>
 
         {footer && (
           <div className="px-4 py-3 border-t border-[var(--h-rule)] bg-[var(--h-band)] safe-bottom shrink-0">
@@ -92,6 +116,7 @@ export function Modal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

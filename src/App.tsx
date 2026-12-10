@@ -575,10 +575,22 @@ export default function App() {
     [selectRestPreset],
   );
 
+  const handleOpenRestSheet = useCallback(() => {
+    setRestSheetOpen(true);
+  }, []);
+
+  const handleCloseRestSheet = useCallback(() => {
+    setRestSheetOpen(false);
+  }, []);
+
   const openAgora = useCallback((sub: AgoraSubTab) => {
     setAgoraSubTab(sub);
     setTab('agora');
   }, []);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0 });
+  }, [tab]);
 
   const showFloatingTimer =
     tab !== 'workout' &&
@@ -691,7 +703,14 @@ export default function App() {
         )}
 
         {/* Main Content */}
-        <main className="flex-1 pb-24">
+        <main
+          className={[
+            'flex-1',
+            showFloatingTimer
+              ? 'pb-[calc(8rem+env(safe-area-inset-bottom))]'
+              : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]',
+          ].join(' ')}
+        >
           {loading ? (
             <div className="px-4 py-20 text-center space-y-3">
               <HeraclesLogo size={48} className="mx-auto animate-pulse" />
@@ -713,7 +732,7 @@ export default function App() {
               onFinishWorkout={handleFinishWorkout}
               onDiscardWorkout={handleDiscardWorkout}
               onCreateExercise={handleCreateExercise}
-              onOpenRestTimer={() => setRestSheetOpen(true)}
+              onOpenRestTimer={handleOpenRestSheet}
               onQuickStartRest={handleQuickStartRest}
               onGoToExercises={() => setTab('exercises')}
               onGoToHistory={() => setTab('history')}
@@ -764,10 +783,10 @@ export default function App() {
 
         {/* Floating Rest Chronograph Tape */}
         {showFloatingTimer && (
-          <div className="fixed bottom-18 left-1/2 -translate-x-1/2 w-full max-w-lg px-4 z-30 pointer-events-none">
+          <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-lg px-4 z-30 pointer-events-none">
             <button
               type="button"
-              onClick={() => setRestSheetOpen(true)}
+              onClick={handleOpenRestSheet}
               className={[
                 'pointer-events-auto w-full px-3.5 py-2.5 border-l-4 border-y border-r shadow-lg shadow-black/25 flex items-center justify-between font-mono text-xs font-extrabold uppercase cursor-pointer',
                 restTimer.status === 'completed'
@@ -843,7 +862,7 @@ export default function App() {
         {/* Global Rest Chronograph Sheet */}
         <RestTimerSheet
           open={restSheetOpen}
-          onClose={() => setRestSheetOpen(false)}
+          onClose={handleCloseRestSheet}
           timer={restTimer}
           onStart={startRestTimer}
           onSelectPreset={selectRestPreset}

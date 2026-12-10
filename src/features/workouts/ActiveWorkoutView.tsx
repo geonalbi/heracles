@@ -328,7 +328,7 @@ export function ActiveWorkoutView({
   return (
     <div className="pb-8">
       {/* Sticky Bone Telemetry Header */}
-      <div className="sticky top-0 z-20 bg-[var(--h-surface)]/95 backdrop-blur-md border-b-2 border-[var(--h-accent)]">
+      <div className="sticky top-0 z-20 bg-[var(--h-surface)] sm:bg-[var(--h-surface)]/95 sm:backdrop-blur-md border-b-2 border-[var(--h-accent)]">
         <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-b border-[var(--h-rule)]">
           <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--h-accent-soft)] border border-[var(--h-accent-border)] min-w-0">
             <span className="h-2 w-2 bg-[var(--h-accent)] animate-pulse shrink-0" />
