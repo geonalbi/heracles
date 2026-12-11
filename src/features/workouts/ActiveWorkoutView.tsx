@@ -329,10 +329,10 @@ export function ActiveWorkoutView({
     <div className="pb-8">
       {/* Sticky Bone Telemetry Header */}
       <div className="sticky top-0 z-20 bg-[var(--h-surface)] sm:bg-[var(--h-surface)]/95 sm:backdrop-blur-md border-b-2 border-[var(--h-accent)]">
-        <div className="px-4 py-2.5 flex items-center justify-between gap-2 border-b border-[var(--h-rule)]">
+        <div className="safe-x py-2.5 flex items-center justify-between gap-2 border-b border-[var(--h-rule)]">
           <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--h-accent-soft)] border border-[var(--h-accent-border)] min-w-0">
             <span className="h-2 w-2 bg-[var(--h-accent)] animate-pulse shrink-0" />
-            <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--h-accent)]">
+            <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--h-accent)] truncate">
               LIVE LABOUR
             </span>
           </div>
@@ -343,7 +343,7 @@ export function ActiveWorkoutView({
               type="button"
               onClick={onOpenRestTimer}
               className={[
-                'h-9 px-3 border font-mono text-xs font-bold tabular-nums inline-flex items-center gap-1.5 transition-colors cursor-pointer uppercase',
+                'h-11 px-3 border font-mono text-xs font-bold tabular-nums inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer uppercase',
                 restTimer.status === 'running'
                   ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
                   : restTimer.status === 'completed'
@@ -365,7 +365,7 @@ export function ActiveWorkoutView({
             <Button
               id="finish-workout-btn"
               variant="success"
-              size="sm"
+              size="md"
               onClick={() => setFinishModalOpen(true)}
             >
               Finish
@@ -406,7 +406,7 @@ export function ActiveWorkoutView({
       </div>
 
       {/* Editable Session Title & Rest Presets */}
-      <div className="px-4 pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-canvas)] space-y-2.5">
+      <div className="safe-x pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-canvas)] space-y-2.5">
         <label className="block">
           <span className="sr-only">Workout title</span>
           <input
@@ -418,7 +418,7 @@ export function ActiveWorkoutView({
               onUpdateWorkout((prev) => ({ ...prev, title: e.target.value }))
             }
             placeholder="SESSION TITLE..."
-            className="w-full bg-transparent font-display text-2xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none border-b border-transparent focus:border-[var(--h-accent)] pb-1 transition-colors"
+            className="w-full min-h-11 bg-transparent font-display text-2xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none border-b border-transparent focus:border-[var(--h-accent)] pb-1 transition-colors"
           />
         </label>
 
@@ -435,7 +435,7 @@ export function ActiveWorkoutView({
                 type="button"
                 onClick={() => onQuickStartRest(sec)}
                 className={[
-                  'px-2.5 py-1 border font-mono text-[11px] font-bold tabular-nums transition-colors cursor-pointer shrink-0',
+                  'min-h-9 min-w-11 px-2.5 py-1.5 border font-mono text-[11px] font-bold tabular-nums transition-all active:scale-95 cursor-pointer shrink-0',
                   isActivePreset
                     ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
                     : 'bg-[var(--h-surface)] border-[var(--h-rule-strong)] text-[var(--h-ink)] hover:border-[var(--h-accent)] hover:bg-[var(--h-accent-soft)] hover:text-[var(--h-accent)]',

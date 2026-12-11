@@ -21,15 +21,15 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className={`mx-4 mt-3 px-3.5 py-2.5 flex items-start gap-2.5 font-mono text-[11px] leading-relaxed animate-fade-in ${styles}`}
+      className={`mx-5 mt-3 px-3.5 py-2.5 flex items-center gap-2.5 font-mono text-[11px] leading-relaxed animate-fade-in ${styles}`}
     >
-      <AlertTriangle className={`w-4 h-4 shrink-0 mt-0.5 ${iconColor}`} />
+      <AlertTriangle className={`w-4 h-4 shrink-0 ${iconColor}`} />
       <p className="flex-1">{message}</p>
       <button
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss notification"
-        className="p-1 -m-1 hover:bg-black/10 transition-colors cursor-pointer shrink-0"
+        className="h-9 w-9 flex items-center justify-center hover:bg-black/10 active:scale-95 transition-all cursor-pointer shrink-0"
       >
         <X className="w-4 h-4" />
       </button>

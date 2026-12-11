@@ -75,7 +75,7 @@ export function SetRow({
     <div className="relative">
       <div
         className={[
-          'grid grid-cols-[44px_minmax(64px,1fr)_76px_68px_44px] items-center gap-1.5 px-2 py-1.5 transition-colors border-l-2',
+          'grid grid-cols-[44px_minmax(48px,1fr)_68px_60px_44px] items-center gap-1.5 px-2 py-1.5 transition-colors border-l-2',
           set.completed
             ? 'bg-[var(--h-done-bg)] border-l-[var(--h-done-accent)]'
             : 'bg-transparent border-l-transparent',

@@ -175,6 +175,7 @@
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
     touch-action: manipulation;
+    overflow-x: clip;
   }
 
   body {
@@ -185,6 +186,7 @@
     position: relative;
     -webkit-overflow-scrolling: touch;
     touch-action: manipulation;
+    overflow-x: clip;
     transition: background-color 180ms ease, color 180ms ease;
   }
 
@@ -317,6 +319,17 @@
 
 .safe-bottom {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Curved-display & Android edge-gesture horizontal safe insets (min 20px) */
+.safe-x {
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(1.25rem, env(safe-area-inset-right));
+}
+
+.safe-x-nav {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
 }
 
 /* ==========================================================================

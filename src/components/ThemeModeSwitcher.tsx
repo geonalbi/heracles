@@ -27,7 +27,7 @@ export function ThemeModeSwitcher({ mode, onChange }: ThemeModeSwitcherProps) {
             title={`${item.label} Mode`}
             onClick={() => onChange(item.id)}
             className={[
-              'h-7 px-2 inline-flex items-center gap-1 font-mono text-[9px] font-extrabold uppercase tracking-wider transition-colors cursor-pointer',
+              'h-9 px-2 inline-flex items-center gap-1 font-mono text-[9px] font-extrabold uppercase tracking-wider transition-colors cursor-pointer',
               active
                 ? 'bg-[var(--h-ink)] text-[var(--h-canvas)]'
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',

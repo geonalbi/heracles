@@ -605,14 +605,14 @@ export default function App() {
         {/* HERACLES Brand Masthead + Compact Identity Strip */}
         {!(tab === 'workout' && activeWorkout) && (
           <>
-            <div className="px-4 py-2.5 border-b-2 border-[var(--h-accent)] bg-[var(--h-surface)] flex items-center justify-between gap-2">
+            <div className="safe-x py-2.5 border-b-2 border-[var(--h-accent)] bg-[var(--h-surface)] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <HeraclesLogo size={36} className="shrink-0" />
+                <HeraclesLogo size={34} className="shrink-0" />
                 <div className="min-w-0">
-                  <span className="font-display text-base sm:text-lg font-extrabold uppercase tracking-[0.08em] sm:tracking-[0.12em] text-[var(--h-ink)] leading-none block truncate">
+                  <span className="font-display text-sm sm:text-lg font-extrabold uppercase tracking-[0.04em] sm:tracking-[0.12em] text-[var(--h-ink)] leading-none block truncate">
                     HERACLES
                   </span>
-                  <span className="font-mono text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] block mt-0.5 truncate">
+                  <span className="font-mono text-[8px] sm:text-[8.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--h-muted)] block mt-0.5 truncate">
                     XII LABOURS // FORGE
                   </span>
                 </div>
@@ -623,7 +623,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setTab('workout')}
-                    className="inline-flex items-center gap-1.5 px-2 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider chamfer-sm cursor-pointer shrink-0"
+                    className="min-h-9 inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider chamfer-sm cursor-pointer shrink-0"
                   >
                     <span className="h-2 w-2 bg-[var(--h-surface)] animate-pulse" />
                     LIVE
@@ -634,14 +634,14 @@ export default function App() {
             </div>
 
             {/* Slim Identity & Auth Strip */}
-            <div className="px-4 py-1.5 border-b border-[var(--h-rule)] bg-[var(--h-band)] flex items-center justify-between gap-2">
+            <div className="safe-x py-1.5 border-b border-[var(--h-rule)] bg-[var(--h-band)] flex items-center justify-between gap-2">
               {currentUser ? (
                 <>
                   <button
                     id="identity-strip-account-btn"
                     type="button"
                     onClick={() => openAgora('account')}
-                    className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[var(--h-ink)] hover:text-[var(--h-accent)] transition-colors min-w-0 cursor-pointer"
+                    className="min-h-9 inline-flex items-center gap-1.5 font-mono text-[10px] text-[var(--h-ink)] hover:text-[var(--h-accent)] transition-colors min-w-0 cursor-pointer"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-[var(--h-accent)] shrink-0" />
                     <span className="font-bold truncate">@{currentUser.username}</span>
@@ -652,11 +652,11 @@ export default function App() {
                       · {currentUser.unitPreference}
                     </span>
                   </button>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => openAgora('pantheon')}
-                      className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
+                      className="min-h-9 px-1.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
                     >
                       PANTHEON
                     </button>
@@ -665,7 +665,7 @@ export default function App() {
                       id="identity-strip-signout-btn"
                       type="button"
                       onClick={() => void handleQuickSignOut()}
-                      className="inline-flex items-center gap-1 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-accent)] hover:underline cursor-pointer"
+                      className="min-h-9 px-1.5 inline-flex items-center gap-1 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-accent)] hover:underline cursor-pointer"
                     >
                       <LogOut className="w-3 h-3" />
                       OUT
@@ -682,7 +682,7 @@ export default function App() {
                     id="identity-strip-signin-btn"
                     type="button"
                     onClick={() => openAgora('account')}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[9.5px] font-extrabold uppercase tracking-wider hover:bg-[var(--h-accent-hover)] cursor-pointer chamfer-sm shrink-0"
+                    className="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider hover:bg-[var(--h-accent-hover)] active:scale-95 transition-all cursor-pointer chamfer-sm shrink-0"
                   >
                     <LogIn className="w-3 h-3" />
                     Sign In
@@ -812,7 +812,7 @@ export default function App() {
         {/* Indexed 5-Station Bottom Control Rail */}
         <nav
           aria-label="Primary navigation"
-          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)] border-t border-[var(--h-rule-strong)] z-30 safe-bottom"
+          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)] border-t border-[var(--h-rule-strong)] z-30 safe-bottom safe-x-nav"
         >
           <div className="grid grid-cols-5 h-16 divide-x divide-[var(--h-rule-soft)]">
             {NAV_STATIONS.map((station) => {

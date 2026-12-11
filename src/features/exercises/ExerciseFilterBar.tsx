@@ -120,14 +120,14 @@ export function ExerciseFilterBar({
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder="SEARCH CODEX OF TRIALS..."
           aria-label="Search exercises by name"
-          className="w-full h-11 pl-9 pr-9 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] transition-colors"
+          className="w-full h-11 pl-9 pr-11 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] transition-colors"
         />
         {query && (
           <button
             type="button"
             onClick={() => onQueryChange('')}
             aria-label="Clear search"
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] active:scale-90 transition-transform cursor-pointer"
+            className="absolute right-0.5 top-1/2 -translate-y-1/2 h-10 w-10 flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] active:scale-90 transition-transform cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -166,12 +166,12 @@ export function ExerciseFilterBar({
       </div>
 
       {/* Quick 1-Tap Muscle Filter Rail */}
-      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         <button
           type="button"
           onClick={() => onMuscleChange('All')}
           className={[
-            'px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer shrink-0 border',
+            'min-h-9 min-w-11 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer shrink-0 border',
             selectedMuscle === 'All'
               ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
               : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
@@ -187,7 +187,7 @@ export function ExerciseFilterBar({
               type="button"
               onClick={() => onMuscleChange(active ? 'All' : muscle)}
               className={[
-                'px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer shrink-0 border',
+                'min-h-9 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer shrink-0 border',
                 active
                   ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
                   : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',

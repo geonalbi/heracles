@@ -87,76 +87,78 @@ export function ReportsView({ workouts, themeMode }: ReportsViewProps) {
   return (
     <div className="pb-6">
       {/* Editorial Header Band */}
-      <header className="px-4 pt-4 pb-3 flex items-end justify-between gap-2 bg-[var(--h-canvas)]">
-        <div>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--h-accent)] block">
-            ATLAS // BURDEN OF THE HEAVENS
-          </span>
-          <h1 className="font-display text-2xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] leading-none mt-1">
+      <header className="safe-x pt-4 pb-3 bg-[var(--h-canvas)] space-y-1">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
+          ATLAS // BURDEN OF THE HEAVENS
+        </span>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-display text-lg sm:text-2xl font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-[1.08] min-w-0 flex-1">
             Feats &amp; Telemetry
           </h1>
-        </div>
 
-        <button
-          id="copy-report-summary-btn"
-          type="button"
-          onClick={handleCopySummary}
-          disabled={
-            (mode === 'monthly' && monthlyReport.totalWorkouts === 0) ||
-            (mode === 'annual' && annualReport.totalWorkouts === 0)
-          }
-          className="h-9 px-3 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-ink)] text-[var(--h-ink)] font-mono text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 disabled:opacity-35 cursor-pointer"
-        >
-          {copied ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-[var(--h-done-accent)]" />
-              COPIED
-            </>
-          ) : (
-            <>
-              <Copy className="w-3.5 h-3.5 text-[var(--h-accent)]" />
-              SCROLL
-            </>
-          )}
-        </button>
+          <button
+            id="copy-report-summary-btn"
+            type="button"
+            onClick={handleCopySummary}
+            disabled={
+              (mode === 'monthly' && monthlyReport.totalWorkouts === 0) ||
+              (mode === 'annual' && annualReport.totalWorkouts === 0)
+            }
+            className="h-11 px-3.5 shrink-0 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-ink)] active:scale-95 text-[var(--h-ink)] font-mono text-[10px] font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 disabled:opacity-35 transition-all cursor-pointer"
+          >
+            {copied ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-[var(--h-done-accent)]" />
+                COPIED
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+                SCROLL
+              </>
+            )}
+          </button>
+        </div>
       </header>
 
-      {/* Brutalist Full-Width Mode Switcher */}
-      <div
-        role="tablist"
-        aria-label="Report period mode"
-        className="grid grid-cols-2 border-t border-[var(--h-rule)] bg-[var(--h-canvas)]"
-      >
-        <button
-          id="report-mode-monthly"
-          role="tab"
-          type="button"
-          aria-selected={mode === 'monthly'}
-          onClick={() => setMode('monthly')}
-          className={[
-            'h-11 font-condensed text-sm font-extrabold uppercase tracking-[0.16em] border-r border-[var(--h-rule)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-ink)]',
-            mode === 'monthly'
-              ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)]'
-              : 'bg-[var(--h-surface)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
-          ].join(' ')}
+      {/* Architectural Inset Mode Switcher (safe from curved-edge gesture zones) */}
+      <div className="safe-x py-2 border-t border-[var(--h-rule)] bg-[var(--h-canvas)]">
+        <div
+          role="tablist"
+          aria-label="Report period mode"
+          className="grid grid-cols-2 border border-[var(--h-rule-strong)] bg-[var(--h-surface)]"
         >
-          Monthly Scroll
-        </button>
-        <button
-          id="report-mode-annual"
-          role="tab"
-          type="button"
-          aria-selected={mode === 'annual'}
-          onClick={() => setMode('annual')}
-          className={[
-            'h-11 font-condensed text-sm font-extrabold uppercase tracking-[0.16em] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-ink)]',
-            mode === 'annual'
-              ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)]'
-              : 'bg-[var(--h-surface)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
-          ].join(' ')}
-        >
-          Annual Monolith
-        </button>
+          <button
+            id="report-mode-monthly"
+            role="tab"
+            type="button"
+            aria-selected={mode === 'monthly'}
+            onClick={() => setMode('monthly')}
+            className={[
+              'h-11 font-condensed text-sm font-extrabold uppercase tracking-[0.14em] border-r border-[var(--h-rule)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-ink)]',
+              mode === 'monthly'
+                ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)]'
+                : 'bg-[var(--h-surface)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+            ].join(' ')}
+          >
+            Monthly Scroll
+          </button>
+          <button
+            id="report-mode-annual"
+            role="tab"
+            type="button"
+            aria-selected={mode === 'annual'}
+            onClick={() => setMode('annual')}
+            className={[
+              'h-11 font-condensed text-sm font-extrabold uppercase tracking-[0.14em] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-ink)]',
+              mode === 'annual'
+                ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)]'
+                : 'bg-[var(--h-surface)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+            ].join(' ')}
+          >
+            Annual Monolith
+          </button>
+        </div>
       </div>
 
       {/* Active Report */}

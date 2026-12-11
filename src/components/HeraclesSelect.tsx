@@ -317,8 +317,8 @@ export function HeraclesSelect<T extends string = string>({
                 </div>
 
                 {/* Sheet Header */}
-                <div className="flex items-center justify-between gap-3 px-4 pt-2.5 sm:pt-3.5 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-band)] shrink-0">
-                  <div className="min-w-0">
+                <div className="flex items-center justify-between gap-3 safe-x pt-2.5 sm:pt-3.5 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-band)] shrink-0">
+                  <div className="min-w-0 flex-1">
                     <h3 className="font-display text-sm sm:text-base font-extrabold uppercase tracking-[0.05em] text-[var(--h-ink)] truncate">
                       {sheetTitle || ariaLabel}
                     </h3>
@@ -332,7 +332,7 @@ export function HeraclesSelect<T extends string = string>({
                     type="button"
                     onClick={beginClose}
                     aria-label="Close selector"
-                    className="h-8 w-8 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink-body)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer shrink-0"
+                    className="h-11 w-11 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink-body)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -344,7 +344,7 @@ export function HeraclesSelect<T extends string = string>({
                   role="listbox"
                   aria-label={ariaLabel}
                   data-modal-scroll="true"
-                  className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain p-3 safe-bottom"
+                  className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain safe-x py-3 safe-bottom"
                   style={{ WebkitOverflowScrolling: 'touch' }}
                 >
                   <div

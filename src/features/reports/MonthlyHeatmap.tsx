@@ -35,7 +35,7 @@ export function MonthlyHeatmap({
   const activeDaysCount = days.filter((d) => d.workoutsCount > 0).length;
 
   return (
-    <section className="border-t border-[var(--h-rule)] bg-[var(--h-band)] px-4 py-5 space-y-3.5">
+    <section className="border-t border-[var(--h-rule)] bg-[var(--h-band)] safe-x py-5 space-y-3.5">
       <div className="flex items-end justify-between gap-2">
         <div>
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
@@ -58,7 +58,7 @@ export function MonthlyHeatmap({
 
       <div className="grid grid-cols-7 gap-1">
         {Array.from({ length: firstDayOffsetMon }).map((_, idx) => (
-          <div key={`pad-${idx}`} className="h-9" />
+          <div key={`pad-${idx}`} className="h-11" />
         ))}
 
         {days.map((cell) => {
@@ -70,7 +70,7 @@ export function MonthlyHeatmap({
               onClick={() => setSelectedDateKey(cell.dateKey)}
               aria-label={`Day ${cell.day}: ${cell.workoutsCount} workouts, ${formatVolume(cell.volumeKg)}`}
               className={[
-                'h-9 border font-mono text-xs font-bold tabular-nums relative transition-all cursor-pointer',
+                'h-11 border font-mono text-xs font-bold tabular-nums relative transition-all active:scale-95 cursor-pointer',
                 INTENSITY_CLASSES[cell.intensity],
                 isSelected
                   ? 'ring-2 ring-[var(--h-ink)] ring-offset-1 ring-offset-[var(--h-band)] z-10'

@@ -56,19 +56,20 @@ export function ExerciseCatalogView({
   return (
     <div className="pb-8">
       {/* Editorial Codex Masthead */}
-      <header className="px-4 pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-surface)] flex items-end justify-between gap-3">
-        <div>
+      <header className="safe-x pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-surface)] flex items-end justify-between gap-3">
+        <div className="min-w-0">
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--h-accent)] block">
             CODEX // TRIAL INDEX
           </span>
-          <h1 className="font-display text-2xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] leading-none mt-1">
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-none mt-1">
             Movement Codex
           </h1>
         </div>
         <Button
           id="open-create-exercise-btn"
-          size="sm"
+          size="md"
           onClick={() => setCreateOpen(true)}
+          className="shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
           Forge
@@ -76,7 +77,7 @@ export function ExerciseCatalogView({
       </header>
 
       {/* Search & Filter Band */}
-      <div className="px-4 py-3.5 border-b border-[var(--h-rule)] bg-[var(--h-band)]">
+      <div className="safe-x py-3.5 border-b border-[var(--h-rule)] bg-[var(--h-band)]">
         <ExerciseFilterBar
           query={query}
           onQueryChange={setQuery}

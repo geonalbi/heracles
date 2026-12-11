@@ -57,23 +57,23 @@ export function MonthlyReportSection({
 }: MonthlyReportSectionProps) {
   return (
     <div>
-      {/* Architectural Period Selector Bar */}
-      <div className="flex items-center justify-between border-y border-[var(--h-rule)] bg-[var(--h-band)]">
+      {/* Architectural Period Selector Bar (inset away from curved display edges) */}
+      <div className="safe-x py-2 flex items-center justify-between gap-2 border-y border-[var(--h-rule)] bg-[var(--h-band)]">
         <button
           id="monthly-prev-btn"
           type="button"
           onClick={onPrevMonth}
           aria-label="Previous month"
-          className="h-12 w-12 border-r border-[var(--h-rule)] flex items-center justify-center text-[var(--h-ink)] hover:bg-[var(--h-accent)] hover:text-[var(--h-accent-ink)] transition-colors cursor-pointer"
+          className="h-11 w-12 shrink-0 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink)] hover:bg-[var(--h-accent)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent-ink)] active:scale-95 transition-all cursor-pointer"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
 
-        <div className="text-center px-3">
-          <h2 className="font-display text-lg font-extrabold uppercase tracking-[0.06em] text-[var(--h-ink)] leading-none">
+        <div className="text-center px-1 min-w-0 flex-1">
+          <h2 className="font-condensed text-xl sm:text-2xl font-extrabold uppercase tracking-[0.06em] text-[var(--h-ink)] leading-none truncate">
             {report.monthLabel}
           </h2>
-          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[var(--h-muted)] mt-1">
+          <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--h-muted)] mt-1">
             MONTHLY SCROLL
           </p>
         </div>
@@ -84,7 +84,7 @@ export function MonthlyReportSection({
           disabled={!canGoNext}
           onClick={onNextMonth}
           aria-label="Next month"
-          className="h-12 w-12 border-l border-[var(--h-rule)] flex items-center justify-center text-[var(--h-ink)] hover:bg-[var(--h-accent)] hover:text-[var(--h-accent-ink)] disabled:opacity-25 disabled:pointer-events-none transition-colors cursor-pointer"
+          className="h-11 w-12 shrink-0 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink)] hover:bg-[var(--h-accent)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent-ink)] active:scale-95 disabled:opacity-25 disabled:pointer-events-none transition-all cursor-pointer"
         >
           <ChevronRight className="w-5 h-5" />
         </button>

@@ -46,7 +46,7 @@ export function WorkoutExerciseCard({
   return (
     <section className="bg-[var(--h-canvas)] py-4">
       {/* Ruled Exercise Header with Editorial Index */}
-      <div className="px-4 pb-2.5 flex items-start justify-between gap-2">
+      <div className="safe-x pb-2.5 flex items-start justify-between gap-2">
         <div className="flex items-start gap-3 min-w-0">
           <span className="font-condensed text-3xl font-extrabold text-[var(--h-accent)] leading-none tabular-nums shrink-0 mt-0.5">
             {String(index).padStart(2, '0')}
@@ -75,16 +75,16 @@ export function WorkoutExerciseCard({
           type="button"
           onClick={onRemoveExercise}
           aria-label={`Remove ${exercise.exerciseName} from workout`}
-          className="px-2 py-1 -mr-1 inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-faint)] hover:text-[var(--h-ink)] hover:bg-[var(--h-hover)] transition-colors cursor-pointer shrink-0"
+          className="h-11 min-w-11 px-2 border border-transparent hover:border-[var(--h-rule-strong)] inline-flex items-center justify-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-hover)] active:scale-95 transition-all cursor-pointer shrink-0"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-4 h-4" />
           <span className="sr-only sm:not-sr-only">Remove</span>
         </button>
       </div>
 
       {/* Previous Session Reference Bar */}
       {lastPerformance && (
-        <div className="mx-4 mb-2.5 px-2.5 py-1.5 border-l-2 border-l-[var(--h-gold)] bg-[var(--h-band)] flex items-center gap-2 font-mono text-[10px] text-[var(--h-muted)]">
+        <div className="mx-5 mb-2.5 px-2.5 py-1.5 border-l-2 border-l-[var(--h-gold)] bg-[var(--h-band)] flex items-center gap-2 font-mono text-[10px] text-[var(--h-muted)]">
           <History className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
           <span className="truncate">
             PREV ({formatWorkoutDate(lastPerformance.workoutDate)}):{' '}
@@ -100,7 +100,7 @@ export function WorkoutExerciseCard({
       )}
 
       {/* Telemetry Table Header */}
-      <div className="grid grid-cols-[44px_minmax(64px,1fr)_76px_68px_44px] items-center gap-1.5 px-4 pb-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)]">
+      <div className="grid grid-cols-[44px_minmax(48px,1fr)_68px_60px_44px] items-center gap-1.5 safe-x pb-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)]">
         <span className="text-center">SET</span>
         <span className="text-center">PREV</span>
         <span className="text-center">KG</span>
@@ -109,7 +109,7 @@ export function WorkoutExerciseCard({
       </div>
 
       {/* Set Rows */}
-      <div className="px-2 pb-2.5 space-y-1">
+      <div className="px-3 pb-2.5 space-y-1">
         {exercise.sets.map((set, idx) => {
           const previousSet = lastPerformance?.sets[idx];
           return (
@@ -128,8 +128,8 @@ export function WorkoutExerciseCard({
       </div>
 
       {/* Add Set Strip */}
-      <div className="px-4">
-        <Button variant="secondary" size="sm" fullWidth onClick={onAddSet}>
+      <div className="safe-x">
+        <Button variant="secondary" size="md" fullWidth onClick={onAddSet}>
           <Plus className="w-3.5 h-3.5" />
           Add Set
         </Button>

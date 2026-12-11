@@ -44,9 +44,9 @@ export function VolumeBarChart({
   const svgWidth = Math.max(300, buckets.length * slotWidth + 16);
 
   return (
-    <section className="border-t border-[var(--h-rule)] bg-[var(--h-canvas)] px-4 py-5 space-y-3.5">
+    <section className="border-t border-[var(--h-rule)] bg-[var(--h-canvas)] safe-x py-5 space-y-3.5">
       <div className="flex items-end justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
             {sectionIndex} // TONNAGE TELEMETRY
           </span>
@@ -63,7 +63,7 @@ export function VolumeBarChart({
           <button
             type="button"
             onClick={() => onSelectBucket(activeBucket)}
-            className="px-2.5 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--h-accent-hover)] cursor-pointer shrink-0 chamfer-sm"
+            className="min-h-10 px-3 py-2 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--h-accent-hover)] active:scale-95 transition-all cursor-pointer shrink-0 chamfer-sm"
           >
             {actionLabel ?? 'OPEN →'}
           </button>

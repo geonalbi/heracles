@@ -83,17 +83,17 @@ export function RestTimerSheet({
             <button
               type="button"
               onClick={onToggleMute}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[var(--h-rule-strong)] bg-[var(--h-canvas)] text-[10px] font-bold text-[var(--h-ink)] hover:border-[var(--h-accent)] cursor-pointer"
+              className="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-canvas)] text-[10px] font-bold text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer"
               aria-label={timer.muted ? 'Unmute completion chime' : 'Mute completion chime'}
             >
               {timer.muted ? (
                 <>
-                  <BellOff className="w-3 h-3 text-[var(--h-muted)]" />
+                  <BellOff className="w-3.5 h-3.5 text-[var(--h-muted)]" />
                   MUTED
                 </>
               ) : (
                 <>
-                  <Bell className="w-3 h-3 text-[var(--h-accent)]" />
+                  <Bell className="w-3.5 h-3.5 text-[var(--h-accent)]" />
                   CHIME ON
                 </>
               )}
@@ -123,7 +123,7 @@ export function RestTimerSheet({
           <div className="flex items-center justify-center gap-3 pt-1">
             <Button
               variant="secondary"
-              size="sm"
+              size="md"
               onClick={() => onAdjust(-15)}
               aria-label="Subtract 15 seconds"
             >
@@ -134,7 +134,7 @@ export function RestTimerSheet({
             </span>
             <Button
               variant="secondary"
-              size="sm"
+              size="md"
               onClick={() => onAdjust(15)}
               aria-label="Add 15 seconds"
             >

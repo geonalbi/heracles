@@ -81,7 +81,7 @@ export function MuscleDonutChart({
   }, []);
 
   return (
-    <section className="border-t border-[var(--h-rule)] bg-[var(--h-canvas)] px-4 py-5 space-y-4">
+    <section className="border-t border-[var(--h-rule)] bg-[var(--h-canvas)] safe-x py-5 space-y-4">
       <div className="flex items-end justify-between gap-2">
         <div>
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
@@ -182,7 +182,7 @@ export function MuscleDonutChart({
                 type="button"
                 onClick={() => setActiveIdx(idx)}
                 className={[
-                  'w-full text-left px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer border-l-2',
+                  'w-full min-h-11 text-left px-3 py-2.5 flex items-center justify-between gap-2 transition-colors cursor-pointer border-l-2',
                   isFocused
                     ? 'bg-[var(--h-accent-soft)] border-l-[var(--h-accent)]'
                     : 'border-l-transparent hover:bg-[var(--h-band)]',

@@ -112,13 +112,13 @@ export function Modal({
           <span className="w-9 h-1 bg-[var(--h-rule-strong)] opacity-60" />
         </div>
 
-        <div className="flex items-start justify-between gap-3 px-4 pt-3 sm:pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-band)] shrink-0">
-          <div className="min-w-0">
-            <h2 className="font-display text-base font-extrabold uppercase tracking-[0.04em] text-[var(--h-ink)] truncate">
+        <div className="flex items-center justify-between gap-3 safe-x pt-3 sm:pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-band)] shrink-0">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-sm sm:text-base font-extrabold uppercase tracking-[0.04em] text-[var(--h-ink)] truncate">
               {title}
             </h2>
             {subtitle && (
-              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--h-muted)] mt-0.5 truncate">
+              <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-[var(--h-muted)] mt-0.5 truncate">
                 {subtitle}
               </p>
             )}
@@ -127,7 +127,7 @@ export function Modal({
             type="button"
             onClick={() => onCloseRef.current()}
             aria-label="Close dialog"
-            className="h-9 w-9 -mt-1 -mr-1 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink-body)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer shrink-0"
+            className="h-11 w-11 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink-body)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -135,14 +135,14 @@ export function Modal({
 
         <div
           data-modal-scroll="true"
-          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-4 py-4"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain safe-x py-4"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {children}
         </div>
 
         {footer && (
-          <div className="px-4 py-3 border-t border-[var(--h-rule)] bg-[var(--h-band)] safe-bottom shrink-0">
+          <div className="safe-x py-3 border-t border-[var(--h-rule)] bg-[var(--h-band)] safe-bottom shrink-0">
             {footer}
           </div>
         )}
