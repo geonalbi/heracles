@@ -33,3 +33,5 @@ services:
         sync: false
       - key: META_APP_SECRET
         sync: false
+      - key: GEMINI_API_KEY
+        sync: false

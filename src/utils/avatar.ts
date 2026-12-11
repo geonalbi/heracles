@@ -1,3 +1,10 @@
+import {
+  applyMythicFilterToCanvas,
+  drawMythicFrameOverlay,
+  type MythicFilterId,
+  type MythicFrameId,
+} from './mythicFilters';
+
 export function getDisplayInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) {
@@ -59,24 +66,25 @@ export function clampCropOffsets(
   };
 }
 
-/**
- * Renders the exact user-cropped viewport (pan, zoom, 90-degree rotation) into a
- * crisp 256x256 JPEG data URI matching the live circular preview 1:1.
- */
-export function renderCroppedAvatarDataUrl(
+export function paintCroppedAvatarCanvas(
+  canvas: HTMLCanvasElement,
   img: HTMLImageElement,
   crop: AvatarCropTransform,
-  outputSize = 256,
-): string {
+  options?: {
+    filterId?: MythicFilterId;
+    frameId?: MythicFrameId;
+    outputSize?: number;
+  },
+): void {
+  const outputSize = options?.outputSize ?? 256;
   const natW = img.naturalWidth || img.width;
   const natH = img.naturalHeight || img.height;
   if (natW <= 0 || natH <= 0) {
     throw new Error('Could not read image dimensions.');
   }
 
-  const canvas = document.createElement('canvas');
-  canvas.width = outputSize;
-  canvas.height = outputSize;
+  if (canvas.width !== outputSize) canvas.width = outputSize;
+  if (canvas.height !== outputSize) canvas.height = outputSize;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('Canvas is unavailable in this browser.');
@@ -107,6 +115,30 @@ export function renderCroppedAvatarDataUrl(
   ctx.rotate((crop.rotationDeg * Math.PI) / 180);
   ctx.drawImage(img, -natW / 2, -natH / 2, natW, natH);
   ctx.restore();
+
+  if (options?.filterId && options.filterId !== 'none') {
+    applyMythicFilterToCanvas(ctx, outputSize, options.filterId);
+  }
+  if (options?.frameId && options.frameId !== 'none') {
+    drawMythicFrameOverlay(ctx, outputSize, options.frameId);
+  }
+}
+
+/**
+ * Renders the exact user-cropped viewport (pan, zoom, 90-degree rotation) plus optional
+ * Greek Mythos filter & medallion frame into a crisp 256x256 JPEG data URI.
+ */
+export function renderCroppedAvatarDataUrl(
+  img: HTMLImageElement,
+  crop: AvatarCropTransform,
+  options?: {
+    filterId?: MythicFilterId;
+    frameId?: MythicFrameId;
+    outputSize?: number;
+  },
+): string {
+  const canvas = document.createElement('canvas');
+  paintCroppedAvatarCanvas(canvas, img, crop, options);
 
   const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
   if (dataUrl.length > 175_000) {

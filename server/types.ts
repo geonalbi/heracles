@@ -189,4 +189,5 @@ export interface ServerConfig {
   applePrivateKey: string;
   metaAppId: string;
   metaAppSecret: string;
+  geminiApiKey: string;
 }

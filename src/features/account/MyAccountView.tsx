@@ -67,6 +67,7 @@ interface MyAccountViewProps {
   user: UserAccount;
   sessions: SessionItem[];
   providers: OAuthProviderMeta[];
+  mythicAiConfigured?: boolean;
   onUserUpdated: (user: UserAccount) => void;
   onSessionsUpdated: (sessions: SessionItem[]) => void;
   onLoggedOut: () => void;
@@ -87,6 +88,7 @@ export function MyAccountView({
   user,
   sessions,
   providers,
+  mythicAiConfigured = false,
   onUserUpdated,
   onSessionsUpdated,
   onLoggedOut,
@@ -497,6 +499,7 @@ export function MyAccountView({
           open
           imageUrl={pendingCrop.url}
           saving={avatarBusy}
+          mythicAiConfigured={mythicAiConfigured}
           onCancel={() => setPendingCrop(null)}
           onConfirm={handleConfirmCroppedAvatar}
         />

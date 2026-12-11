@@ -327,6 +327,7 @@ export interface CreateAppOptions {
 export function createHeraclesServer(options: CreateAppOptions) {
   const { db, config, fetchFn } = options;
   const rateLimiter = options.rateLimiter ?? new LoginRateLimiter(10, 15 * 60 * 1000);
+  const mythicForgeTimestamps = new Map<string, number[]>();
   const distDir = options.distDir ?? path.resolve(process.cwd(), 'dist');
 
   const isSecureOrigin =
@@ -764,7 +765,12 @@ export function createHeraclesServer(options: CreateAppOptions) {
           sendJson(
             res,
             200,
-            { authenticated: false, user: null, sessions: [] },
+            {
+              authenticated: false,
+              user: null,
+              sessions: [],
+              mythicAiConfigured: Boolean(config.geminiApiKey),
+            },
             staleCookie
               ? { 'set-cookie': buildClearSessionCookie(ctx.isSecureCookie) }
               : {},
@@ -780,6 +786,151 @@ export function createHeraclesServer(options: CreateAppOptions) {
             ctx.viewer.id,
             ctx.currentSession.id,
           ),
+          mythicAiConfigured: Boolean(config.geminiApiKey),
+        });
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/me/mythic-avatar') {
+        if (!ctx.viewer || !ctx.currentSession) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+
+        if (!config.geminiApiKey) {
+          sendJson(res, 501, {
+            error:
+              'AI Olympian Armor forge requires GEMINI_API_KEY in server environment variables.',
+            configured: false,
+          });
+          return;
+        }
+
+        const body = await readJsonBody(req);
+        const imageDataUrl =
+          typeof body.imageDataUrl === 'string' ? body.imageDataUrl.trim() : '';
+        const archetypeRaw =
+          typeof body.archetype === 'string'
+            ? body.archetype.trim().toLowerCase()
+            : 'heracles';
+
+        const dataMatch = imageDataUrl.match(
+          /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/,
+        );
+        if (!dataMatch || imageDataUrl.length > 220_000) {
+          sendJson(res, 400, {
+            error: 'A valid cropped JPEG/PNG/WebP selfie image is required.',
+          });
+          return;
+        }
+
+        const ARCHETYPE_PROMPTS: Record<string, string> = {
+          heracles:
+            'Transform this person into a heroic stylized Greek mythology anime and graphic-novel portrait of Heracles, wearing forged burnished bronze shoulder armor, a Nemean lion-mane cloak clasp, and subtle crimson Spartan accents. Strictly preserve the person’s exact facial likeness, hair, expression, and identity. Centered head-and-shoulders framing ideal for a circular avatar, dramatic Olympian lighting, clean atmospheric backdrop.',
+          athena:
+            'Transform this person into a majestic stylized Greek mythology anime and illustrated portrait of Athena, wearing luminous ivory-and-gold Hoplite breastplate armor, a sculpted golden olive-laurel diadem, and subtle Aegean sapphire divine rim lighting. Strictly preserve the person’s exact facial likeness, hair, expression, and identity. Centered head-and-shoulders framing ideal for a circular avatar.',
+          ares:
+            'Transform this person into a fierce stylized Greek mythology anime and comic portrait of a Spartan champion of Ares, wearing battle-forged dark obsidian and crimson bronze Spartan armor, crimson cloak clasp, and glowing ember rim lighting. Strictly preserve the person’s exact facial likeness, hair, expression, and identity. Centered head-and-shoulders framing ideal for a circular avatar.',
+          apollo:
+            'Transform this person into a radiant stylized Greek mythology anime and illustrated portrait of an Olympian solar deity (Apollo or Artemis), wearing ornate gilded sun-forged Greek armor, a golden laurel crown, and warm golden-marble divine light. Strictly preserve the person’s exact facial likeness, hair, expression, and identity. Centered head-and-shoulders framing ideal for a circular avatar.',
+        };
+
+        const prompt = ARCHETYPE_PROMPTS[archetypeRaw];
+        if (!prompt) {
+          sendJson(res, 400, {
+            error: 'Archetype must be heracles, athena, ares, or apollo.',
+          });
+          return;
+        }
+
+        // Enforce per-user 24h quota (5 AI forges/day) to protect API key usage
+        const nowMs = Date.now();
+        const dayAgo = nowMs - 24 * 60 * 60 * 1000;
+        const recent = (mythicForgeTimestamps.get(ctx.viewer.id) ?? []).filter(
+          (ts) => ts > dayAgo,
+        );
+        if (recent.length >= 5) {
+          sendJson(res, 429, {
+            error:
+              'Daily AI Olympian Armor limit reached (5 forges per 24h). Try again tomorrow or use instant Mythic filters.',
+          });
+          return;
+        }
+
+        const mimeType =
+          dataMatch[1] === 'image/jpg' ? 'image/jpeg' : dataMatch[1];
+        const base64Data = dataMatch[2];
+        const activeFetch = fetchFn ?? fetch;
+
+        const geminiRes = await activeFetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(config.geminiApiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              contents: [
+                {
+                  parts: [
+                    { text: prompt },
+                    { inlineData: { mimeType, data: base64Data } },
+                  ],
+                },
+              ],
+              generationConfig: {
+                responseModalities: ['IMAGE'],
+              },
+            }),
+          },
+        );
+
+        if (!geminiRes.ok) {
+          sendJson(res, 502, {
+            error: `AI portrait forge failed (${geminiRes.status}). Check your GEMINI_API_KEY or try again shortly.`,
+          });
+          return;
+        }
+
+        const geminiJson = (await geminiRes.json()) as {
+          candidates?: Array<{
+            content?: {
+              parts?: Array<{
+                inlineData?: { mimeType?: string; data?: string };
+                inline_data?: { mime_type?: string; data?: string };
+              }>;
+            };
+          }>;
+        };
+
+        let outMime = '';
+        let outBase64 = '';
+        for (const candidate of geminiJson.candidates ?? []) {
+          for (const part of candidate.content?.parts ?? []) {
+            const inline = part.inlineData ?? part.inline_data;
+            if (inline?.data) {
+              outBase64 = inline.data;
+              outMime =
+                part.inlineData?.mimeType ||
+                part.inline_data?.mime_type ||
+                'image/png';
+              break;
+            }
+          }
+          if (outBase64) break;
+        }
+
+        if (!outBase64) {
+          sendJson(res, 502, {
+            error: 'AI portrait forge returned no image. Please try another selfie.',
+          });
+          return;
+        }
+
+        recent.push(nowMs);
+        mythicForgeTimestamps.set(ctx.viewer.id, recent);
+
+        sendJson(res, 200, {
+          avatarDataUrl: `data:${outMime};base64,${outBase64}`,
+          remainingToday: Math.max(0, 5 - recent.length),
         });
         return;
       }

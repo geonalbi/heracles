@@ -107,6 +107,7 @@ export default function App() {
   const [oauthProviders, setOAuthProviders] = useState<OAuthProviderMeta[]>([]);
   const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [mythicAiConfigured, setMythicAiConfigured] = useState(false);
 
   const currentUserRef = useRef<UserAccount | null>(null);
   useEffect(() => {
@@ -244,6 +245,10 @@ export default function App() {
 
         if (providersResult) {
           setOAuthProviders(providersResult.providers);
+        }
+
+        if (meResult) {
+          setMythicAiConfigured(Boolean(meResult.mythicAiConfigured));
         }
 
         if (meResult?.authenticated && meResult.user) {
@@ -830,6 +835,7 @@ export default function App() {
               providers={oauthProviders}
               systemStats={systemStats}
               statsLoading={statsLoading}
+              mythicAiConfigured={mythicAiConfigured}
               onAuthenticated={handleAuthenticated}
               onUserUpdated={setCurrentUser}
               onSessionsUpdated={setSessions}

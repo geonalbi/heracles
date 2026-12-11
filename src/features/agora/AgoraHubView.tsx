@@ -19,6 +19,7 @@ interface AgoraHubViewProps {
   providers: OAuthProviderMeta[];
   systemStats: SystemStats | null;
   statsLoading: boolean;
+  mythicAiConfigured: boolean;
   onAuthenticated: (user: UserAccount, sessions: SessionItem[]) => void;
   onUserUpdated: (user: UserAccount) => void;
   onSessionsUpdated: (sessions: SessionItem[]) => void;
@@ -34,6 +35,7 @@ export function AgoraHubView({
   providers,
   systemStats,
   statsLoading,
+  mythicAiConfigured,
   onAuthenticated,
   onUserUpdated,
   onSessionsUpdated,
@@ -122,6 +124,7 @@ export function AgoraHubView({
           user={currentUser}
           sessions={sessions}
           providers={providers}
+          mythicAiConfigured={mythicAiConfigured}
           onUserUpdated={onUserUpdated}
           onSessionsUpdated={onSessionsUpdated}
           onLoggedOut={onLoggedOut}

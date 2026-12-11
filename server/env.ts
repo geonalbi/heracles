@@ -54,6 +54,7 @@ export function loadServerConfig(
     applePrivateKey: (env.APPLE_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim(),
     metaAppId: (env.META_APP_ID || '').trim(),
     metaAppSecret: (env.META_APP_SECRET || '').trim(),
+    geminiApiKey: (env.GEMINI_API_KEY || '').trim(),
     ...overrides,
   };
 }

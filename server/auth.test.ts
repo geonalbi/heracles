@@ -1462,4 +1462,125 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       await app.close();
     }
   });
+
+  it('supports optional AI Olympian Armor avatar forge via Gemini with auth check, 501 fallback, and daily quota', async () => {
+    const sampleSelfie = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/';
+
+    // 1. Without GEMINI_API_KEY, /api/auth/me reports mythicAiConfigured: false and forge returns 501
+    const unconfiguredApp = await createTestHarness({
+      configOverrides: { geminiApiKey: '' },
+    });
+    try {
+      const login = await unconfiguredApp.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'atalanta@olympus.gym', password: DEMO_PASSWORD },
+      });
+      const me = await unconfiguredApp.request('/api/auth/me', {
+        cookie: login.cookiePair,
+      });
+      assert.equal(me.json.mythicAiConfigured, false);
+
+      const forge501 = await unconfiguredApp.request(
+        '/api/auth/me/mythic-avatar',
+        {
+          method: 'POST',
+          cookie: login.cookiePair,
+          body: { imageDataUrl: sampleSelfie, archetype: 'athena' },
+        },
+      );
+      assert.equal(forge501.status, 501);
+    } finally {
+      await unconfiguredApp.close();
+    }
+
+    // 2. With GEMINI_API_KEY configured, calls Gemini image model and enforces 5/day cap
+    let capturedPrompt = '';
+    const mockGeminiFetch: FetchLike = async (input, init) => {
+      const urlStr = typeof input === 'string' ? input : input.toString();
+      if (urlStr.includes('generativelanguage.googleapis.com')) {
+        const parsed = JSON.parse(String(init?.body || '{}')) as {
+          contents?: Array<{ parts?: Array<{ text?: string }> }>;
+        };
+        capturedPrompt = parsed.contents?.[0]?.parts?.[0]?.text || '';
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      inlineData: {
+                        mimeType: 'image/png',
+                        data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      throw new Error(`Unexpected fetch: ${urlStr}`);
+    };
+
+    const configuredApp = await createTestHarness({
+      configOverrides: { geminiApiKey: 'test-gemini-key' },
+      fetchFn: mockGeminiFetch,
+    });
+    try {
+      // Unauthenticated rejected
+      const guestRes = await configuredApp.request(
+        '/api/auth/me/mythic-avatar',
+        {
+          method: 'POST',
+          body: { imageDataUrl: sampleSelfie, archetype: 'heracles' },
+        },
+      );
+      assert.equal(guestRes.status, 401);
+
+      const login = await configuredApp.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'atalanta@olympus.gym', password: DEMO_PASSWORD },
+      });
+      const me = await configuredApp.request('/api/auth/me', {
+        cookie: login.cookiePair,
+      });
+      assert.equal(me.json.mythicAiConfigured, true);
+
+      // Invalid archetype rejected
+      const badArch = await configuredApp.request(
+        '/api/auth/me/mythic-avatar',
+        {
+          method: 'POST',
+          cookie: login.cookiePair,
+          body: { imageDataUrl: sampleSelfie, archetype: 'invalid' },
+        },
+      );
+      assert.equal(badArch.status, 400);
+
+      // 5 successful forges, 6th hits 429 daily limit
+      for (let i = 1; i <= 5; i++) {
+        const res = await configuredApp.request('/api/auth/me/mythic-avatar', {
+          method: 'POST',
+          cookie: login.cookiePair,
+          body: { imageDataUrl: sampleSelfie, archetype: 'athena' },
+        });
+        assert.equal(res.status, 200);
+        assert.match(String(res.json.avatarDataUrl), /^data:image\/png;base64,/);
+        assert.equal(res.json.remainingToday, 5 - i);
+      }
+      assert.match(capturedPrompt, /Athena/i);
+
+      const sixth = await configuredApp.request('/api/auth/me/mythic-avatar', {
+        method: 'POST',
+        cookie: login.cookiePair,
+        body: { imageDataUrl: sampleSelfie, archetype: 'ares' },
+      });
+      assert.equal(sixth.status, 429);
+    } finally {
+      await configuredApp.close();
+    }
+  });
 });

@@ -86,6 +86,7 @@ export interface MeResponse {
   authenticated: boolean;
   user: UserAccount | null;
   sessions: SessionItem[];
+  mythicAiConfigured?: boolean;
 }
 
 export interface UsersListFilters {
@@ -169,6 +170,19 @@ export const heraclesApi = {
       method: 'PATCH',
       body: payload,
     });
+  },
+
+  forgeMythicAvatar(payload: {
+    imageDataUrl: string;
+    archetype: 'heracles' | 'athena' | 'ares' | 'apollo';
+  }): Promise<{ avatarDataUrl: string; remainingToday: number }> {
+    return apiFetch<{ avatarDataUrl: string; remainingToday: number }>(
+      '/api/auth/me/mythic-avatar',
+      {
+        method: 'POST',
+        body: payload,
+      },
+    );
   },
 
   rotateFriendCode(): Promise<{ user: UserAccount }> {
