@@ -77,191 +77,113 @@ def poly_to_cmds(pts: list[tuple[float, float]]) -> list[PathCmd]:
     return [("M", pts[0][0], pts[0][1])] + [("L", x, y) for (x, y) in pts[1:]]
 
 
-def mirror_cmds(cmds: list[PathCmd]) -> list[PathCmd]:
-    out: list[PathCmd] = []
-    for cmd in cmds:
-        op = cmd[0]
-        if op in ("M", "L"):
-            out.append((op, 100.0 - float(cmd[1]), float(cmd[2])))
-        elif op == "Q":
-            out.append(("Q", 100.0 - float(cmd[1]), float(cmd[2]), 100.0 - float(cmd[3]), float(cmd[4])))
-        elif op == "C":
-            out.append((
-                "C",
-                100.0 - float(cmd[1]),
-                float(cmd[2]),
-                100.0 - float(cmd[3]),
-                float(cmd[4]),
-                100.0 - float(cmd[5]),
-                float(cmd[6]),
-            ))
-    return out
-
-
-def sym_pair(role: str, cmds: list[PathCmd]) -> list[tuple[str, list[PathCmd]]]:
-    return [(role, cmds), (role, mirror_cmds(cmds))]
-
-
-def sym_poly(pts_left_to_center: list[tuple[float, float]]) -> list[PathCmd]:
-    right = [
-        (100.0 - x, y)
-        for (x, y) in reversed(pts_left_to_center)
-        if abs(x - 50.0) > 1e-6
-    ]
-    return poly_to_cmds(pts_left_to_center + right)
-
-
-# Minimalist front-facing symmetrical Heracles wearing the Nemean Lion head
+# Minimalist Greek coin-relief Heracles wearing the Nemean Lion pelt (chiseled profile facing right)
 NEMEAN_LION_PATHS: list[tuple[str, list[PathCmd]]] = [
-    # 1. Majestic Nemean Lion Crown, Rounded Feline Ears, Sculpted Muzzle & Sweeping 2-Tier Mane
+    # 1. Nemean Lion Pelt Hood, Blunt Feline Muzzle, Overhanging Fang & Sweeping Mane
     (
         "primary",
         [
-            ("M", 50.0, 7.8),
-            ("Q", 38.2, 8.2, 30.8, 15.2),
-            ("Q", 27.8, 18.0, 26.0, 21.0),
-            ("C", 19.5, 17.8, 16.5, 25.5, 21.6, 32.8),
-            ("Q", 14.0, 47.5, 13.8, 70.5),
-            ("Q", 19.0, 68.0, 23.0, 61.5),
-            ("Q", 23.8, 75.5, 32.8, 86.8),
-            ("Q", 34.0, 74.0, 32.2, 60.5),
-            ("Q", 31.0, 50.5, 34.2, 42.5),
-            ("Q", 42.5, 45.4, 50.0, 41.2),
-            ("Q", 57.5, 45.4, 65.8, 42.5),
-            ("Q", 69.0, 50.5, 67.8, 60.5),
-            ("Q", 66.0, 74.0, 67.2, 86.8),
-            ("Q", 76.2, 75.5, 77.0, 61.5),
-            ("Q", 81.0, 68.0, 86.2, 70.5),
-            ("Q", 86.0, 47.5, 78.4, 32.8),
-            ("C", 83.5, 25.5, 80.5, 17.8, 74.0, 21.0),
-            ("Q", 72.2, 18.0, 69.2, 15.2),
-            ("Q", 61.8, 8.2, 50.0, 7.8),
+            ("M", 45.8, 33.8),
+            ("Q", 55.5, 30.0, 65.5, 31.0),
+            ("Q", 68.8, 36.0, 70.4, 40.4),
+            ("Q", 73.2, 35.5, 74.5, 30.8),
+            ("Q", 80.5, 31.2, 83.2, 28.0),
+            ("L", 84.5, 22.8),
+            ("L", 82.8, 17.0),
+            ("Q", 79.0, 14.2, 72.2, 14.5),
+            ("Q", 66.5, 9.8, 55.8, 10.6),
+            ("C", 52.4, 5.0, 42.8, 5.4, 41.2, 12.6),
+            ("Q", 26.2, 13.5, 17.2, 24.8),
+            ("Q", 11.0, 33.5, 12.2, 43.0),
+            ("Q", 17.8, 38.2, 22.8, 36.8),
+            ("Q", 13.0, 47.8, 11.8, 59.8),
+            ("Q", 17.8, 55.5, 22.8, 53.8),
+            ("Q", 14.8, 65.8, 17.0, 77.8),
+            ("Q", 22.8, 73.8, 27.0, 71.2),
+            ("Q", 24.0, 81.2, 28.5, 89.2),
+            ("L", 42.8, 89.2),
+            ("Q", 40.2, 76.2, 39.2, 65.2),
+            ("Q", 38.2, 51.0, 41.0, 40.5),
+            ("Q", 42.2, 35.8, 45.8, 33.8),
         ],
     ),
-    # 2. Rounded feline ear inner cutouts (left & right)
-    *sym_pair(
-        "bg",
-        [
-            ("M", 22.8, 22.6),
-            ("Q", 26.0, 23.2, 25.8, 27.2),
-            ("Q", 23.4, 29.2, 21.2, 26.5),
-            ("Q", 20.8, 23.8, 22.8, 22.6),
-        ],
-    ),
-    # 3. Bold sweeping mane negative-space flow cuts (left & right)
-    *sym_pair(
-        "bg",
-        [
-            ("M", 33.8, 16.5),
-            ("Q", 24.5, 30.0, 22.8, 56.5),
-            ("L", 26.6, 52.5),
-            ("Q", 28.0, 32.5, 36.8, 19.5),
-        ],
-    ),
-    # 4. Furrowed lion brow chevron
+    # 2. Rounded lion ear inner cutout
     (
         "bg",
-        poly_to_cmds(
-            [
-                (41.0, 20.5),
-                (50.0, 24.2),
-                (59.0, 20.5),
-                (57.2, 23.2),
-                (50.0, 26.6),
-                (42.8, 23.2),
-            ]
-        ),
+        [
+            ("M", 44.0, 11.8),
+            ("Q", 46.8, 8.8, 49.4, 12.0),
+            ("Q", 46.8, 14.6, 44.0, 11.8),
+        ],
     ),
-    # 5. Fierce burning crimson lion eyes (left & right)
-    *sym_pair(
+    # 3. Fierce downward-angled Crimson Lion Eye
+    (
         "accent",
-        poly_to_cmds([(34.2, 26.2), (43.4, 29.8), (40.0, 33.0), (33.0, 29.4)]),
+        poly_to_cmds([(61.2, 17.6), (73.5, 20.8), (68.5, 25.0), (60.8, 21.6)]),
     ),
-    # 6. Feline inverted-triangle lion nose pad & philtrum split
+    # 4. Sweeping negative-space mane carve
     (
-        "bg",
-        poly_to_cmds(
-            [
-                (43.8, 33.2),
-                (56.2, 33.2),
-                (51.0, 38.6),
-                (51.0, 42.2),
-                (49.0, 42.2),
-                (49.0, 38.6),
-            ]
-        ),
-    ),
-    # 7. Feline whisker-pad creases (left & right)
-    *sym_pair(
         "bg",
         [
-            ("M", 34.0, 36.2),
-            ("Q", 39.0, 37.8, 43.2, 39.8),
-            ("L", 42.2, 41.5),
-            ("Q", 37.8, 39.5, 33.6, 38.0),
+            ("M", 36.8, 20.5),
+            ("Q", 27.2, 33.2, 26.5, 49.2),
+            ("Q", 26.2, 61.8, 30.6, 71.8),
+            ("Q", 30.8, 60.8, 31.8, 49.5),
+            ("Q", 33.4, 36.2, 39.8, 24.0),
         ],
     ),
-    # 8. Twin curved razor lion fangs piercing down over Heracles' shadowed upper eyes
-    *sym_pair(
+    # 5. Heracles' Solid Coin-Relief Classical Profile with Razor-Chiseled Square Chin & Jawline
+    (
         "primary",
         [
-            ("M", 37.8, 42.2),
-            ("L", 43.2, 43.4),
-            ("Q", 43.0, 50.4, 40.8, 55.2),
-            ("Q", 37.8, 49.8, 37.8, 42.2),
+            ("M", 47.2, 37.2),
+            ("Q", 55.5, 34.0, 64.2, 35.2),
+            ("L", 67.6, 39.8),
+            ("L", 77.6, 52.8),
+            ("L", 76.0, 55.2),
+            ("L", 70.8, 55.4),
+            ("L", 73.2, 57.6),
+            ("L", 71.0, 59.4),
+            ("L", 72.8, 61.2),
+            ("L", 71.2, 63.2),
+            ("L", 74.0, 65.8),
+            ("L", 73.2, 73.4),
+            ("L", 66.8, 76.2),
+            ("L", 48.0, 70.6),
+            ("L", 43.2, 63.2),
+            ("L", 44.2, 46.2),
+            ("Q", 45.2, 40.5, 47.2, 37.2),
         ],
     ),
-    # 9. Heracles' Stoic Warrior Face & Razor-Chiseled Angular Beard/Jawline
+    # 6. Stern classical brow shadow carve
+    (
+        "bg",
+        poly_to_cmds([(55.2, 42.4), (66.5, 41.6), (67.2, 44.0), (56.2, 44.6)]),
+    ),
+    # 7. Deep-set resolute warrior eye carve
+    (
+        "bg",
+        poly_to_cmds([(58.4, 46.2), (65.2, 46.0), (63.8, 48.6), (58.8, 48.3)]),
+    ),
+    # 8. Thick Muscular Warrior Neck carved cleanly beneath the razor jawline
     (
         "primary",
-        sym_poly(
-            [
-                (50.0, 44.8),
-                (47.2, 45.2),
-                (45.8, 53.6),
-                (41.2, 56.8),
-                (35.8, 52.8),
-                (34.6, 58.0),
-                (35.8, 73.8),
-                (42.6, 84.8),
-                (50.0, 89.6),
-            ]
-        ),
+        [
+            ("M", 46.0, 73.2),
+            ("L", 64.8, 78.8),
+            ("L", 67.0, 83.2),
+            ("L", 46.0, 83.2),
+        ],
     ),
-    # 10. Classical nose underside shadow
+    # 9. Architectural Crimson Warrior Mantle / Collar Base
     (
-        "bg",
-        poly_to_cmds(
-            [
-                (45.4, 57.6),
-                (50.0, 58.8),
-                (54.6, 57.6),
-                (53.4, 59.8),
-                (50.0, 60.4),
-                (46.6, 59.8),
-            ]
-        ),
-    ),
-    # 11. Grim, stoic closed warrior mouth
-    (
-        "bg",
-        poly_to_cmds(
-            [
-                (42.2, 65.0),
-                (46.8, 63.6),
-                (53.2, 63.6),
-                (57.8, 65.0),
-                (56.4, 66.4),
-                (52.8, 65.4),
-                (47.2, 65.4),
-                (43.6, 66.4),
-            ]
-        ),
-    ),
-    # 12. Lower-lip shadow / sculpted beard cleft
-    (
-        "bg",
-        poly_to_cmds([(46.0, 69.2), (54.0, 69.2), (52.2, 71.2), (47.8, 71.2)]),
+        "accent",
+        [
+            ("M", 46.0, 85.2),
+            ("L", 68.5, 85.2),
+            ("L", 71.2, 89.2),
+            ("L", 46.0, 89.2),
+        ],
     ),
 ]
 
@@ -322,7 +244,7 @@ SHAPES: dict[str, list[tuple[str, list[PathCmd]]]] = {
 
 # Tuned optical centers so every emblem sits dead-center inside iOS squircles
 OPTICAL_CENTERS: dict[str, tuple[float, float]] = {
-    "monolith": (50.0, 48.0),
+    "monolith": (47.1, 47.8),
     "spartan": (50.0, 51.8),
     "barbell": (50.0, 50.0),
     "temple": (50.0, 52.8),
