@@ -77,105 +77,112 @@ def poly_to_cmds(pts: list[tuple[float, float]]) -> list[PathCmd]:
     return [("M", pts[0][0], pts[0][1])] + [("L", x, y) for (x, y) in pts[1:]]
 
 
-# Minimalist Greek coin-style Heracles wearing the Nemean Lion pelt (side profile facing right)
+# Minimalist Greek coin-relief Heracles wearing the Nemean Lion pelt (chiseled profile facing right)
 NEMEAN_LION_PATHS: list[tuple[str, list[PathCmd]]] = [
-    # 1. Nemean Lion Scalp, Blunt Feline Muzzle, Overhanging Fang & Sweeping Layered Mane
+    # 1. Nemean Lion Pelt Hood, Blunt Feline Muzzle, Overhanging Fang & Sweeping Mane
     (
         "primary",
         [
-            ("M", 47, 35.5),
-            ("L", 65, 32),
-            ("L", 70, 40.5),
-            ("L", 74.5, 33),
-            ("L", 84, 33),
-            ("Q", 88, 32, 88, 26),
-            ("L", 87, 19.5),
-            ("Q", 85, 15.5, 78, 15.5),
-            ("L", 68, 15),
-            ("Q", 62, 10, 52, 10),
-            ("C", 48.5, 5.5, 39.5, 6, 38.5, 13.5),
-            ("Q", 27, 15, 19, 24),
-            ("Q", 12.5, 32, 11, 41),
-            ("L", 19, 37),
-            ("Q", 11.5, 48, 11, 59),
-            ("L", 19.5, 54.5),
-            ("Q", 13, 66.5, 15.5, 77),
-            ("L", 25, 72.5),
-            ("Q", 23.5, 82, 29, 89),
-            ("L", 44, 89),
-            ("Q", 44.5, 78, 42.5, 71),
-            ("Q", 38.5, 57, 40, 44.5),
-            ("Q", 41.5, 37.5, 47, 35.5),
+            ("M", 45.8, 33.8),
+            ("Q", 55.5, 30.0, 65.5, 31.0),
+            ("Q", 68.8, 36.0, 70.4, 40.4),
+            ("Q", 73.2, 35.5, 74.5, 30.8),
+            ("Q", 80.5, 31.2, 83.2, 28.0),
+            ("L", 84.5, 22.8),
+            ("L", 82.8, 17.0),
+            ("Q", 79.0, 14.2, 72.2, 14.5),
+            ("Q", 66.5, 9.8, 55.8, 10.6),
+            ("C", 52.4, 5.0, 42.8, 5.4, 41.2, 12.6),
+            ("Q", 26.2, 13.5, 17.2, 24.8),
+            ("Q", 11.0, 33.5, 12.2, 43.0),
+            ("Q", 17.8, 38.2, 22.8, 36.8),
+            ("Q", 13.0, 47.8, 11.8, 59.8),
+            ("Q", 17.8, 55.5, 22.8, 53.8),
+            ("Q", 14.8, 65.8, 17.0, 77.8),
+            ("Q", 22.8, 73.8, 27.0, 71.2),
+            ("Q", 24.0, 81.2, 28.5, 89.2),
+            ("L", 42.8, 89.2),
+            ("Q", 40.2, 76.2, 39.2, 65.2),
+            ("Q", 38.2, 51.0, 41.0, 40.5),
+            ("Q", 42.2, 35.8, 45.8, 33.8),
         ],
     ),
     # 2. Rounded lion ear inner cutout
     (
         "bg",
         [
-            ("M", 41.5, 12),
-            ("Q", 44.5, 9.2, 47.2, 12.4),
-            ("Q", 44.5, 15, 41.5, 12),
+            ("M", 44.0, 11.8),
+            ("Q", 46.8, 8.8, 49.4, 12.0),
+            ("Q", 46.8, 14.6, 44.0, 11.8),
         ],
     ),
-    # 3. Fierce Crimson Lion Eye
+    # 3. Fierce downward-angled Crimson Lion Eye
     (
         "accent",
-        poly_to_cmds([(62, 19.5), (74, 20.5), (69.5, 26.2), (61, 24.5)]),
+        poly_to_cmds([(61.2, 17.6), (73.5, 20.8), (68.5, 25.0), (60.8, 21.6)]),
     ),
-    # 4. Flowing negative-space mane carve
+    # 4. Sweeping negative-space mane carve
     (
         "bg",
         [
-            ("M", 35, 22),
-            ("Q", 27, 34, 26, 48),
-            ("Q", 25.5, 58, 29, 67),
-            ("Q", 29.5, 57, 30.5, 47),
-            ("Q", 32, 35, 38, 25),
+            ("M", 36.8, 20.5),
+            ("Q", 27.2, 33.2, 26.5, 49.2),
+            ("Q", 26.2, 61.8, 30.6, 71.8),
+            ("Q", 30.8, 60.8, 31.8, 49.5),
+            ("Q", 33.4, 36.2, 39.8, 24.0),
         ],
     ),
-    # 5. Heracles' Straight Classical Greek Brow & Nose
+    # 5. Heracles' Solid Coin-Relief Classical Profile with Razor-Chiseled Square Chin & Jawline
     (
         "primary",
         [
-            ("M", 54.5, 41.5),
-            ("L", 68, 40.5),
-            ("L", 75.5, 53.5),
-            ("Q", 76, 55.5, 72.5, 56),
-            ("L", 67, 55.5),
-            ("L", 67, 52.5),
-            ("L", 71, 52.5),
-            ("L", 65.2, 43.8),
-            ("L", 54.5, 44.5),
+            ("M", 47.2, 37.2),
+            ("Q", 55.5, 34.0, 64.2, 35.2),
+            ("L", 67.6, 39.8),
+            ("L", 77.6, 52.8),
+            ("L", 76.0, 55.2),
+            ("L", 70.8, 55.4),
+            ("L", 73.2, 57.6),
+            ("L", 71.0, 59.4),
+            ("L", 72.8, 61.2),
+            ("L", 71.2, 63.2),
+            ("L", 74.0, 65.8),
+            ("L", 73.2, 73.4),
+            ("L", 66.8, 76.2),
+            ("L", 48.0, 70.6),
+            ("L", 43.2, 63.2),
+            ("L", 44.2, 46.2),
+            ("Q", 45.2, 40.5, 47.2, 37.2),
         ],
     ),
-    # 6. Heracles' resolute gaze
+    # 6. Stern classical brow shadow carve
     (
-        "primary",
-        poly_to_cmds([(56.5, 46.8), (64.5, 46.3), (63.5, 49.6), (57, 49.2)]),
+        "bg",
+        poly_to_cmds([(55.2, 42.4), (66.5, 41.6), (67.2, 44.0), (56.2, 44.6)]),
     ),
-    # 7. Heracles' Sculpted Greek Beard
+    # 7. Deep-set resolute warrior eye carve
+    (
+        "bg",
+        poly_to_cmds([(58.4, 46.2), (65.2, 46.0), (63.8, 48.6), (58.8, 48.3)]),
+    ),
+    # 8. Thick Muscular Warrior Neck carved cleanly beneath the razor jawline
     (
         "primary",
         [
-            ("M", 44, 54.5),
-            ("Q", 51.5, 58.2, 62.5, 58.2),
-            ("L", 72.5, 58.8),
-            ("L", 70, 62.2),
-            ("L", 64.5, 62.2),
-            ("L", 71, 64.5),
-            ("Q", 71, 73.5, 64, 78.5),
-            ("Q", 55, 81.5, 47, 76.5),
-            ("Q", 43, 68.5, 44, 54.5),
+            ("M", 46.0, 73.2),
+            ("L", 64.8, 78.8),
+            ("L", 67.0, 83.2),
+            ("L", 46.0, 83.2),
         ],
     ),
-    # 8. Crimson Lion-Pelt Knotted Throat Collar
+    # 9. Architectural Crimson Warrior Mantle / Collar Base
     (
         "accent",
         [
-            ("M", 47, 81.5),
-            ("Q", 57, 84, 67, 81),
-            ("L", 73, 89),
-            ("L", 47, 89),
+            ("M", 46.0, 85.2),
+            ("L", 68.5, 85.2),
+            ("L", 71.2, 89.2),
+            ("L", 46.0, 89.2),
         ],
     ),
 ]
@@ -237,7 +244,7 @@ SHAPES: dict[str, list[tuple[str, list[PathCmd]]]] = {
 
 # Tuned optical centers so every emblem sits dead-center inside iOS squircles
 OPTICAL_CENTERS: dict[str, tuple[float, float]] = {
-    "monolith": (46.2, 48.0),
+    "monolith": (47.1, 47.8),
     "spartan": (50.0, 51.8),
     "barbell": (50.0, 50.0),
     "temple": (50.0, 52.8),
