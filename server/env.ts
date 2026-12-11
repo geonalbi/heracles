@@ -35,11 +35,15 @@ export function loadServerConfig(
     'http://localhost:5173'
   ).replace(/\/+$/, '');
   const dbPath = env.DB_PATH || path.resolve(process.cwd(), 'data/heracles.db');
+  const tursoDatabaseUrl = (env.TURSO_DATABASE_URL || '').trim();
+  const tursoAuthToken = (env.TURSO_AUTH_TOKEN || '').trim();
 
   return {
     port: Number.isFinite(port) && port > 0 ? port : 3001,
     appOrigin,
     dbPath,
+    tursoDatabaseUrl,
+    tursoAuthToken,
     isProduction: env.NODE_ENV === 'production',
     sessionTtlDays: 30,
     googleClientId: (env.GOOGLE_CLIENT_ID || '').trim(),

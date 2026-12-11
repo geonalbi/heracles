@@ -1,3 +1,4 @@
+import { createClient, type Client as LibsqlClient, type InValue } from '@libsql/client/http';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,196 +20,380 @@ import type {
   UserRow,
 } from './types.ts';
 
-export function openDatabase(dbPath: string): DatabaseSync {
+export type SqlArg = string | number | null | Uint8Array;
+
+export interface DbClient {
+  readonly engine: string;
+  readonly locationLabel: string;
+  readonly isRemote: boolean;
+  get<T = Record<string, unknown>>(
+    sql: string,
+    ...args: SqlArg[]
+  ): Promise<T | undefined>;
+  all<T = Record<string, unknown>>(sql: string, ...args: SqlArg[]): Promise<T[]>;
+  run(sql: string, ...args: SqlArg[]): Promise<{ changes: number }>;
+  execMultiple(statements: string[]): Promise<void>;
+  batch(statements: Array<{ sql: string; args?: SqlArg[] }>): Promise<void>;
+  close(): Promise<void>;
+}
+
+export interface OpenDatabaseOptions {
+  dbPath?: string;
+  tursoDatabaseUrl?: string;
+  tursoAuthToken?: string;
+}
+
+export function normalizeTursoUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith('libsql://')) {
+    return `https://${trimmed.slice('libsql://'.length)}`;
+  }
+  return trimmed;
+}
+
+function getSafeHostLabel(rawUrl: string): string {
+  try {
+    const parsed = new URL(normalizeTursoUrl(rawUrl));
+    return parsed.host || 'turso.io';
+  } catch {
+    return 'turso.io';
+  }
+}
+
+function mapLibsqlRow<T>(
+  columns: string[],
+  row: Record<string, unknown>,
+): T {
+  const obj: Record<string, unknown> = {};
+  for (const col of columns) {
+    const val = row[col];
+    obj[col] = typeof val === 'bigint' ? Number(val) : val;
+  }
+  return obj as T;
+}
+
+export function createTursoDbClient(
+  rawUrl: string,
+  authToken?: string,
+  customClient?: LibsqlClient,
+): DbClient {
+  const url = normalizeTursoUrl(rawUrl);
+  const client =
+    customClient ??
+    createClient({
+      url,
+      authToken: authToken?.trim() || undefined,
+    });
+
+  return {
+    engine: 'Turso (libSQL Cloud SQLite)',
+    locationLabel: getSafeHostLabel(rawUrl),
+    isRemote: true,
+
+    async get<T = Record<string, unknown>>(
+      sql: string,
+      ...args: SqlArg[]
+    ): Promise<T | undefined> {
+      const rs = await client.execute({
+        sql,
+        args: args as InValue[],
+      });
+      if (rs.rows.length === 0) return undefined;
+      return mapLibsqlRow<T>(
+        rs.columns,
+        rs.rows[0] as unknown as Record<string, unknown>,
+      );
+    },
+
+    async all<T = Record<string, unknown>>(
+      sql: string,
+      ...args: SqlArg[]
+    ): Promise<T[]> {
+      const rs = await client.execute({
+        sql,
+        args: args as InValue[],
+      });
+      return rs.rows.map((row) =>
+        mapLibsqlRow<T>(rs.columns, row as unknown as Record<string, unknown>),
+      );
+    },
+
+    async run(sql: string, ...args: SqlArg[]): Promise<{ changes: number }> {
+      const rs = await client.execute({
+        sql,
+        args: args as InValue[],
+      });
+      return { changes: Number(rs.rowsAffected ?? 0) };
+    },
+
+    async execMultiple(statements: string[]): Promise<void> {
+      const cleaned = statements.map((s) => s.trim()).filter(Boolean);
+      if (cleaned.length === 0) return;
+      await client.batch(cleaned, 'write');
+    },
+
+    async batch(
+      statements: Array<{ sql: string; args?: SqlArg[] }>,
+    ): Promise<void> {
+      if (statements.length === 0) return;
+      await client.batch(
+        statements.map((s) => ({
+          sql: s.sql,
+          args: (s.args ?? []) as InValue[],
+        })),
+        'write',
+      );
+    },
+
+    async close(): Promise<void> {
+      client.close();
+    },
+  };
+}
+
+export function createLocalSqliteClient(dbPath: string): DbClient {
   if (dbPath !== ':memory:') {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   }
 
-  const db = new DatabaseSync(dbPath);
-  db.exec('PRAGMA foreign_keys = ON;');
+  const sqlite = new DatabaseSync(dbPath);
+  sqlite.exec('PRAGMA foreign_keys = ON;');
   if (dbPath !== ':memory:') {
-    db.exec('PRAGMA journal_mode = WAL;');
+    sqlite.exec('PRAGMA journal_mode = WAL;');
   }
-  db.exec('PRAGMA busy_timeout = 5000;');
+  sqlite.exec('PRAGMA busy_timeout = 5000;');
 
-  applyMigrations(db);
+  return {
+    engine: 'SQLite (node:sqlite WAL)',
+    locationLabel: dbPath === ':memory:' ? ':memory:' : path.basename(dbPath),
+    isRemote: false,
+
+    async get<T = Record<string, unknown>>(
+      sql: string,
+      ...args: SqlArg[]
+    ): Promise<T | undefined> {
+      return sqlite.prepare(sql).get(...args) as T | undefined;
+    },
+
+    async all<T = Record<string, unknown>>(
+      sql: string,
+      ...args: SqlArg[]
+    ): Promise<T[]> {
+      return sqlite.prepare(sql).all(...args) as unknown as T[];
+    },
+
+    async run(sql: string, ...args: SqlArg[]): Promise<{ changes: number }> {
+      const info = sqlite.prepare(sql).run(...args);
+      return { changes: Number(info.changes ?? 0) };
+    },
+
+    async execMultiple(statements: string[]): Promise<void> {
+      for (const stmt of statements) {
+        const trimmed = stmt.trim();
+        if (trimmed) {
+          sqlite.exec(trimmed);
+        }
+      }
+    },
+
+    async batch(
+      statements: Array<{ sql: string; args?: SqlArg[] }>,
+    ): Promise<void> {
+      if (statements.length === 0) return;
+      sqlite.exec('BEGIN');
+      try {
+        for (const stmt of statements) {
+          sqlite.prepare(stmt.sql).run(...(stmt.args ?? []));
+        }
+        sqlite.exec('COMMIT');
+      } catch (err) {
+        sqlite.exec('ROLLBACK');
+        throw err;
+      }
+    },
+
+    async close(): Promise<void> {
+      sqlite.close();
+    },
+  };
+}
+
+export async function openDatabase(
+  input: string | OpenDatabaseOptions,
+): Promise<DbClient> {
+  const opts: OpenDatabaseOptions =
+    typeof input === 'string' ? { dbPath: input } : input;
+
+  const tursoUrl = (opts.tursoDatabaseUrl || '').trim();
+  const db = tursoUrl
+    ? createTursoDbClient(tursoUrl, opts.tursoAuthToken)
+    : createLocalSqliteClient(opts.dbPath || ':memory:');
+
+  await applyMigrations(db);
   return db;
 }
 
-export function generateUniqueFriendCode(db: DatabaseSync): string {
-  const existsStmt = db.prepare('SELECT 1 FROM users WHERE friend_code = ?');
+export async function generateUniqueFriendCode(db: DbClient): Promise<string> {
   for (let i = 0; i < 32; i += 1) {
     const code = generateFriendCode();
-    if (!existsStmt.get(code)) return code;
+    const existing = await db.get(
+      'SELECT 1 FROM users WHERE friend_code = ?',
+      code,
+    );
+    if (!existing) return code;
   }
   return `HRC-${randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()}`;
 }
 
-export function applyMigrations(db: DatabaseSync): void {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS users (
-      id TEXT PRIMARY KEY,
-      email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-      email_verified INTEGER NOT NULL DEFAULT 0,
-      username TEXT NOT NULL UNIQUE COLLATE NOCASE,
-      display_name TEXT NOT NULL,
-      password_hash TEXT,
-      role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'coach', 'admin')),
-      status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
-      profile_visibility TEXT NOT NULL DEFAULT 'public' CHECK (profile_visibility IN ('public', 'private')),
-      friend_code TEXT UNIQUE,
-      unit_preference TEXT NOT NULL DEFAULT 'kg' CHECK (unit_preference IN ('lb', 'kg')),
-      experience_level TEXT NOT NULL DEFAULT 'intermediate' CHECK (experience_level IN ('beginner', 'intermediate', 'advanced')),
-      primary_goal TEXT NOT NULL DEFAULT 'strength' CHECK (primary_goal IN ('hypertrophy', 'strength', 'powerlifting', 'general')),
-      bodyweight REAL,
-      bio TEXT NOT NULL DEFAULT '',
-      last_login_at TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
+const SCHEMA_STATEMENTS: string[] = [
+  `CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    email_verified INTEGER NOT NULL DEFAULT 0,
+    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    display_name TEXT NOT NULL,
+    password_hash TEXT,
+    role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'coach', 'admin')),
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
+    profile_visibility TEXT NOT NULL DEFAULT 'public' CHECK (profile_visibility IN ('public', 'private')),
+    friend_code TEXT UNIQUE,
+    unit_preference TEXT NOT NULL DEFAULT 'kg' CHECK (unit_preference IN ('lb', 'kg')),
+    experience_level TEXT NOT NULL DEFAULT 'intermediate' CHECK (experience_level IN ('beginner', 'intermediate', 'advanced')),
+    primary_goal TEXT NOT NULL DEFAULT 'strength' CHECK (primary_goal IN ('hypertrophy', 'strength', 'powerlifting', 'general')),
+    bodyweight REAL,
+    bio TEXT NOT NULL DEFAULT '',
+    last_login_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)',
+  'CREATE INDEX IF NOT EXISTS idx_users_status ON users(status)',
+  'CREATE INDEX IF NOT EXISTS idx_users_goal ON users(primary_goal)',
+  'CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at DESC)',
+  'CREATE INDEX IF NOT EXISTS idx_users_last_login_at ON users(last_login_at DESC)',
+  `CREATE TABLE IF NOT EXISTS friendships (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    UNIQUE (user_id, friend_id)
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_friendships_user_id ON friendships(user_id)',
+  'CREATE INDEX IF NOT EXISTS idx_friendships_friend_id ON friendships(friend_id)',
+  `CREATE TABLE IF NOT EXISTS oauth_accounts (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL CHECK (provider IN ('apple', 'google', 'meta')),
+    provider_user_id TEXT NOT NULL,
+    provider_email TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (provider, provider_user_id)
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_oauth_accounts_user_id ON oauth_accounts(user_id)',
+  'CREATE INDEX IF NOT EXISTS idx_oauth_accounts_provider ON oauth_accounts(provider)',
+  `CREATE TABLE IF NOT EXISTS sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    user_agent TEXT NOT NULL DEFAULT '',
+    ip_address TEXT NOT NULL DEFAULT '',
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id)',
+  'CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at)',
+  `CREATE TABLE IF NOT EXISTS oauth_states (
+    state TEXT PRIMARY KEY,
+    provider TEXT NOT NULL CHECK (provider IN ('apple', 'google', 'meta')),
+    code_verifier TEXT,
+    nonce TEXT,
+    link_user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_oauth_states_expires_at ON oauth_states(expires_at)',
+  `CREATE TABLE IF NOT EXISTS auth_audit_logs (
+    id TEXT PRIMARY KEY,
+    user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    event TEXT NOT NULL CHECK (event IN (
+      'register',
+      'login_success',
+      'login_failed',
+      'logout',
+      'password_changed',
+      'oauth_login',
+      'admin_created_user',
+      'admin_updated_user'
+    )),
+    ip_address TEXT NOT NULL DEFAULT '',
+    metadata TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_audit_logs_user_id ON auth_audit_logs(user_id)',
+  'CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON auth_audit_logs(created_at DESC)',
+  `CREATE TABLE IF NOT EXISTS workouts (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    finished_at INTEGER,
+    notes TEXT,
+    exercises_json TEXT NOT NULL,
+    is_demo INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_workouts_user_active ON workouts(user_id, is_active)',
+  'CREATE INDEX IF NOT EXISTS idx_workouts_user_finished ON workouts(user_id, finished_at DESC)',
+  `CREATE TABLE IF NOT EXISTS user_exercises (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    primary_muscle TEXT NOT NULL,
+    secondary_muscles_json TEXT NOT NULL DEFAULT '[]',
+    equipment TEXT NOT NULL,
+    instructions TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_user_exercises_user_id ON user_exercises(user_id)',
+];
 
-    CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
-    CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
-    CREATE INDEX IF NOT EXISTS idx_users_goal ON users(primary_goal);
-    CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_users_last_login_at ON users(last_login_at DESC);
-
-    CREATE TABLE IF NOT EXISTS friendships (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at TEXT NOT NULL,
-      UNIQUE (user_id, friend_id)
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_friendships_user_id ON friendships(user_id);
-    CREATE INDEX IF NOT EXISTS idx_friendships_friend_id ON friendships(friend_id);
-
-    CREATE TABLE IF NOT EXISTS oauth_accounts (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      provider TEXT NOT NULL CHECK (provider IN ('apple', 'google', 'meta')),
-      provider_user_id TEXT NOT NULL,
-      provider_email TEXT,
-      created_at TEXT NOT NULL,
-      UNIQUE (provider, provider_user_id)
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_oauth_accounts_user_id ON oauth_accounts(user_id);
-    CREATE INDEX IF NOT EXISTS idx_oauth_accounts_provider ON oauth_accounts(provider);
-
-    CREATE TABLE IF NOT EXISTS sessions (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      token_hash TEXT NOT NULL UNIQUE,
-      user_agent TEXT NOT NULL DEFAULT '',
-      ip_address TEXT NOT NULL DEFAULT '',
-      expires_at TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
-    CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
-
-    CREATE TABLE IF NOT EXISTS oauth_states (
-      state TEXT PRIMARY KEY,
-      provider TEXT NOT NULL CHECK (provider IN ('apple', 'google', 'meta')),
-      code_verifier TEXT,
-      nonce TEXT,
-      link_user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
-      expires_at TEXT NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_oauth_states_expires_at ON oauth_states(expires_at);
-
-    CREATE TABLE IF NOT EXISTS auth_audit_logs (
-      id TEXT PRIMARY KEY,
-      user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
-      event TEXT NOT NULL CHECK (event IN (
-        'register',
-        'login_success',
-        'login_failed',
-        'logout',
-        'password_changed',
-        'oauth_login',
-        'admin_created_user',
-        'admin_updated_user'
-      )),
-      ip_address TEXT NOT NULL DEFAULT '',
-      metadata TEXT NOT NULL DEFAULT '{}',
-      created_at TEXT NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_audit_logs_user_id ON auth_audit_logs(user_id);
-    CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON auth_audit_logs(created_at DESC);
-
-    CREATE TABLE IF NOT EXISTS workouts (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      title TEXT NOT NULL,
-      started_at INTEGER NOT NULL,
-      finished_at INTEGER,
-      notes TEXT,
-      exercises_json TEXT NOT NULL,
-      is_demo INTEGER NOT NULL DEFAULT 0,
-      is_active INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_workouts_user_active ON workouts(user_id, is_active);
-    CREATE INDEX IF NOT EXISTS idx_workouts_user_finished ON workouts(user_id, finished_at DESC);
-
-    CREATE TABLE IF NOT EXISTS user_exercises (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      name TEXT NOT NULL,
-      primary_muscle TEXT NOT NULL,
-      secondary_muscles_json TEXT NOT NULL DEFAULT '[]',
-      equipment TEXT NOT NULL,
-      instructions TEXT NOT NULL,
-      created_at INTEGER NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_user_exercises_user_id ON user_exercises(user_id);
-  `);
+export async function applyMigrations(db: DbClient): Promise<void> {
+  await db.execMultiple(SCHEMA_STATEMENTS);
 
   // Safe forward migration for existing SQLite databases created before visibility/friend_code
-  const cols = db
-    .prepare('PRAGMA table_info(users)')
-    .all() as unknown as Array<{ name: string }>;
+  const cols = await db.all<{ name: string }>('PRAGMA table_info(users)');
   const colNames = new Set(cols.map((c) => c.name));
 
+  const alterStmts: string[] = [];
   if (!colNames.has('profile_visibility')) {
-    db.exec(
-      "ALTER TABLE users ADD COLUMN profile_visibility TEXT NOT NULL DEFAULT 'public';",
+    alterStmts.push(
+      "ALTER TABLE users ADD COLUMN profile_visibility TEXT NOT NULL DEFAULT 'public'",
     );
   }
   if (!colNames.has('friend_code')) {
-    db.exec('ALTER TABLE users ADD COLUMN friend_code TEXT;');
+    alterStmts.push('ALTER TABLE users ADD COLUMN friend_code TEXT');
   }
-
-  db.exec(
-    'CREATE INDEX IF NOT EXISTS idx_users_visibility ON users(profile_visibility);',
+  alterStmts.push(
+    'CREATE INDEX IF NOT EXISTS idx_users_visibility ON users(profile_visibility)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_friend_code ON users(friend_code)',
   );
-  db.exec(
-    'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_friend_code ON users(friend_code);',
-  );
+  await db.execMultiple(alterStmts);
 
   // Backfill any rows missing a secret friend_code
-  const missingCodes = db
-    .prepare("SELECT id FROM users WHERE friend_code IS NULL OR friend_code = ''")
-    .all() as unknown as Array<{ id: string }>;
+  const missingCodes = await db.all<{ id: string }>(
+    "SELECT id FROM users WHERE friend_code IS NULL OR friend_code = ''",
+  );
   if (missingCodes.length > 0) {
-    const updateStmt = db.prepare('UPDATE users SET friend_code = ? WHERE id = ?');
     for (const row of missingCodes) {
-      updateStmt.run(generateUniqueFriendCode(db), row.id);
+      const code = await generateUniqueFriendCode(db);
+      await db.run('UPDATE users SET friend_code = ? WHERE id = ?', code, row.id);
     }
   }
 }
 
-export function recordAuditEvent(
-  db: DatabaseSync,
+export async function recordAuditEvent(
+  db: DbClient,
   params: {
     userId: string | null;
     event: AuditEvent;
@@ -216,11 +401,10 @@ export function recordAuditEvent(
     metadata?: Record<string, unknown>;
     createdAt?: string;
   },
-): void {
-  db.prepare(`
-    INSERT INTO auth_audit_logs (id, user_id, event, ip_address, metadata, created_at)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(
+): Promise<void> {
+  await db.run(
+    `INSERT INTO auth_audit_logs (id, user_id, event, ip_address, metadata, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
     randomUUID(),
     params.userId,
     params.event,
@@ -230,15 +414,20 @@ export function recordAuditEvent(
   );
 }
 
-export function createUserSession(
-  db: DatabaseSync,
+export async function createUserSession(
+  db: DbClient,
   params: {
     userId: string;
     userAgent: string;
     ipAddress: string;
     ttlDays: number;
   },
-): { sessionId: string; rawToken: string; expiresAt: string; maxAgeSec: number } {
+): Promise<{
+  sessionId: string;
+  rawToken: string;
+  expiresAt: string;
+  maxAgeSec: number;
+}> {
   const sessionId = randomUUID();
   const rawToken = generateOpaqueToken(32);
   const tokenHash = hashSessionToken(rawToken);
@@ -247,10 +436,9 @@ export function createUserSession(
   const createdAt = new Date(now).toISOString();
   const expiresAt = new Date(now + maxAgeSec * 1000).toISOString();
 
-  db.prepare(`
-    INSERT INTO sessions (id, user_id, token_hash, user_agent, ip_address, expires_at, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(
+  await db.run(
+    `INSERT INTO sessions (id, user_id, token_hash, user_agent, ip_address, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     sessionId,
     params.userId,
     tokenHash,
@@ -263,68 +451,79 @@ export function createUserSession(
   return { sessionId, rawToken, expiresAt, maxAgeSec };
 }
 
-export function findSessionByRawToken(
-  db: DatabaseSync,
+export async function findSessionByRawToken(
+  db: DbClient,
   rawToken: string,
-): { session: SessionRow; user: UserRow } | null {
+): Promise<{ session: SessionRow; user: UserRow } | null> {
   if (!rawToken) return null;
   const tokenHash = hashSessionToken(rawToken);
-  const session = db
-    .prepare('SELECT * FROM sessions WHERE token_hash = ?')
-    .get(tokenHash) as SessionRow | undefined;
+  const session = await db.get<SessionRow>(
+    'SELECT * FROM sessions WHERE token_hash = ?',
+    tokenHash,
+  );
 
   if (!session) return null;
 
   if (Date.parse(session.expires_at) <= Date.now()) {
-    db.prepare('DELETE FROM sessions WHERE id = ?').run(session.id);
+    await db.run('DELETE FROM sessions WHERE id = ?', session.id);
     return null;
   }
 
-  const user = db
-    .prepare('SELECT * FROM users WHERE id = ?')
-    .get(session.user_id) as UserRow | undefined;
+  const user = await db.get<UserRow>(
+    'SELECT * FROM users WHERE id = ?',
+    session.user_id,
+  );
 
   if (!user || user.status === 'suspended') {
-    db.prepare('DELETE FROM sessions WHERE id = ?').run(session.id);
+    await db.run('DELETE FROM sessions WHERE id = ?', session.id);
     return null;
   }
 
   return { session, user };
 }
 
-export function getLinkedOAuthAccounts(
-  db: DatabaseSync,
+export async function getLinkedOAuthAccounts(
+  db: DbClient,
   userId: string,
-): OAuthAccountRow[] {
-  return db
-    .prepare('SELECT * FROM oauth_accounts WHERE user_id = ? ORDER BY created_at ASC')
-    .all(userId) as unknown as OAuthAccountRow[];
+): Promise<OAuthAccountRow[]> {
+  return db.all<OAuthAccountRow>(
+    'SELECT * FROM oauth_accounts WHERE user_id = ? ORDER BY created_at ASC',
+    userId,
+  );
 }
 
-export function getUserWorkoutCount(db: DatabaseSync, userId: string): number {
-  const row = db
-    .prepare(
-      'SELECT COUNT(*) AS count FROM workouts WHERE user_id = ? AND is_active = 0',
-    )
-    .get(userId) as { count: number } | undefined;
-  return row?.count ?? 0;
+export async function getUserWorkoutCount(
+  db: DbClient,
+  userId: string,
+): Promise<number> {
+  const row = await db.get<{ count: number }>(
+    'SELECT COUNT(*) AS count FROM workouts WHERE user_id = ? AND is_active = 0',
+    userId,
+  );
+  return Number(row?.count ?? 0);
 }
 
-export function getFriendIds(db: DatabaseSync, userId: string): Set<string> {
-  const rows = db
-    .prepare('SELECT friend_id FROM friendships WHERE user_id = ?')
-    .all(userId) as unknown as Array<{ friend_id: string }>;
+export async function getFriendIds(
+  db: DbClient,
+  userId: string,
+): Promise<Set<string>> {
+  const rows = await db.all<{ friend_id: string }>(
+    'SELECT friend_id FROM friendships WHERE user_id = ?',
+    userId,
+  );
   return new Set(rows.map((r) => r.friend_id));
 }
 
-export function areFriends(
-  db: DatabaseSync,
+export async function areFriends(
+  db: DbClient,
   userIdA: string,
   userIdB: string,
-): boolean {
-  const row = db
-    .prepare('SELECT 1 FROM friendships WHERE user_id = ? AND friend_id = ?')
-    .get(userIdA, userIdB);
+): Promise<boolean> {
+  const row = await db.get(
+    'SELECT 1 FROM friendships WHERE user_id = ? AND friend_id = ?',
+    userIdA,
+    userIdB,
+  );
   return Boolean(row);
 }
 
@@ -340,8 +539,7 @@ export function formatPublicUser(
 ): PublicUser {
   const isSelf = options.viewer !== null && options.viewer.id === user.id;
   const canSeeFullEmail =
-    options.viewer !== null &&
-    (options.viewer.role === 'admin' || isSelf);
+    options.viewer !== null && (options.viewer.role === 'admin' || isSelf);
 
   const providers = Array.from(
     new Set(options.oauthAccounts.map((acc) => acc.provider)),
@@ -398,21 +596,20 @@ function getHeraclesRankForServer(totalLabours: number): {
   return { tier: 'I', title: 'Initiate of Thebes' };
 }
 
-export function computeUserProgressSummary(
-  db: DatabaseSync,
+export async function computeUserProgressSummary(
+  db: DbClient,
   user: UserRow,
-): LifterProgressSummary {
-  const rows = db
-    .prepare(
-      'SELECT id, title, started_at, finished_at, exercises_json FROM workouts WHERE user_id = ? AND is_active = 0 ORDER BY COALESCE(finished_at, started_at) DESC',
-    )
-    .all(user.id) as unknown as Array<{
+): Promise<LifterProgressSummary> {
+  const rows = await db.all<{
     id: string;
     title: string;
     started_at: number;
     finished_at: number | null;
     exercises_json: string;
-  }>;
+  }>(
+    'SELECT id, title, started_at, finished_at, exercises_json FROM workouts WHERE user_id = ? AND is_active = 0 ORDER BY COALESCE(finished_at, started_at) DESC',
+    user.id,
+  );
 
   let totalVolumeKg = 0;
   let totalSets = 0;
@@ -437,7 +634,8 @@ export function computeUserProgressSummary(
         for (const s of ex.sets || []) {
           if (s.completed && typeof s.reps === 'number' && s.reps > 0) {
             workoutSets += 1;
-            const w = typeof s.weightKg === 'number' && s.weightKg > 0 ? s.weightKg : 0;
+            const w =
+              typeof s.weightKg === 'number' && s.weightKg > 0 ? s.weightKg : 0;
             exVol += w * s.reps;
           }
         }
@@ -499,22 +697,28 @@ export function computeUserProgressSummary(
   };
 }
 
-export function generateUniqueUsername(db: DatabaseSync, seed: string): string {
+export async function generateUniqueUsername(
+  db: DbClient,
+  seed: string,
+): Promise<string> {
   const base = slugifyUsernameCandidate(seed);
-  const existsStmt = db.prepare('SELECT 1 FROM users WHERE username = ?');
-  if (!existsStmt.get(base)) return base;
+  if (!(await db.get('SELECT 1 FROM users WHERE username = ?', base))) {
+    return base;
+  }
 
   for (let i = 1; i <= 999; i += 1) {
     const suffix = String(i);
     const candidate = `${base.slice(0, 24 - suffix.length)}${suffix}`;
-    if (!existsStmt.get(candidate)) return candidate;
+    if (!(await db.get('SELECT 1 FROM users WHERE username = ?', candidate))) {
+      return candidate;
+    }
   }
 
   return `lifter_${randomUUID().slice(0, 8)}`;
 }
 
-export function cleanupExpiredTokens(db: DatabaseSync): void {
+export async function cleanupExpiredTokens(db: DbClient): Promise<void> {
   const nowIso = new Date().toISOString();
-  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(nowIso);
-  db.prepare('DELETE FROM oauth_states WHERE expires_at <= ?').run(nowIso);
+  await db.run('DELETE FROM sessions WHERE expires_at <= ?', nowIso);
+  await db.run('DELETE FROM oauth_states WHERE expires_at <= ?', nowIso);
 }

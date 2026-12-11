@@ -1,11 +1,14 @@
+import type { Client as LibsqlClient } from '@libsql/client/http';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
-import type { DatabaseSync } from 'node:sqlite';
 import { describe, it } from 'node:test';
 import { createHeraclesServer } from './app.ts';
 import {
+  createTursoDbClient,
+  type DbClient,
   generateUniqueFriendCode,
+  normalizeTursoUrl,
   openDatabase,
   recordAuditEvent,
 } from './db.ts';
@@ -71,31 +74,34 @@ const TEST_FIXTURE_ACCOUNTS = [
   },
 ] as const;
 
-function seedTestFixtureUsers(db: DatabaseSync): void {
+async function seedTestFixtureUsers(db: DbClient): Promise<void> {
   const now = Date.now();
   const passwordHash = hashPassword(DEMO_PASSWORD);
-  const insertUser = db.prepare(`
+  const insertUserSql = `
     INSERT INTO users (
       id, email, email_verified, username, display_name, password_hash,
       role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
       bodyweight, bio, last_login_at, created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  const insertOAuth = db.prepare(`
+  `;
+  const insertOAuthSql = `
     INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, provider_email, created_at)
     VALUES (?, ?, ?, ?, ?, ?)
-  `);
-  const insertWorkout = db.prepare(`
+  `;
+  const insertWorkoutSql = `
     INSERT INTO workouts (
       id, user_id, title, started_at, finished_at, notes, exercises_json,
       is_demo, is_active, created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
-  `);
+  `;
 
-  TEST_FIXTURE_ACCOUNTS.forEach((account, index) => {
+  for (let index = 0; index < TEST_FIXTURE_ACCOUNTS.length; index++) {
+    const account = TEST_FIXTURE_ACCOUNTS[index];
     const userId = randomUUID();
     const createdIso = new Date(now - (30 - index * 5) * 86_400_000).toISOString();
-    insertUser.run(
+    const friendCode = await generateUniqueFriendCode(db);
+    await db.run(
+      insertUserSql,
       userId,
       account.email,
       1,
@@ -104,7 +110,7 @@ function seedTestFixtureUsers(db: DatabaseSync): void {
       passwordHash,
       account.role,
       account.profileVisibility,
-      generateUniqueFriendCode(db),
+      friendCode,
       account.unitPreference,
       account.experienceLevel,
       account.primaryGoal,
@@ -115,7 +121,8 @@ function seedTestFixtureUsers(db: DatabaseSync): void {
       createdIso,
     );
     for (const provider of account.providers) {
-      insertOAuth.run(
+      await db.run(
+        insertOAuthSql,
         randomUUID(),
         userId,
         provider,
@@ -126,7 +133,8 @@ function seedTestFixtureUsers(db: DatabaseSync): void {
     }
     const workoutStart = now - (index + 2) * 86_400_000;
     const workoutFinish = workoutStart + 45 * 60_000;
-    insertWorkout.run(
+    await db.run(
+      insertWorkoutSql,
       randomUUID(),
       userId,
       'Fixture Training Session',
@@ -155,14 +163,14 @@ function seedTestFixtureUsers(db: DatabaseSync): void {
       createdIso,
       createdIso,
     );
-    recordAuditEvent(db, {
+    await recordAuditEvent(db, {
       userId,
       event: 'register',
       ipAddress: '127.0.0.1',
       metadata: { fixture: true, role: account.role },
       createdAt: createdIso,
     });
-  });
+  }
 }
 
 interface TestClient {
@@ -184,7 +192,7 @@ interface TestClient {
     cookiePair: string;
   }>;
   close: () => Promise<void>;
-  db: ReturnType<typeof openDatabase>;
+  db: DbClient;
 }
 
 function extractCookiePair(setCookieHeader: string | null): string {
@@ -198,12 +206,14 @@ async function createTestHarness(options?: {
   fetchFn?: FetchLike;
   seedDemo?: boolean;
 }): Promise<TestClient> {
-  const db = openDatabase(':memory:');
+  const db = await openDatabase(':memory:');
   if (options?.seedDemo !== false) {
-    seedTestFixtureUsers(db);
+    await seedTestFixtureUsers(db);
   }
   const config = loadServerConfig({
     dbPath: ':memory:',
+    tursoDatabaseUrl: '',
+    tursoAuthToken: '',
     appOrigin: 'http://localhost:5173',
     isProduction: false,
     googleClientId: '',
@@ -278,7 +288,7 @@ async function createTestHarness(options?: {
     },
     async close() {
       await new Promise<void>((resolve) => server.close(() => resolve()));
-      db.close();
+      await db.close();
     },
   };
 }
@@ -359,9 +369,9 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
 
       // Ensure raw token is NOT stored in sessions table (only SHA-256 hash)
       const rawToken = decodeURIComponent(okRes.cookiePair.split('=')[1] || '');
-      const sessionRows = app.db
-        .prepare('SELECT token_hash FROM sessions')
-        .all() as Array<{ token_hash: string }>;
+      const sessionRows = await app.db.all<{ token_hash: string }>(
+        'SELECT token_hash FROM sessions',
+      );
       assert.equal(sessionRows.length, 1);
       assert.notEqual(sessionRows[0].token_hash, rawToken);
       assert.equal(sessionRows[0].token_hash.length, 64);
@@ -933,27 +943,28 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       });
       assert.equal(saveW.status, 201);
 
-      app.db.prepare('DELETE FROM users WHERE id = ?').run(userId);
-      const remainingWorkouts = app.db
-        .prepare('SELECT COUNT(*) AS count FROM workouts WHERE user_id = ?')
-        .get(userId) as { count: number };
-      const remainingSessions = app.db
-        .prepare('SELECT COUNT(*) AS count FROM sessions WHERE user_id = ?')
-        .get(userId) as { count: number };
-      const remainingOAuth = app.db
-        .prepare('SELECT COUNT(*) AS count FROM oauth_accounts WHERE user_id = ?')
-        .get(userId) as { count: number };
-      assert.equal(remainingWorkouts.count, 0);
-      assert.equal(remainingSessions.count, 0);
-      assert.equal(remainingOAuth.count, 0);
+      await app.db.run('DELETE FROM users WHERE id = ?', userId);
+      const remainingWorkouts = await app.db.get<{ count: number }>(
+        'SELECT COUNT(*) AS count FROM workouts WHERE user_id = ?',
+        userId,
+      );
+      const remainingSessions = await app.db.get<{ count: number }>(
+        'SELECT COUNT(*) AS count FROM sessions WHERE user_id = ?',
+        userId,
+      );
+      const remainingOAuth = await app.db.get<{ count: number }>(
+        'SELECT COUNT(*) AS count FROM oauth_accounts WHERE user_id = ?',
+        userId,
+      );
+      assert.equal(remainingWorkouts?.count, 0);
+      assert.equal(remainingSessions?.count, 0);
+      assert.equal(remainingOAuth?.count, 0);
 
       // Audit logs preserved with user_id set to NULL
-      const orphanedLogs = app.db
-        .prepare(
-          "SELECT COUNT(*) AS count FROM auth_audit_logs WHERE event = 'oauth_login' AND user_id IS NULL",
-        )
-        .get() as { count: number };
-      assert.ok(orphanedLogs.count >= 1);
+      const orphanedLogs = await app.db.get<{ count: number }>(
+        "SELECT COUNT(*) AS count FROM auth_audit_logs WHERE event = 'oauth_login' AND user_id IS NULL",
+      );
+      assert.ok((orphanedLogs?.count ?? 0) >= 1);
     } finally {
       await app.close();
     }
@@ -1071,14 +1082,14 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
   it('starts cleanly with zero mock users, grants admin to first registered user, and serves PWA icons/manifest', async () => {
     const app = await createTestHarness({ seedDemo: false });
     try {
-      const userCount = app.db
-        .prepare('SELECT COUNT(*) AS count FROM users')
-        .get() as { count: number };
-      const workoutCount = app.db
-        .prepare('SELECT COUNT(*) AS count FROM workouts')
-        .get() as { count: number };
-      assert.equal(userCount.count, 0);
-      assert.equal(workoutCount.count, 0);
+      const userCount = await app.db.get<{ count: number }>(
+        'SELECT COUNT(*) AS count FROM users',
+      );
+      const workoutCount = await app.db.get<{ count: number }>(
+        'SELECT COUNT(*) AS count FROM workouts',
+      );
+      assert.equal(userCount?.count, 0);
+      assert.equal(workoutCount?.count, 0);
 
       // First registered user on a clean DB becomes admin
       const firstReg = await app.request('/api/auth/register', {
@@ -1123,5 +1134,257 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
     } finally {
       await app.close();
     }
+  });
+
+  it('preserves edited profile, workout history, and custom exercises across Google OAuth logout and re-login', async () => {
+    const googleFetch: FetchLike = async (input) => {
+      const urlStr = typeof input === 'string' ? input : input.toString();
+      if (urlStr === 'https://oauth2.googleapis.com/token') {
+        return new Response(
+          JSON.stringify({ access_token: 'persist_tok' }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (urlStr === 'https://openidconnect.googleapis.com/v1/userinfo') {
+        return new Response(
+          JSON.stringify({
+            sub: 'google-persist-sub-777',
+            email: 'lifter@example.com',
+            email_verified: true,
+            name: 'Original Google Name',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      throw new Error(`Unexpected fetch: ${urlStr}`);
+    };
+
+    const app = await createTestHarness({
+      seedDemo: false,
+      configOverrides: {
+        googleClientId: 'goog-persist-cid',
+        googleClientSecret: 'goog-persist-secret',
+      },
+      fetchFn: googleFetch,
+    });
+
+    try {
+      // 1. First Google login (becomes admin on clean DB)
+      const start1 = await app.request('/api/auth/oauth/google/start');
+      assert.equal(start1.status, 302);
+      const state1 =
+        new URL(start1.headers.get('location') || '').searchParams.get(
+          'state',
+        ) || '';
+      const cb1 = await app.request(
+        `/api/auth/oauth/google/callback?code=c1&state=${encodeURIComponent(state1)}`,
+      );
+      assert.equal(cb1.status, 302);
+      const cookie1 = cb1.cookiePair;
+      assert.ok(cookie1.startsWith(`${SESSION_COOKIE_NAME}=`));
+
+      // 2. Update profile fields (username, displayName, bio, bodyweight, unitPreference, primaryGoal)
+      const patchRes = await app.request('/api/auth/me', {
+        method: 'PATCH',
+        cookie: cookie1,
+        body: {
+          username: 'spartan_iron',
+          displayName: 'Leonidas Prime',
+          bio: 'Chasing 3x bodyweight deadlift.',
+          bodyweight: 86.5,
+          unitPreference: 'lb',
+          primaryGoal: 'powerlifting',
+        },
+      });
+      assert.equal(patchRes.status, 200);
+      const patchedUser = patchRes.json.user as Record<string, unknown>;
+      assert.equal(patchedUser.username, 'spartan_iron');
+      assert.equal(patchedUser.displayName, 'Leonidas Prime');
+      assert.equal(patchedUser.role, 'admin');
+
+      // 3. Save a completed workout and a custom exercise
+      const now = Date.now();
+      const workoutRes = await app.request('/api/training/workouts', {
+        method: 'POST',
+        cookie: cookie1,
+        body: {
+          session: {
+            id: 'persist-workout-1',
+            title: 'Heavy Pull Day',
+            startedAt: now - 3_600_000,
+            finishedAt: now,
+            notes: 'Top set felt crisp',
+            exercises: [
+              {
+                id: 'wex-p1',
+                exerciseId: 'seed-deadlift-barbell',
+                exerciseName: 'Deadlift (Barbell)',
+                primaryMuscle: 'Back',
+                equipment: 'Barbell',
+                sets: [
+                  {
+                    id: 'set-p1',
+                    weightKg: 180,
+                    reps: 5,
+                    setType: 'normal',
+                    completed: true,
+                    completedAt: now - 600_000,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      });
+      assert.equal(workoutRes.status, 201);
+
+      const exRes = await app.request('/api/training/exercises', {
+        method: 'POST',
+        cookie: cookie1,
+        body: {
+          exercise: {
+            id: 'custom-kelso-shrug',
+            name: 'Chest-Supported Kelso Shrug',
+            primaryMuscle: 'Upper Back',
+            secondaryMuscles: ['Traps'],
+            equipment: 'Machine',
+            instructions: 'Protract and retract scapulae cleanly.',
+            createdAt: now,
+          },
+        },
+      });
+      assert.equal(exRes.status, 201);
+
+      // 4. Logout
+      const logoutRes = await app.request('/api/auth/logout', {
+        method: 'POST',
+        cookie: cookie1,
+      });
+      assert.equal(logoutRes.status, 200);
+
+      // 5. Re-login through Google OAuth (Google returns Original Google Name again)
+      const start2 = await app.request('/api/auth/oauth/google/start');
+      const state2 =
+        new URL(start2.headers.get('location') || '').searchParams.get(
+          'state',
+        ) || '';
+      const cb2 = await app.request(
+        `/api/auth/oauth/google/callback?code=c2&state=${encodeURIComponent(state2)}`,
+      );
+      assert.equal(cb2.status, 302);
+      const cookie2 = cb2.cookiePair;
+      assert.ok(cookie2.startsWith(`${SESSION_COOKIE_NAME}=`));
+
+      // 6. Verify edited profile fields were NOT overwritten by Google
+      const me2 = await app.request('/api/auth/me', { cookie: cookie2 });
+      assert.equal(me2.status, 200);
+      const user2 = me2.json.user as Record<string, unknown>;
+      assert.equal(user2.username, 'spartan_iron');
+      assert.equal(user2.displayName, 'Leonidas Prime');
+      assert.equal(user2.bio, 'Chasing 3x bodyweight deadlift.');
+      assert.equal(user2.bodyweight, 86.5);
+      assert.equal(user2.unitPreference, 'lb');
+      assert.equal(user2.primaryGoal, 'powerlifting');
+      assert.equal(user2.role, 'admin');
+
+      // 7. Verify workout history & custom exercise survived
+      const stateRes = await app.request('/api/training/state', {
+        cookie: cookie2,
+      });
+      assert.equal(stateRes.status, 200);
+      const workouts = stateRes.json.completedWorkouts as Array<{
+        id: string;
+        title: string;
+      }>;
+      const customExercises = stateRes.json.customExercises as Array<{
+        id: string;
+        name: string;
+      }>;
+      assert.equal(workouts.length, 1);
+      assert.equal(workouts[0].id, 'persist-workout-1');
+      assert.equal(workouts[0].title, 'Heavy Pull Day');
+      assert.equal(customExercises.length, 1);
+      assert.equal(customExercises[0].id, 'custom-kelso-shrug');
+      assert.equal(customExercises[0].name, 'Chest-Supported Kelso Shrug');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('normalizes Turso libsql:// URLs to HTTPS and adapts libSQL client responses cleanly', async () => {
+    assert.equal(
+      normalizeTursoUrl('libsql://heracles-geonalbi.turso.io'),
+      'https://heracles-geonalbi.turso.io',
+    );
+    assert.equal(
+      normalizeTursoUrl('  https://heracles-geonalbi.turso.io  '),
+      'https://heracles-geonalbi.turso.io',
+    );
+
+    const calls: Array<{ kind: 'execute' | 'batch' | 'close'; payload?: unknown }> = [];
+    const mockLibsql = {
+      async execute(stmt: { sql: string; args?: unknown[] }) {
+        calls.push({ kind: 'execute', payload: stmt });
+        if (stmt.sql.startsWith('SELECT COUNT')) {
+          return {
+            columns: ['count', 'label'],
+            rows: [{ count: 42n, label: 'olympus' }],
+            rowsAffected: 0,
+          };
+        }
+        if (stmt.sql.startsWith('SELECT id')) {
+          return {
+            columns: ['id', 'reps'],
+            rows: [
+              { id: 'w1', reps: 5n },
+              { id: 'w2', reps: 8n },
+            ],
+            rowsAffected: 0,
+          };
+        }
+        return { columns: [], rows: [], rowsAffected: 3 };
+      },
+      async batch(stmts: unknown[], mode?: string) {
+        calls.push({ kind: 'batch', payload: { stmts, mode } });
+        return [];
+      },
+      close() {
+        calls.push({ kind: 'close' });
+      },
+    } as unknown as LibsqlClient;
+
+    const db = createTursoDbClient(
+      'libsql://heracles-geonalbi.turso.io',
+      'secret-token-should-not-leak',
+      mockLibsql,
+    );
+
+    assert.equal(db.isRemote, true);
+    assert.equal(db.engine, 'Turso (libSQL Cloud SQLite)');
+    assert.equal(db.locationLabel, 'heracles-geonalbi.turso.io');
+    assert.ok(!db.locationLabel.includes('secret-token'));
+
+    const single = await db.get<{ count: number; label: string }>(
+      'SELECT COUNT(*) AS count, ? AS label FROM users',
+      'olympus',
+    );
+    assert.deepEqual(single, { count: 42, label: 'olympus' });
+    assert.equal(typeof single?.count, 'number');
+
+    const rows = await db.all<{ id: string; reps: number }>('SELECT id, reps FROM sets');
+    assert.deepEqual(rows, [
+      { id: 'w1', reps: 5 },
+      { id: 'w2', reps: 8 },
+    ]);
+
+    const runRes = await db.run('UPDATE users SET bio = ? WHERE id = ?', 'Strong', 'u1');
+    assert.equal(runRes.changes, 3);
+
+    await db.execMultiple(['CREATE TABLE IF NOT EXISTS t (id TEXT)', '  ']);
+    await db.batch([{ sql: 'INSERT INTO t VALUES (?)', args: ['a'] }]);
+    await db.close();
+
+    assert.equal(calls.filter((c) => c.kind === 'batch').length, 2);
+    assert.equal(calls.filter((c) => c.kind === 'close').length, 1);
   });
 });

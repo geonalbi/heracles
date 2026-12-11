@@ -1,10 +1,10 @@
 import { createPrivateKey, randomUUID, sign } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
 import {
   createUserSession,
   generateUniqueFriendCode,
   generateUniqueUsername,
   recordAuditEvent,
+  type DbClient,
 } from './db.ts';
 import {
   generateOpaqueToken,
@@ -145,12 +145,15 @@ export function decodeJwtPayload(jwt: string): Record<string, unknown> {
   return JSON.parse(raw) as Record<string, unknown>;
 }
 
-export function createOAuthAuthorizationStart(
-  db: DatabaseSync,
+export async function createOAuthAuthorizationStart(
+  db: DbClient,
   provider: OAuthProvider,
   config: ServerConfig,
   linkUserId: string | null = null,
-): { configured: false; meta: OAuthProviderMeta } | { configured: true; redirectUrl: string; state: string } {
+): Promise<
+  | { configured: false; meta: OAuthProviderMeta }
+  | { configured: true; redirectUrl: string; state: string }
+> {
   const meta = getOAuthProviderMeta(provider, config);
   if (!meta.configured) {
     return { configured: false, meta };
@@ -161,10 +164,16 @@ export function createOAuthAuthorizationStart(
   const nonce = provider === 'apple' ? generateOpaqueToken(24) : null;
   const expiresAt = new Date(Date.now() + OAUTH_STATE_TTL_MS).toISOString();
 
-  db.prepare(`
-    INSERT INTO oauth_states (state, provider, code_verifier, nonce, link_user_id, expires_at)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(state, provider, codeVerifier, nonce, linkUserId, expiresAt);
+  await db.run(
+    `INSERT INTO oauth_states (state, provider, code_verifier, nonce, link_user_id, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    state,
+    provider,
+    codeVerifier,
+    nonce,
+    linkUserId,
+    expiresAt,
+  );
 
   if (provider === 'google') {
     const codeChallenge = sha256Base64Url(codeVerifier!);
@@ -420,7 +429,7 @@ export interface OAuthCallbackResult {
 }
 
 export async function completeOAuthCallback(
-  db: DatabaseSync,
+  db: DbClient,
   params: {
     provider: OAuthProvider;
     state: string;
@@ -432,16 +441,18 @@ export async function completeOAuthCallback(
     fetchFn?: FetchLike;
   },
 ): Promise<OAuthCallbackResult> {
-  const stateRow = db
-    .prepare('SELECT * FROM oauth_states WHERE state = ? AND provider = ?')
-    .get(params.state, params.provider) as OAuthStateRow | undefined;
+  const stateRow = await db.get<OAuthStateRow>(
+    'SELECT * FROM oauth_states WHERE state = ? AND provider = ?',
+    params.state,
+    params.provider,
+  );
 
   if (!stateRow) {
     throw new Error('Invalid or expired OAuth state parameter.');
   }
 
   // Single-use state: delete immediately
-  db.prepare('DELETE FROM oauth_states WHERE state = ?').run(stateRow.state);
+  await db.run('DELETE FROM oauth_states WHERE state = ?', stateRow.state);
 
   if (Date.parse(stateRow.expires_at) <= Date.now()) {
     throw new Error('OAuth authorization session expired. Please try again.');
@@ -458,13 +469,11 @@ export async function completeOAuthCallback(
 
   const nowIso = new Date().toISOString();
 
-  const existingOAuth = db
-    .prepare(
-      'SELECT * FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?',
-    )
-    .get(identity.provider, identity.providerUserId) as
-    | OAuthAccountRow
-    | undefined;
+  const existingOAuth = await db.get<OAuthAccountRow>(
+    'SELECT * FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?',
+    identity.provider,
+    identity.providerUserId,
+  );
 
   let targetUser: UserRow | undefined;
   let isNewUser = false;
@@ -476,17 +485,17 @@ export async function completeOAuthCallback(
         `This ${identity.provider} account is already linked to another Heracles user.`,
       );
     }
-    targetUser = db
-      .prepare('SELECT * FROM users WHERE id = ?')
-      .get(stateRow.link_user_id) as UserRow | undefined;
+    targetUser = await db.get<UserRow>(
+      'SELECT * FROM users WHERE id = ?',
+      stateRow.link_user_id,
+    );
     if (!targetUser || targetUser.status === 'suspended') {
       throw new Error('Unable to link provider to inactive account.');
     }
     if (!existingOAuth) {
-      db.prepare(`
-        INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, provider_email, created_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `).run(
+      await db.run(
+        `INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, provider_email, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
         randomUUID(),
         targetUser.id,
         identity.provider,
@@ -496,9 +505,10 @@ export async function completeOAuthCallback(
       );
     }
   } else if (existingOAuth) {
-    targetUser = db
-      .prepare('SELECT * FROM users WHERE id = ?')
-      .get(existingOAuth.user_id) as UserRow | undefined;
+    targetUser = await db.get<UserRow>(
+      'SELECT * FROM users WHERE id = ?',
+      existingOAuth.user_id,
+    );
     if (!targetUser) {
       throw new Error('Linked Heracles user account no longer exists.');
     }
@@ -509,25 +519,27 @@ export async function completeOAuthCallback(
       identity.providerEmail &&
       identity.providerEmail !== existingOAuth.provider_email
     ) {
-      db.prepare(
+      await db.run(
         'UPDATE oauth_accounts SET provider_email = ? WHERE id = ?',
-      ).run(identity.providerEmail, existingOAuth.id);
+        identity.providerEmail,
+        existingOAuth.id,
+      );
     }
   } else {
     // Only auto-link by email when the provider confirms email_verified === true
     if (identity.providerEmail && identity.emailVerified) {
-      const matched = db
-        .prepare('SELECT * FROM users WHERE email = ?')
-        .get(identity.providerEmail) as UserRow | undefined;
+      const matched = await db.get<UserRow>(
+        'SELECT * FROM users WHERE email = ?',
+        identity.providerEmail,
+      );
       if (matched) {
         if (matched.status === 'suspended') {
           throw new Error('This account has been suspended.');
         }
         targetUser = matched;
-        db.prepare(`
-          INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, provider_email, created_at)
-          VALUES (?, ?, ?, ?, ?, ?)
-        `).run(
+        await db.run(
+          `INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, provider_email, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
           randomUUID(),
           matched.id,
           identity.provider,
@@ -536,9 +548,11 @@ export async function completeOAuthCallback(
           nowIso,
         );
         if (!matched.email_verified) {
-          db.prepare(
+          await db.run(
             'UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?',
-          ).run(nowIso, matched.id);
+            nowIso,
+            matched.id,
+          );
         }
       }
     }
@@ -554,9 +568,10 @@ export async function completeOAuthCallback(
         emailToStore = `${identity.provider}.${identity.providerUserId.slice(0, 16)}@users.heracles.local`.toLowerCase();
         emailVerifiedFlag = 0;
       } else {
-        const collision = db
-          .prepare('SELECT id FROM users WHERE email = ?')
-          .get(emailToStore) as { id: string } | undefined;
+        const collision = await db.get<{ id: string }>(
+          'SELECT id FROM users WHERE email = ?',
+          emailToStore,
+        );
         if (collision) {
           emailToStore = `${identity.provider}.${userId.slice(0, 12)}@users.heracles.local`.toLowerCase();
           emailVerifiedFlag = 0;
@@ -572,36 +587,35 @@ export async function completeOAuthCallback(
         identity.displayName ||
         (identity.providerEmail ? identity.providerEmail.split('@')[0] : null) ||
         `${identity.provider}.lifter`;
-      const username = generateUniqueUsername(db, usernameSeed);
+      const username = await generateUniqueUsername(db, usernameSeed);
 
-      const userCountRow = db
-        .prepare('SELECT COUNT(*) AS count FROM users')
-        .get() as { count: number } | undefined;
-      const initialRole = (userCountRow?.count ?? 0) === 0 ? 'admin' : 'member';
+      const userCountRow = await db.get<{ count: number }>(
+        'SELECT COUNT(*) AS count FROM users',
+      );
+      const initialRole = Number(userCountRow?.count ?? 0) === 0 ? 'admin' : 'member';
+      const friendCode = await generateUniqueFriendCode(db);
 
-      db.prepare(`
-        INSERT INTO users (
+      await db.run(
+        `INSERT INTO users (
           id, email, email_verified, username, display_name, password_hash,
           role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
           bodyweight, bio, last_login_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, NULL, ?, 'active', 'public', ?, 'kg', 'intermediate', 'strength', NULL, '', ?, ?, ?)
-      `).run(
+        ) VALUES (?, ?, ?, ?, ?, NULL, ?, 'active', 'public', ?, 'kg', 'intermediate', 'strength', NULL, '', ?, ?, ?)`,
         userId,
         emailToStore,
         emailVerifiedFlag,
         username,
         displayName,
         initialRole,
-        generateUniqueFriendCode(db),
+        friendCode,
         nowIso,
         nowIso,
         nowIso,
       );
 
-      db.prepare(`
-        INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, provider_email, created_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `).run(
+      await db.run(
+        `INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, provider_email, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
         randomUUID(),
         userId,
         identity.provider,
@@ -610,24 +624,28 @@ export async function completeOAuthCallback(
         nowIso,
       );
 
-      targetUser = db
-        .prepare('SELECT * FROM users WHERE id = ?')
-        .get(userId) as unknown as UserRow;
+      targetUser = (await db.get<UserRow>(
+        'SELECT * FROM users WHERE id = ?',
+        userId,
+      ))!;
     }
   }
 
-  db.prepare(
+  await db.run(
     'UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?',
-  ).run(nowIso, nowIso, targetUser.id);
+    nowIso,
+    nowIso,
+    targetUser.id,
+  );
 
-  const session = createUserSession(db, {
+  const session = await createUserSession(db, {
     userId: targetUser.id,
     userAgent: params.userAgent,
     ipAddress: params.ipAddress,
     ttlDays: params.config.sessionTtlDays,
   });
 
-  recordAuditEvent(db, {
+  await recordAuditEvent(db, {
     userId: targetUser.id,
     event: 'oauth_login',
     ipAddress: params.ipAddress,

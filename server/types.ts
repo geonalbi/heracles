@@ -175,6 +175,8 @@ export interface ServerConfig {
   port: number;
   appOrigin: string;
   dbPath: string;
+  tursoDatabaseUrl: string;
+  tursoAuthToken: string;
   isProduction: boolean;
   sessionTtlDays: number;
   googleClientId: string;

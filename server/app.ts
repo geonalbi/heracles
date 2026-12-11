@@ -5,7 +5,6 @@ import http, {
   type ServerResponse,
 } from 'node:http';
 import path from 'node:path';
-import type { DatabaseSync } from 'node:sqlite';
 import {
   areFriends,
   cleanupExpiredTokens,
@@ -18,6 +17,7 @@ import {
   getLinkedOAuthAccounts,
   getUserWorkoutCount,
   recordAuditEvent,
+  type DbClient,
 } from './db.ts';
 import {
   completeOAuthCallback,
@@ -141,17 +141,17 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   }
 }
 
-function listUserSessions(
-  db: DatabaseSync,
+async function listUserSessions(
+  db: DbClient,
   userId: string,
   currentSessionId: string | null,
-): SessionInfo[] {
+): Promise<SessionInfo[]> {
   const nowIso = new Date().toISOString();
-  const rows = db
-    .prepare(
-      'SELECT * FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC',
-    )
-    .all(userId, nowIso) as unknown as SessionRow[];
+  const rows = await db.all<SessionRow>(
+    'SELECT * FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC',
+    userId,
+    nowIso,
+  );
 
   return rows.map((row) => ({
     id: row.id,
@@ -163,14 +163,16 @@ function listUserSessions(
   }));
 }
 
-function formatUserForViewer(
-  db: DatabaseSync,
+async function formatUserForViewer(
+  db: DbClient,
   user: UserRow,
   viewer: UserRow | null,
   includeAccountDetails = false,
 ) {
-  const oauthAccounts = getLinkedOAuthAccounts(db, user.id);
-  const workoutsCount = getUserWorkoutCount(db, user.id);
+  const [oauthAccounts, workoutsCount] = await Promise.all([
+    getLinkedOAuthAccounts(db, user.id),
+    getUserWorkoutCount(db, user.id),
+  ]);
   return formatPublicUser(user, {
     viewer,
     oauthAccounts,
@@ -213,7 +215,7 @@ function tryServeStaticDist(
 }
 
 export interface CreateAppOptions {
-  db: DatabaseSync;
+  db: DbClient;
   config: ServerConfig;
   fetchFn?: FetchLike;
   rateLimiter?: LoginRateLimiter;
@@ -241,7 +243,9 @@ export function createHeraclesServer(options: CreateAppOptions) {
     // Resolve session cookie if present
     const cookies = parseCookies(req.headers.cookie);
     const rawCookieToken = cookies[SESSION_COOKIE_NAME] || '';
-    const resolved = rawCookieToken ? findSessionByRawToken(db, rawCookieToken) : null;
+    const resolved = rawCookieToken
+      ? await findSessionByRawToken(db, rawCookieToken)
+      : null;
     const staleCookie = Boolean(rawCookieToken && !resolved);
 
     const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
@@ -315,9 +319,10 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
-        const existingEmail = db
-          .prepare('SELECT id FROM users WHERE email = ?')
-          .get(email);
+        const existingEmail = await db.get(
+          'SELECT id FROM users WHERE email = ?',
+          email,
+        );
         if (existingEmail) {
           sendJson(res, 409, {
             error: 'An account with this email already exists.',
@@ -326,9 +331,10 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
-        const existingUsername = db
-          .prepare('SELECT id FROM users WHERE username = ?')
-          .get(username);
+        const existingUsername = await db.get(
+          'SELECT id FROM users WHERE username = ?',
+          username,
+        );
         if (existingUsername) {
           sendJson(res, 409, {
             error: 'This username is already taken.',
@@ -346,20 +352,19 @@ export function createHeraclesServer(options: CreateAppOptions) {
         const userId = randomUUID();
         const nowIso = new Date().toISOString();
         const passwordHash = hashPassword(password);
-        const friendCode = generateUniqueFriendCode(db);
+        const friendCode = await generateUniqueFriendCode(db);
 
-        const userCountRow = db
-          .prepare('SELECT COUNT(*) AS count FROM users')
-          .get() as { count: number } | undefined;
-        const initialRole = (userCountRow?.count ?? 0) === 0 ? 'admin' : 'member';
+        const userCountRow = await db.get<{ count: number }>(
+          'SELECT COUNT(*) AS count FROM users',
+        );
+        const initialRole = Number(userCountRow?.count ?? 0) === 0 ? 'admin' : 'member';
 
-        db.prepare(`
-          INSERT INTO users (
+        await db.run(
+          `INSERT INTO users (
             id, email, email_verified, username, display_name, password_hash,
             role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
             bodyweight, bio, last_login_at, created_at, updated_at
-          ) VALUES (?, ?, 0, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(
+          ) VALUES (?, ?, 0, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           userId,
           email,
           username,
@@ -378,30 +383,31 @@ export function createHeraclesServer(options: CreateAppOptions) {
           nowIso,
         );
 
-        const session = createUserSession(db, {
+        const session = await createUserSession(db, {
           userId,
           userAgent: ctx.userAgent,
           ipAddress: ctx.ipAddress,
           ttlDays: config.sessionTtlDays,
         });
 
-        recordAuditEvent(db, {
+        await recordAuditEvent(db, {
           userId,
           event: 'register',
           ipAddress: ctx.ipAddress,
           metadata: { method: 'password' },
         });
 
-        const created = db
-          .prepare('SELECT * FROM users WHERE id = ?')
-          .get(userId) as unknown as UserRow;
+        const created = (await db.get<UserRow>(
+          'SELECT * FROM users WHERE id = ?',
+          userId,
+        ))!;
 
         sendJson(
           res,
           201,
           {
-            user: formatUserForViewer(db, created, created, true),
-            sessions: listUserSessions(db, userId, session.sessionId),
+            user: await formatUserForViewer(db, created, created, true),
+            sessions: await listUserSessions(db, userId, session.sessionId),
           },
           {
             'set-cookie': buildSessionCookie(
@@ -429,7 +435,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
 
         const limit = rateLimiter.check(ctx.ipAddress, email);
         if (!limit.allowed) {
-          recordAuditEvent(db, {
+          await recordAuditEvent(db, {
             userId: null,
             event: 'login_failed',
             ipAddress: ctx.ipAddress,
@@ -447,13 +453,14 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
-        const user = db
-          .prepare('SELECT * FROM users WHERE email = ?')
-          .get(email) as UserRow | undefined;
+        const user = await db.get<UserRow>(
+          'SELECT * FROM users WHERE email = ?',
+          email,
+        );
 
         if (!user || !verifyPassword(password, user.password_hash)) {
           rateLimiter.recordFailure(ctx.ipAddress, email);
-          recordAuditEvent(db, {
+          await recordAuditEvent(db, {
             userId: user?.id ?? null,
             event: 'login_failed',
             ipAddress: ctx.ipAddress,
@@ -464,7 +471,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
         }
 
         if (user.status === 'suspended') {
-          recordAuditEvent(db, {
+          await recordAuditEvent(db, {
             userId: user.id,
             event: 'login_failed',
             ipAddress: ctx.ipAddress,
@@ -479,34 +486,38 @@ export function createHeraclesServer(options: CreateAppOptions) {
         rateLimiter.clear(ctx.ipAddress, email);
 
         const nowIso = new Date().toISOString();
-        db.prepare(
+        await db.run(
           'UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?',
-        ).run(nowIso, nowIso, user.id);
+          nowIso,
+          nowIso,
+          user.id,
+        );
 
-        const session = createUserSession(db, {
+        const session = await createUserSession(db, {
           userId: user.id,
           userAgent: ctx.userAgent,
           ipAddress: ctx.ipAddress,
           ttlDays: config.sessionTtlDays,
         });
 
-        recordAuditEvent(db, {
+        await recordAuditEvent(db, {
           userId: user.id,
           event: 'login_success',
           ipAddress: ctx.ipAddress,
           metadata: { method: 'password' },
         });
 
-        const updatedUser = db
-          .prepare('SELECT * FROM users WHERE id = ?')
-          .get(user.id) as unknown as UserRow;
+        const updatedUser = (await db.get<UserRow>(
+          'SELECT * FROM users WHERE id = ?',
+          user.id,
+        ))!;
 
         sendJson(
           res,
           200,
           {
-            user: formatUserForViewer(db, updatedUser, updatedUser, true),
-            sessions: listUserSessions(db, updatedUser.id, session.sessionId),
+            user: await formatUserForViewer(db, updatedUser, updatedUser, true),
+            sessions: await listUserSessions(db, updatedUser.id, session.sessionId),
           },
           {
             'set-cookie': buildSessionCookie(
@@ -524,10 +535,11 @@ export function createHeraclesServer(options: CreateAppOptions) {
       // ======================================================================
       if (method === 'POST' && pathname === '/api/auth/logout') {
         if (ctx.currentSession && ctx.viewer) {
-          db.prepare('DELETE FROM sessions WHERE id = ?').run(
+          await db.run(
+            'DELETE FROM sessions WHERE id = ?',
             ctx.currentSession.id,
           );
-          recordAuditEvent(db, {
+          await recordAuditEvent(db, {
             userId: ctx.viewer.id,
             event: 'logout',
             ipAddress: ctx.ipAddress,
@@ -551,14 +563,14 @@ export function createHeraclesServer(options: CreateAppOptions) {
 
         const includeCurrent = url.searchParams.get('includeCurrent') === 'true';
         const info = includeCurrent
-          ? db
-              .prepare('DELETE FROM sessions WHERE user_id = ?')
-              .run(ctx.viewer.id)
-          : db
-              .prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?')
-              .run(ctx.viewer.id, ctx.currentSession.id);
+          ? await db.run('DELETE FROM sessions WHERE user_id = ?', ctx.viewer.id)
+          : await db.run(
+              'DELETE FROM sessions WHERE user_id = ? AND id != ?',
+              ctx.viewer.id,
+              ctx.currentSession.id,
+            );
 
-        recordAuditEvent(db, {
+        await recordAuditEvent(db, {
           userId: ctx.viewer.id,
           event: 'logout',
           ipAddress: ctx.ipAddress,
@@ -580,7 +592,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
             revokedCount: Number(info.changes),
             sessions: includeCurrent
               ? []
-              : listUserSessions(db, ctx.viewer.id, ctx.currentSession.id),
+              : await listUserSessions(db, ctx.viewer.id, ctx.currentSession.id),
           },
           headers,
         );
@@ -595,16 +607,18 @@ export function createHeraclesServer(options: CreateAppOptions) {
         }
         const targetSessionId = decodeURIComponent(sessionDeleteMatch[1]);
         const isSelf = targetSessionId === ctx.currentSession.id;
-        const result = db
-          .prepare('DELETE FROM sessions WHERE id = ? AND user_id = ?')
-          .run(targetSessionId, ctx.viewer.id);
+        const result = await db.run(
+          'DELETE FROM sessions WHERE id = ? AND user_id = ?',
+          targetSessionId,
+          ctx.viewer.id,
+        );
 
         if (Number(result.changes) === 0) {
           sendJson(res, 404, { error: 'Session not found.' });
           return;
         }
 
-        recordAuditEvent(db, {
+        await recordAuditEvent(db, {
           userId: ctx.viewer.id,
           event: 'logout',
           ipAddress: ctx.ipAddress,
@@ -619,7 +633,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
             revokedCurrent: isSelf,
             sessions: isSelf
               ? []
-              : listUserSessions(db, ctx.viewer.id, ctx.currentSession.id),
+              : await listUserSessions(db, ctx.viewer.id, ctx.currentSession.id),
           },
           isSelf
             ? { 'set-cookie': buildClearSessionCookie(ctx.isSecureCookie) }
@@ -646,8 +660,12 @@ export function createHeraclesServer(options: CreateAppOptions) {
 
         sendJson(res, 200, {
           authenticated: true,
-          user: formatUserForViewer(db, ctx.viewer, ctx.viewer, true),
-          sessions: listUserSessions(db, ctx.viewer.id, ctx.currentSession.id),
+          user: await formatUserForViewer(db, ctx.viewer, ctx.viewer, true),
+          sessions: await listUserSessions(
+            db,
+            ctx.viewer.id,
+            ctx.currentSession.id,
+          ),
         });
         return;
       }
@@ -675,9 +693,11 @@ export function createHeraclesServer(options: CreateAppOptions) {
           if (err) {
             fieldErrors.username = err;
           } else if (candidate !== ctx.viewer.username) {
-            const taken = db
-              .prepare('SELECT id FROM users WHERE username = ? AND id != ?')
-              .get(candidate, ctx.viewer.id);
+            const taken = await db.get(
+              'SELECT id FROM users WHERE username = ? AND id != ?',
+              candidate,
+              ctx.viewer.id,
+            );
             if (taken) {
               fieldErrors.username = 'This username is already taken.';
             } else {
@@ -759,13 +779,12 @@ export function createHeraclesServer(options: CreateAppOptions) {
         }
 
         const nowIso = new Date().toISOString();
-        db.prepare(`
-          UPDATE users
+        await db.run(
+          `UPDATE users
           SET display_name = ?, username = ?, profile_visibility = ?, unit_preference = ?,
               experience_level = ?, primary_goal = ?, bodyweight = ?, bio = ?,
               updated_at = ?
-          WHERE id = ?
-        `).run(
+          WHERE id = ?`,
           nextDisplayName,
           nextUsername,
           nextVisibility,
@@ -778,12 +797,13 @@ export function createHeraclesServer(options: CreateAppOptions) {
           ctx.viewer.id,
         );
 
-        const updated = db
-          .prepare('SELECT * FROM users WHERE id = ?')
-          .get(ctx.viewer.id) as unknown as UserRow;
+        const updated = (await db.get<UserRow>(
+          'SELECT * FROM users WHERE id = ?',
+          ctx.viewer.id,
+        ))!;
 
         sendJson(res, 200, {
-          user: formatUserForViewer(db, updated, updated, true),
+          user: await formatUserForViewer(db, updated, updated, true),
         });
         return;
       }
@@ -796,18 +816,22 @@ export function createHeraclesServer(options: CreateAppOptions) {
           sendJson(res, 401, { error: 'Authentication required.' });
           return;
         }
-        const nextCode = generateUniqueFriendCode(db);
+        const nextCode = await generateUniqueFriendCode(db);
         const nowIso = new Date().toISOString();
-        db.prepare(
+        await db.run(
           'UPDATE users SET friend_code = ?, updated_at = ? WHERE id = ?',
-        ).run(nextCode, nowIso, ctx.viewer.id);
+          nextCode,
+          nowIso,
+          ctx.viewer.id,
+        );
 
-        const updated = db
-          .prepare('SELECT * FROM users WHERE id = ?')
-          .get(ctx.viewer.id) as unknown as UserRow;
+        const updated = (await db.get<UserRow>(
+          'SELECT * FROM users WHERE id = ?',
+          ctx.viewer.id,
+        ))!;
 
         sendJson(res, 200, {
-          user: formatUserForViewer(db, updated, updated, true),
+          user: await formatUserForViewer(db, updated, updated, true),
         });
         return;
       }
@@ -848,15 +872,20 @@ export function createHeraclesServer(options: CreateAppOptions) {
 
         const nextHash = hashPassword(newPassword);
         const nowIso = new Date().toISOString();
-        db.prepare(
+        await db.run(
           'UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?',
-        ).run(nextHash, nowIso, ctx.viewer.id);
+          nextHash,
+          nowIso,
+          ctx.viewer.id,
+        );
 
-        const revoked = db
-          .prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?')
-          .run(ctx.viewer.id, ctx.currentSession.id);
+        const revoked = await db.run(
+          'DELETE FROM sessions WHERE user_id = ? AND id != ?',
+          ctx.viewer.id,
+          ctx.currentSession.id,
+        );
 
-        recordAuditEvent(db, {
+        await recordAuditEvent(db, {
           userId: ctx.viewer.id,
           event: 'password_changed',
           ipAddress: ctx.ipAddress,
@@ -869,7 +898,11 @@ export function createHeraclesServer(options: CreateAppOptions) {
         sendJson(res, 200, {
           ok: true,
           revokedOtherSessions: Number(revoked.changes),
-          sessions: listUserSessions(db, ctx.viewer.id, ctx.currentSession.id),
+          sessions: await listUserSessions(
+            db,
+            ctx.viewer.id,
+            ctx.currentSession.id,
+          ),
         });
         return;
       }
@@ -901,7 +934,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
-        const started = createOAuthAuthorizationStart(
+        const started = await createOAuthAuthorizationStart(
           db,
           providerRaw,
           config,
@@ -1043,9 +1076,10 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
-        const target = db
-          .prepare('SELECT * FROM users WHERE friend_code = ?')
-          .get(code) as UserRow | undefined;
+        const target = await db.get<UserRow>(
+          'SELECT * FROM users WHERE friend_code = ?',
+          code,
+        );
 
         if (!target || target.status === 'suspended') {
           sendJson(res, 404, {
@@ -1061,21 +1095,32 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
-        const already = areFriends(db, ctx.viewer.id, target.id);
+        const already = await areFriends(db, ctx.viewer.id, target.id);
         if (!already) {
           const nowIso = new Date().toISOString();
-          const insertFriend = db.prepare(`
-            INSERT OR IGNORE INTO friendships (id, user_id, friend_id, created_at)
-            VALUES (?, ?, ?, ?)
-          `);
-          insertFriend.run(randomUUID(), ctx.viewer.id, target.id, nowIso);
-          insertFriend.run(randomUUID(), target.id, ctx.viewer.id, nowIso);
+          const insertSql = `INSERT OR IGNORE INTO friendships (id, user_id, friend_id, created_at)
+             VALUES (?, ?, ?, ?)`;
+          await db.batch([
+            {
+              sql: insertSql,
+              args: [randomUUID(), ctx.viewer.id, target.id, nowIso],
+            },
+            {
+              sql: insertSql,
+              args: [randomUUID(), target.id, ctx.viewer.id, nowIso],
+            },
+          ]);
         }
+
+        const [targetOAuth, targetWorkoutsCount] = await Promise.all([
+          getLinkedOAuthAccounts(db, target.id),
+          getUserWorkoutCount(db, target.id),
+        ]);
 
         const friendPublic = formatPublicUser(target, {
           viewer: ctx.viewer,
-          oauthAccounts: getLinkedOAuthAccounts(db, target.id),
-          workoutsCount: getUserWorkoutCount(db, target.id),
+          oauthAccounts: targetOAuth,
+          workoutsCount: targetWorkoutsCount,
           isFriend: true,
           includeAccountDetails: ctx.viewer.role === 'admin',
         });
@@ -1094,9 +1139,13 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
         const targetId = decodeURIComponent(friendDeleteMatch[1]);
-        db.prepare(
+        await db.run(
           'DELETE FROM friendships WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)',
-        ).run(ctx.viewer.id, targetId, targetId, ctx.viewer.id);
+          ctx.viewer.id,
+          targetId,
+          targetId,
+          ctx.viewer.id,
+        );
         sendJson(res, 200, { ok: true });
         return;
       }
@@ -1108,9 +1157,10 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
         const targetId = decodeURIComponent(userProgressMatch[1]);
-        const target = db
-          .prepare('SELECT * FROM users WHERE id = ?')
-          .get(targetId) as UserRow | undefined;
+        const target = await db.get<UserRow>(
+          'SELECT * FROM users WHERE id = ?',
+          targetId,
+        );
 
         if (!target) {
           sendJson(res, 404, { error: 'Lifter not found.' });
@@ -1119,7 +1169,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
 
         const isSelf = target.id === ctx.viewer.id;
         const isAdmin = ctx.viewer.role === 'admin';
-        const isFriend = !isSelf && areFriends(db, ctx.viewer.id, target.id);
+        const isFriend = !isSelf && (await areFriends(db, ctx.viewer.id, target.id));
         const canView =
           isSelf ||
           isAdmin ||
@@ -1135,7 +1185,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
         }
 
         sendJson(res, 200, {
-          progress: computeUserProgressSummary(db, target),
+          progress: await computeUserProgressSummary(db, target),
         });
         return;
       }
@@ -1169,7 +1219,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
         const sort = (url.searchParams.get('sort') || 'newest').trim().toLowerCase();
 
         const isAdmin = ctx.viewer.role === 'admin';
-        const friendIds = getFriendIds(db, ctx.viewer.id);
+        const friendIds = await getFriendIds(db, ctx.viewer.id);
         const whereClauses: string[] = [];
         const params: Array<string | number> = [];
 
@@ -1254,15 +1304,13 @@ export function createHeraclesServer(options: CreateAppOptions) {
           ORDER BY ${orderBy}
         `;
 
-        const rows = db.prepare(sql).all(...params) as unknown as UserRow[];
-        const oauthRows = db
-          .prepare('SELECT * FROM oauth_accounts')
-          .all() as unknown as OAuthAccountRow[];
-        const workoutCountRows = db
-          .prepare(
+        const [rows, oauthRows, workoutCountRows] = await Promise.all([
+          db.all<UserRow>(sql, ...params),
+          db.all<OAuthAccountRow>('SELECT * FROM oauth_accounts'),
+          db.all<{ user_id: string; count: number }>(
             'SELECT user_id, COUNT(*) AS count FROM workouts WHERE is_active = 0 GROUP BY user_id',
-          )
-          .all() as unknown as Array<{ user_id: string; count: number }>;
+          ),
+        ]);
 
         const oauthByUser = new Map<string, OAuthAccountRow[]>();
         for (const acc of oauthRows) {
@@ -1273,7 +1321,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
 
         const workoutsByUser = new Map<string, number>();
         for (const wc of workoutCountRows) {
-          workoutsByUser.set(wc.user_id, wc.count);
+          workoutsByUser.set(wc.user_id, Number(wc.count));
         }
 
         const users = rows.map((row) =>
@@ -1354,7 +1402,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
-        if (db.prepare('SELECT id FROM users WHERE email = ?').get(email)) {
+        if (await db.get('SELECT id FROM users WHERE email = ?', email)) {
           sendJson(res, 409, {
             error: 'An account with this email already exists.',
             fieldErrors: { email: 'Email already exists.' },
@@ -1362,7 +1410,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
-        if (db.prepare('SELECT id FROM users WHERE username = ?').get(username)) {
+        if (await db.get('SELECT id FROM users WHERE username = ?', username)) {
           sendJson(res, 409, {
             error: 'This username is already taken.',
             fieldErrors: { username: 'Username already taken.' },
@@ -1373,15 +1421,14 @@ export function createHeraclesServer(options: CreateAppOptions) {
         const userId = randomUUID();
         const nowIso = new Date().toISOString();
         const passwordHash = password ? hashPassword(password) : null;
-        const friendCode = generateUniqueFriendCode(db);
+        const friendCode = await generateUniqueFriendCode(db);
 
-        db.prepare(`
-          INSERT INTO users (
+        await db.run(
+          `INSERT INTO users (
             id, email, email_verified, username, display_name, password_hash,
             role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
             bodyweight, bio, last_login_at, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
-        `).run(
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
           userId,
           email,
           body.emailVerified ? 1 : 0,
@@ -1401,7 +1448,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
           nowIso,
         );
 
-        recordAuditEvent(db, {
+        await recordAuditEvent(db, {
           userId,
           event: 'admin_created_user',
           ipAddress: ctx.ipAddress,
@@ -1412,12 +1459,13 @@ export function createHeraclesServer(options: CreateAppOptions) {
           },
         });
 
-        const created = db
-          .prepare('SELECT * FROM users WHERE id = ?')
-          .get(userId) as unknown as UserRow;
+        const created = (await db.get<UserRow>(
+          'SELECT * FROM users WHERE id = ?',
+          userId,
+        ))!;
 
         sendJson(res, 201, {
-          user: formatUserForViewer(db, created, ctx.viewer, true),
+          user: await formatUserForViewer(db, created, ctx.viewer, true),
         });
         return;
       }
@@ -1434,9 +1482,10 @@ export function createHeraclesServer(options: CreateAppOptions) {
         }
 
         const targetId = decodeURIComponent(userPatchMatch[1]);
-        const target = db
-          .prepare('SELECT * FROM users WHERE id = ?')
-          .get(targetId) as UserRow | undefined;
+        const target = await db.get<UserRow>(
+          'SELECT * FROM users WHERE id = ?',
+          targetId,
+        );
         if (!target) {
           sendJson(res, 404, { error: 'User not found.' });
           return;
@@ -1517,12 +1566,11 @@ export function createHeraclesServer(options: CreateAppOptions) {
         }
 
         const nowIso = new Date().toISOString();
-        db.prepare(`
-          UPDATE users
+        await db.run(
+          `UPDATE users
           SET role = ?, status = ?, display_name = ?, primary_goal = ?,
               experience_level = ?, updated_at = ?
-          WHERE id = ?
-        `).run(
+          WHERE id = ?`,
           nextRole,
           nextStatus,
           nextDisplayName,
@@ -1534,13 +1582,14 @@ export function createHeraclesServer(options: CreateAppOptions) {
 
         let revokedSessions = 0;
         if (nextStatus === 'suspended') {
-          const del = db
-            .prepare('DELETE FROM sessions WHERE user_id = ?')
-            .run(target.id);
+          const del = await db.run(
+            'DELETE FROM sessions WHERE user_id = ?',
+            target.id,
+          );
           revokedSessions = Number(del.changes);
         }
 
-        recordAuditEvent(db, {
+        await recordAuditEvent(db, {
           userId: target.id,
           event: 'admin_updated_user',
           ipAddress: ctx.ipAddress,
@@ -1554,12 +1603,13 @@ export function createHeraclesServer(options: CreateAppOptions) {
           },
         });
 
-        const updated = db
-          .prepare('SELECT * FROM users WHERE id = ?')
-          .get(target.id) as unknown as UserRow;
+        const updated = (await db.get<UserRow>(
+          'SELECT * FROM users WHERE id = ?',
+          target.id,
+        ))!;
 
         sendJson(res, 200, {
-          user: formatUserForViewer(db, updated, ctx.viewer, true),
+          user: await formatUserForViewer(db, updated, ctx.viewer, true),
           revokedSessions,
         });
         return;
@@ -1578,29 +1628,47 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
-        cleanupExpiredTokens(db);
+        await cleanupExpiredTokens(db);
 
-        const countTable = (table: string): number => {
-          const row = db
-            .prepare(`SELECT COUNT(*) AS count FROM ${table}`)
-            .get() as { count: number } | undefined;
-          return row?.count ?? 0;
+        const countTable = async (table: string): Promise<number> => {
+          const row = await db.get<{ count: number }>(
+            `SELECT COUNT(*) AS count FROM ${table}`,
+          );
+          return Number(row?.count ?? 0);
         };
 
-        const auditRows = db
-          .prepare(`
-            SELECT a.*, u.username AS actor_username, u.display_name AS actor_name
-            FROM auth_audit_logs a
-            LEFT JOIN users u ON u.id = a.user_id
-            ORDER BY a.created_at DESC
-            LIMIT 25
-          `)
-          .all() as unknown as Array<
-          AuthAuditLogRow & {
-            actor_username: string | null;
-            actor_name: string | null;
-          }
-        >;
+        const [
+          usersCount,
+          friendshipsCount,
+          oauthAccountsCount,
+          sessionsCount,
+          oauthStatesCount,
+          auditLogsCount,
+          workoutsCount,
+          userExercisesCount,
+          auditRows,
+        ] = await Promise.all([
+          countTable('users'),
+          countTable('friendships'),
+          countTable('oauth_accounts'),
+          countTable('sessions'),
+          countTable('oauth_states'),
+          countTable('auth_audit_logs'),
+          countTable('workouts'),
+          countTable('user_exercises'),
+          db.all<
+            AuthAuditLogRow & {
+              actor_username: string | null;
+              actor_name: string | null;
+            }
+          >(
+            `SELECT a.*, u.username AS actor_username, u.display_name AS actor_name
+             FROM auth_audit_logs a
+             LEFT JOIN users u ON u.id = a.user_id
+             ORDER BY a.created_at DESC
+             LIMIT 25`,
+          ),
+        ]);
 
         const recentAuditLogs = auditRows.map((row) => {
           let metadata: Record<string, unknown> = {};
@@ -1623,17 +1691,17 @@ export function createHeraclesServer(options: CreateAppOptions) {
 
         sendJson(res, 200, {
           database: {
-            engine: 'SQLite (node:sqlite WAL)',
-            path: config.dbPath === ':memory:' ? ':memory:' : path.basename(config.dbPath),
+            engine: db.engine,
+            path: db.locationLabel,
             tables: {
-              users: countTable('users'),
-              friendships: countTable('friendships'),
-              oauth_accounts: countTable('oauth_accounts'),
-              sessions: countTable('sessions'),
-              oauth_states: countTable('oauth_states'),
-              auth_audit_logs: countTable('auth_audit_logs'),
-              workouts: countTable('workouts'),
-              user_exercises: countTable('user_exercises'),
+              users: usersCount,
+              friendships: friendshipsCount,
+              oauth_accounts: oauthAccountsCount,
+              sessions: sessionsCount,
+              oauth_states: oauthStatesCount,
+              auth_audit_logs: auditLogsCount,
+              workouts: workoutsCount,
+              user_exercises: userExercisesCount,
             },
           },
           providers: getAllOAuthProvidersMeta(config),
@@ -1654,20 +1722,33 @@ export function createHeraclesServer(options: CreateAppOptions) {
         const userId = ctx.viewer.id;
 
         if (method === 'GET' && pathname === '/api/training/state') {
-          const workoutRows = db
-            .prepare(
+          const [workoutRows, customRows] = await Promise.all([
+            db.all<{
+              id: string;
+              title: string;
+              started_at: number;
+              finished_at: number | null;
+              notes: string | null;
+              exercises_json: string;
+              is_demo: number;
+              is_active: number;
+            }>(
               'SELECT * FROM workouts WHERE user_id = ? ORDER BY COALESCE(finished_at, started_at) DESC',
-            )
-            .all(userId) as unknown as Array<{
-            id: string;
-            title: string;
-            started_at: number;
-            finished_at: number | null;
-            notes: string | null;
-            exercises_json: string;
-            is_demo: number;
-            is_active: number;
-          }>;
+              userId,
+            ),
+            db.all<{
+              id: string;
+              name: string;
+              primary_muscle: string;
+              secondary_muscles_json: string;
+              equipment: string;
+              instructions: string;
+              created_at: number;
+            }>(
+              'SELECT * FROM user_exercises WHERE user_id = ? ORDER BY LOWER(name) ASC',
+              userId,
+            ),
+          ]);
 
           let activeWorkout: unknown = null;
           const completedWorkouts: unknown[] = [];
@@ -1688,20 +1769,6 @@ export function createHeraclesServer(options: CreateAppOptions) {
               completedWorkouts.push(parsed);
             }
           }
-
-          const customRows = db
-            .prepare(
-              'SELECT * FROM user_exercises WHERE user_id = ? ORDER BY LOWER(name) ASC',
-            )
-            .all(userId) as unknown as Array<{
-            id: string;
-            name: string;
-            primary_muscle: string;
-            secondary_muscles_json: string;
-            equipment: string;
-            instructions: string;
-            created_at: number;
-          }>;
 
           const customExercises = customRows.map((row) => ({
             id: row.id,
@@ -1736,26 +1803,36 @@ export function createHeraclesServer(options: CreateAppOptions) {
             | null
             | undefined;
 
-          db.prepare(
-            'DELETE FROM workouts WHERE user_id = ? AND is_active = 1',
-          ).run(userId);
-
           if (session && typeof session.id === 'string') {
             const nowIso = new Date().toISOString();
-            db.prepare(`
-              INSERT OR REPLACE INTO workouts (
-                id, user_id, title, started_at, finished_at, notes,
-                exercises_json, is_demo, is_active, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, NULL, ?, ?, 0, 1, ?, ?)
-            `).run(
-              session.id,
+            await db.batch([
+              {
+                sql: 'DELETE FROM workouts WHERE user_id = ? AND is_active = 1',
+                args: [userId],
+              },
+              {
+                sql: `INSERT OR REPLACE INTO workouts (
+                  id, user_id, title, started_at, finished_at, notes,
+                  exercises_json, is_demo, is_active, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, NULL, ?, ?, 0, 1, ?, ?)`,
+                args: [
+                  session.id,
+                  userId,
+                  String(session.title || 'Active Labour'),
+                  Number(session.startedAt || Date.now()),
+                  session.notes ? String(session.notes) : null,
+                  JSON.stringify(
+                    Array.isArray(session.exercises) ? session.exercises : [],
+                  ),
+                  nowIso,
+                  nowIso,
+                ],
+              },
+            ]);
+          } else {
+            await db.run(
+              'DELETE FROM workouts WHERE user_id = ? AND is_active = 1',
               userId,
-              String(session.title || 'Active Labour'),
-              Number(session.startedAt || Date.now()),
-              session.notes ? String(session.notes) : null,
-              JSON.stringify(Array.isArray(session.exercises) ? session.exercises : []),
-              nowIso,
-              nowIso,
             );
           }
 
@@ -1783,12 +1860,11 @@ export function createHeraclesServer(options: CreateAppOptions) {
           }
 
           const nowIso = new Date().toISOString();
-          db.prepare(`
-            INSERT OR REPLACE INTO workouts (
+          await db.run(
+            `INSERT OR REPLACE INTO workouts (
               id, user_id, title, started_at, finished_at, notes,
               exercises_json, is_demo, is_active, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
-          `).run(
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
             session.id,
             userId,
             String(session.title || 'Labour'),
@@ -1810,28 +1886,28 @@ export function createHeraclesServer(options: CreateAppOptions) {
           const sessions = Array.isArray(body.sessions) ? body.sessions : [];
           const nowIso = new Date().toISOString();
 
-          const stmt = db.prepare(`
-            INSERT OR REPLACE INTO workouts (
-              id, user_id, title, started_at, finished_at, notes,
-              exercises_json, is_demo, is_active, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
-          `);
+          const insertSql = `INSERT OR REPLACE INTO workouts (
+            id, user_id, title, started_at, finished_at, notes,
+            exercises_json, is_demo, is_active, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`;
 
-          db.exec('BEGIN');
-          try {
-            for (const item of sessions) {
-              const s = item as {
-                id?: string;
-                title?: string;
-                startedAt?: number;
-                finishedAt?: number | null;
-                notes?: string;
-                exercises?: unknown[];
-                isDemo?: boolean;
-              };
-              if (!s || typeof s.id !== 'string') continue;
-              const scopedId = `${userId.slice(0, 8)}_${s.id}`;
-              stmt.run(
+          const batchStmts: Array<{ sql: string; args: Array<string | number | null> }> =
+            [];
+          for (const item of sessions) {
+            const s = item as {
+              id?: string;
+              title?: string;
+              startedAt?: number;
+              finishedAt?: number | null;
+              notes?: string;
+              exercises?: unknown[];
+              isDemo?: boolean;
+            };
+            if (!s || typeof s.id !== 'string') continue;
+            const scopedId = `${userId.slice(0, 8)}_${s.id}`;
+            batchStmts.push({
+              sql: insertSql,
+              args: [
                 scopedId,
                 userId,
                 String(s.title || 'Labour'),
@@ -1842,22 +1918,21 @@ export function createHeraclesServer(options: CreateAppOptions) {
                 s.isDemo ? 1 : 0,
                 nowIso,
                 nowIso,
-              );
-            }
-            db.exec('COMMIT');
-          } catch (txErr) {
-            db.exec('ROLLBACK');
-            throw txErr;
+              ],
+            });
           }
+
+          await db.batch(batchStmts);
 
           sendJson(res, 201, { ok: true, count: sessions.length });
           return;
         }
 
         if (method === 'DELETE' && pathname === '/api/training/workouts/demo') {
-          db.prepare(
+          await db.run(
             'DELETE FROM workouts WHERE user_id = ? AND is_demo = 1 AND is_active = 0',
-          ).run(userId);
+            userId,
+          );
           sendJson(res, 200, { ok: true });
           return;
         }
@@ -1867,7 +1942,8 @@ export function createHeraclesServer(options: CreateAppOptions) {
         );
         if (method === 'DELETE' && deleteWorkoutMatch) {
           const workoutId = decodeURIComponent(deleteWorkoutMatch[1]);
-          db.prepare('DELETE FROM workouts WHERE id = ? AND user_id = ?').run(
+          await db.run(
+            'DELETE FROM workouts WHERE id = ? AND user_id = ?',
             workoutId,
             userId,
           );
@@ -1894,12 +1970,11 @@ export function createHeraclesServer(options: CreateAppOptions) {
             return;
           }
 
-          db.prepare(`
-            INSERT OR REPLACE INTO user_exercises (
+          await db.run(
+            `INSERT OR REPLACE INTO user_exercises (
               id, user_id, name, primary_muscle, secondary_muscles_json,
               equipment, instructions, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-          `).run(
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             ex.id,
             userId,
             ex.name.trim(),
@@ -1919,9 +1994,11 @@ export function createHeraclesServer(options: CreateAppOptions) {
         );
         if (method === 'DELETE' && deleteExMatch) {
           const exId = decodeURIComponent(deleteExMatch[1]);
-          db.prepare(
+          await db.run(
             'DELETE FROM user_exercises WHERE id = ? AND user_id = ?',
-          ).run(exId, userId);
+            exId,
+            userId,
+          );
           sendJson(res, 200, { ok: true });
           return;
         }
