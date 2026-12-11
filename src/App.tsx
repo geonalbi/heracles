@@ -1,6 +1,7 @@
 import { LogIn, LogOut, ShieldCheck, Timer, User } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { heraclesApi } from './api/heraclesApi';
+import { CrestPickerModal } from './components/CrestPickerModal';
 import { ErrorBanner } from './components/ErrorBanner';
 import { HeraclesLogo } from './components/HeraclesLogo';
 import { ThemeModeSwitcher } from './components/ThemeModeSwitcher';
@@ -30,6 +31,7 @@ import type {
   WorkoutExercise,
   WorkoutSession,
 } from './types/fitness';
+import { applyCrestToDocument, getActiveCrest } from './utils/crest';
 import {
   applyThemeToDocument,
   loadSavedTheme,
@@ -114,6 +116,10 @@ export default function App() {
     applyThemeToDocument(themeMode);
   }, [themeMode]);
 
+  useEffect(() => {
+    applyCrestToDocument(getActiveCrest());
+  }, []);
+
   const handleChangeTheme = useCallback((next: ThemeMode) => {
     setThemeMode(next);
     saveTheme(next);
@@ -126,6 +132,7 @@ export default function App() {
     null,
   );
   const [restSheetOpen, setRestSheetOpen] = useState(false);
+  const [crestPickerOpen, setCrestPickerOpen] = useState(false);
 
   const reportError = useCallback((err: unknown, fallbackMessage: string) => {
     const message =
@@ -606,17 +613,26 @@ export default function App() {
         {!(tab === 'workout' && activeWorkout) && (
           <>
             <div className="safe-x py-2.5 border-b-2 border-[var(--h-accent)] bg-[var(--h-surface)] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <HeraclesLogo size={34} className="shrink-0" />
+              <button
+                id="open-crest-picker-btn"
+                type="button"
+                onClick={() => setCrestPickerOpen(true)}
+                title="Customize app crest & Home Screen icon"
+                aria-label="Customize app crest and Home Screen icon"
+                className="flex items-center gap-2 min-w-0 text-left group cursor-pointer active:scale-[0.98] transition-transform"
+              >
+                <span className="w-[34px] h-[34px] rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)] group-hover:border-[var(--h-accent)] transition-colors shrink-0 block">
+                  <HeraclesLogo size={34} framed />
+                </span>
                 <div className="min-w-0">
-                  <span className="font-display text-sm sm:text-lg font-extrabold uppercase tracking-[0.04em] sm:tracking-[0.12em] text-[var(--h-ink)] leading-none block truncate">
+                  <span className="font-display text-sm sm:text-lg font-extrabold uppercase tracking-[0.04em] sm:tracking-[0.12em] text-[var(--h-ink)] group-hover:text-[var(--h-accent)] transition-colors leading-none block truncate">
                     HERACLES
                   </span>
                   <span className="font-mono text-[8px] sm:text-[8.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--h-muted)] block mt-0.5 truncate">
                     XII LABOURS // FORGE
                   </span>
                 </div>
-              </div>
+              </button>
 
               <div className="flex items-center gap-1.5 shrink-0">
                 {activeWorkout && (
@@ -713,7 +729,9 @@ export default function App() {
         >
           {loading ? (
             <div className="px-4 py-20 text-center space-y-3">
-              <HeraclesLogo size={48} className="mx-auto animate-pulse" />
+              <span className="w-14 h-14 mx-auto rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] animate-pulse block">
+                <HeraclesLogo size={56} framed />
+              </span>
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--h-muted)]">
                 AWAKENING THE FORGE...
               </p>
@@ -872,6 +890,12 @@ export default function App() {
           onSkip={skipRestTimer}
           onAdjust={adjustRestTimer}
           onToggleMute={toggleRestMute}
+        />
+
+        {/* Brand Crest & Home Screen Icon Picker */}
+        <CrestPickerModal
+          open={crestPickerOpen}
+          onClose={() => setCrestPickerOpen(false)}
         />
       </div>
     </div>

@@ -194,10 +194,100 @@ const MIME_TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 
+const CREST_PALETTE_BG: Record<string, string> = {
+  bone: '#F2ECE6',
+  obsidian: '#110D0E',
+  crimson: '#DC1E35',
+  gold: '#161314',
+};
+
+const VALID_CREST_SHAPES = new Set(['monolith', 'spartan', 'barbell', 'temple']);
+
+function normalizeCrestParam(raw: string | null): { id: string; bg: string } | null {
+  if (!raw) return null;
+  const parts = raw.trim().toLowerCase().split('-');
+  if (parts.length !== 2) return null;
+  const [shape, palette] = parts;
+  if (!VALID_CREST_SHAPES.has(shape) || !CREST_PALETTE_BG[palette]) {
+    return null;
+  }
+  return { id: `${shape}-${palette}`, bg: CREST_PALETTE_BG[palette] };
+}
+
+function buildDynamicManifest(crest: { id: string; bg: string } | null) {
+  const iconBase = crest ? `/icons/${crest.id}` : '';
+  const startUrl = crest ? `/?crest=${crest.id}` : '/';
+  const bgColor = crest ? crest.bg : '#F2ECE6';
+
+  return {
+    name: 'HERACLES — Strength Ledger',
+    short_name: 'HERACLES',
+    description:
+      'Forge Your Next Labour. Mobile-first strength logbook, Movement Codex, Recovery Hourglass, Stele Archive, Atlas Telemetry, and Pantheon.',
+    start_url: startUrl,
+    scope: '/',
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: bgColor,
+    theme_color: bgColor,
+    icons: [
+      {
+        src: `${iconBase}/icon-192.png`,
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: `${iconBase}/icon-512.png`,
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: `${iconBase}/icon-maskable-512.png`,
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+      {
+        src: crest ? `${iconBase}/favicon.svg` : '/heracles-logo.svg',
+        sizes: 'any',
+        type: 'image/svg+xml',
+        purpose: 'any',
+      },
+    ],
+  };
+}
+
+function injectCrestIntoHtml(
+  html: string,
+  crest: { id: string; bg: string },
+): string {
+  const base = `/icons/${crest.id}`;
+  return html
+    .replace(
+      /<link rel="icon" type="image\/svg\+xml" href="[^"]*"\s*\/>/i,
+      `<link rel="icon" type="image/svg+xml" href="${base}/favicon.svg" />`,
+    )
+    .replace(
+      /<link rel="apple-touch-icon"([^>]*)href="[^"]*"\s*\/>/gi,
+      `<link rel="apple-touch-icon"$1href="${base}/apple-touch-icon.png" />`,
+    )
+    .replace(
+      /<link rel="manifest" href="[^"]*"\s*\/>/i,
+      `<link rel="manifest" href="/api/manifest.webmanifest?crest=${crest.id}" />`,
+    )
+    .replace(
+      /<meta name="theme-color" content="[^"]*"\s*\/>/i,
+      `<meta name="theme-color" content="${crest.bg}" />`,
+    );
+}
+
 function tryServeStaticDist(
   distDir: string,
   pathname: string,
   res: ServerResponse,
+  crest: { id: string; bg: string } | null = null,
 ): boolean {
   if (!fs.existsSync(distDir)) return false;
   const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
@@ -207,6 +297,18 @@ function tryServeStaticDist(
   }
   if (!fs.existsSync(target)) return false;
   const ext = path.extname(target).toLowerCase();
+
+  if (crest && path.basename(target) === 'index.html') {
+    const rawHtml = fs.readFileSync(target, 'utf8');
+    const html = injectCrestIntoHtml(rawHtml, crest);
+    res.writeHead(200, {
+      'content-type': MIME_TYPES['.html'],
+      'cache-control': 'no-cache',
+    });
+    res.end(html);
+    return true;
+  }
+
   res.writeHead(200, {
     'content-type': MIME_TYPES[ext] || 'application/octet-stream',
   });
@@ -269,6 +371,18 @@ export function createHeraclesServer(options: CreateAppOptions) {
       // Health check
       if (method === 'GET' && pathname === '/api/health') {
         sendJson(res, 200, { ok: true, service: 'heracles-api' });
+        return;
+      }
+
+      // Dynamic Web App Manifest supporting user-chosen crest icon variants
+      if (method === 'GET' && pathname === '/api/manifest.webmanifest') {
+        const crest = normalizeCrestParam(url.searchParams.get('crest'));
+        const manifest = buildDynamicManifest(crest);
+        res.writeHead(200, {
+          'content-type': MIME_TYPES['.webmanifest'],
+          'cache-control': 'no-cache',
+        });
+        res.end(JSON.stringify(manifest, null, 2));
         return;
       }
 
@@ -2009,7 +2123,15 @@ export function createHeraclesServer(options: CreateAppOptions) {
         return;
       }
 
-      if (method === 'GET' && tryServeStaticDist(distDir, pathname, res)) {
+      if (
+        method === 'GET' &&
+        tryServeStaticDist(
+          distDir,
+          pathname,
+          res,
+          normalizeCrestParam(url.searchParams.get('crest')),
+        )
+      ) {
         return;
       }
 

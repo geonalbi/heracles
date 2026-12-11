@@ -1387,4 +1387,59 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
     assert.equal(calls.filter((c) => c.kind === 'batch').length, 2);
     assert.equal(calls.filter((c) => c.kind === 'close').length, 1);
   });
+
+  it('serves dynamic per-crest PWA manifests, variant PNG icons, and server-injected iOS apple-touch-icon HTML', async () => {
+    const app = await createTestHarness({ seedDemo: false });
+    try {
+      // Dynamic manifest for Spartan Obsidian
+      const manifestRes = await fetch(
+        `${app.baseUrl}/api/manifest.webmanifest?crest=spartan-obsidian`,
+      );
+      assert.equal(manifestRes.status, 200);
+      assert.match(
+        manifestRes.headers.get('content-type') || '',
+        /application\/manifest\+json/i,
+      );
+      const manifest = (await manifestRes.json()) as {
+        start_url: string;
+        background_color: string;
+        icons: Array<{ src: string }>;
+      };
+      assert.equal(manifest.start_url, '/?crest=spartan-obsidian');
+      assert.equal(manifest.background_color, '#110D0E');
+      assert.ok(
+        manifest.icons.some(
+          (ic) => ic.src === '/icons/spartan-obsidian/icon-512.png',
+        ),
+      );
+
+      // Server-rendered index.html injects exact crest apple-touch-icon for iOS Add to Home Screen
+      const htmlRes = await fetch(`${app.baseUrl}/?crest=barbell-gold`);
+      assert.equal(htmlRes.status, 200);
+      const html = await htmlRes.text();
+      assert.match(
+        html,
+        /href="\/icons\/barbell-gold\/apple-touch-icon\.png"/,
+      );
+      assert.match(
+        html,
+        /href="\/api\/manifest\.webmanifest\?crest=barbell-gold"/,
+      );
+
+      // Invalid crest param safely falls back without injection
+      const invalidRes = await fetch(`${app.baseUrl}/?crest=../../etc/passwd`);
+      assert.equal(invalidRes.status, 200);
+      const invalidHtml = await invalidRes.text();
+      assert.match(invalidHtml, /href="\/apple-touch-icon\.png"/);
+
+      // Variant PNG asset is served cleanly
+      const iconRes = await fetch(
+        `${app.baseUrl}/icons/temple-crimson/apple-touch-icon.png`,
+      );
+      assert.equal(iconRes.status, 200);
+      assert.match(iconRes.headers.get('content-type') || '', /image\/png/i);
+    } finally {
+      await app.close();
+    }
+  });
 });

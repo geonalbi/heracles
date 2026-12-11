@@ -112,7 +112,9 @@ export function ActiveWorkoutView({
                   <span className="text-[var(--h-accent)]">Next Labour</span>
                 </h1>
               </div>
-              <HeraclesLogo size={76} className="shrink-0" />
+              <span className="w-[74px] h-[74px] rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] shadow-sm shrink-0 block">
+                <HeraclesLogo size={74} framed />
+              </span>
             </div>
 
             <p className="font-mono text-[11px] text-[var(--h-muted)] leading-relaxed max-w-xs">

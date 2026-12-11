@@ -18,10 +18,17 @@ import {
 import { useState, type FormEvent } from 'react';
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { Button } from '../../components/Button';
+import { CrestPickerModal } from '../../components/CrestPickerModal';
+import { HeraclesLogo } from '../../components/HeraclesLogo';
 import {
   HeraclesSelect,
   type SelectOption,
 } from '../../components/HeraclesSelect';
+import {
+  getCrestPaletteMeta,
+  getCrestShapeMeta,
+  useActiveCrest,
+} from '../../utils/crest';
 import type {
   ExperienceLevel,
   OAuthProviderMeta,
@@ -293,8 +300,13 @@ export function MyAccountView({
     window.location.assign(`/api/auth/oauth/${prov.provider}/start?mode=link`);
   };
 
+  const activeCrest = useActiveCrest();
+  const activeShapeMeta = getCrestShapeMeta(activeCrest.shape);
+  const activePaletteMeta = getCrestPaletteMeta(activeCrest.palette);
+  const [crestPickerOpen, setCrestPickerOpen] = useState(false);
+
   return (
-    <div className="px-4 py-5 space-y-5 pb-8">
+    <div className="safe-x py-5 space-y-5 pb-8">
       {/* Identity Hero Strip */}
       <section className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-accent)] p-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -320,6 +332,40 @@ export function MyAccountView({
           Sign Out
         </Button>
       </section>
+
+      {/* Brand Crest & Home Screen App Icon Selector */}
+      <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-12 h-12 rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] shadow-sm shrink-0 block">
+            <HeraclesLogo size={48} framed />
+          </span>
+          <div className="min-w-0">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
+              BRAND CREST // APP ICON
+            </span>
+            <h3 className="font-display text-sm sm:text-base font-extrabold uppercase text-[var(--h-ink)] truncate">
+              {activeShapeMeta.label} · {activePaletteMeta.label}
+            </h3>
+            <p className="font-mono text-[10px] text-[var(--h-muted)] truncate">
+              4 emblems × 4 colorways for app &amp; Home Screen
+            </p>
+          </div>
+        </div>
+        <Button
+          id="account-open-crest-picker-btn"
+          variant="secondary"
+          size="md"
+          className="shrink-0"
+          onClick={() => setCrestPickerOpen(true)}
+        >
+          Change
+        </Button>
+      </section>
+
+      <CrestPickerModal
+        open={crestPickerOpen}
+        onClose={() => setCrestPickerOpen(false)}
+      />
 
       {/* Section 1: Privacy Visibility & Secret Companion ID-Code */}
       <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3.5">
