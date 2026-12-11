@@ -6,6 +6,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
+import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import type { ThemeMode } from '../../utils/theme';
 import { formatVolume, formatWeight } from '../../utils/workoutMath';
 import { MuscleDonutChart } from './MuscleDonutChart';
@@ -287,15 +288,15 @@ export function AnnualReportSection({
               {report.topExercises.map((ex, idx) => (
                 <div key={ex.exerciseId} className="p-3 space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-baseline gap-2.5 min-w-0">
-                      <span className="font-mono text-[10px] font-bold text-[var(--h-accent)] shrink-0">
-                        0{idx + 1}
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      <span className="font-mono text-[10px] font-bold text-[var(--h-accent)] shrink-0 mt-0.5 tabular-nums">
+                        {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <div className="min-w-0">
-                        <p className="font-condensed text-base font-bold uppercase tracking-wide text-[var(--h-ink)] truncate leading-tight">
+                      <div className="min-w-0 flex-1">
+                        <p className={getExerciseNameClass(ex.name, 'list')}>
                           {ex.name}
                         </p>
-                        <p className="font-mono text-[10px] text-[var(--h-muted)] tabular-nums">
+                        <p className="font-mono text-[10px] text-[var(--h-muted)] tabular-nums mt-0.5">
                           {ex.sessionsCount}{' '}
                           {ex.sessionsCount === 1 ? 'LABOUR' : 'LABOURS'} ·{' '}
                           {ex.totalSets} {ex.totalSets === 1 ? 'SET' : 'SETS'} ·{' '}

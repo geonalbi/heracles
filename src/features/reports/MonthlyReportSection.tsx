@@ -7,6 +7,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
+import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import type { ThemeMode } from '../../utils/theme';
 import { formatVolume, formatWeight } from '../../utils/workoutMath';
 import { MonthlyHeatmap } from './MonthlyHeatmap';
@@ -148,7 +149,7 @@ export function MonthlyReportSection({
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--h-muted)] block">
                 DOMINANT ARMOR
               </span>
-              <p className="font-condensed text-3xl font-extrabold uppercase text-[var(--h-gold)] truncate leading-none pt-1">
+              <p className="font-condensed text-2xl sm:text-3xl font-extrabold uppercase text-[var(--h-gold)] leading-[1.08] break-words pt-1">
                 {report.muscleDistribution[0]?.muscle ?? '—'}
               </p>
               <p className="font-mono text-[10px] text-[var(--h-muted)] tabular-nums">
@@ -210,13 +211,13 @@ export function MonthlyReportSection({
                   return (
                     <div
                       key={pr.exerciseId}
-                      className="px-3 py-2.5 flex items-center justify-between gap-2 border-l-2 border-l-[var(--h-accent)]"
+                      className="px-3 py-2.5 flex items-start justify-between gap-2.5 border-l-2 border-l-[var(--h-accent)]"
                     >
-                      <div className="min-w-0">
-                        <p className="font-condensed text-sm font-bold uppercase tracking-wide text-[var(--h-ink)] truncate">
+                      <div className="min-w-0 flex-1">
+                        <p className={getExerciseNameClass(pr.exerciseName, 'compact')}>
                           {pr.exerciseName}
                         </p>
-                        <p className="font-mono text-[10px] text-[var(--h-muted)] tabular-nums">
+                        <p className="font-mono text-[10px] text-[var(--h-muted)] tabular-nums mt-0.5">
                           PRIOR {formatWeight(pr.previousBestWeightKg)} KG
                         </p>
                       </div>
@@ -250,24 +251,24 @@ export function MonthlyReportSection({
               {report.topExercises.map((ex, idx) => (
                 <div
                   key={ex.exerciseId}
-                  className="px-3 py-2.5 flex items-center justify-between gap-2"
+                  className="px-3 py-2.5 flex items-start justify-between gap-2.5"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="font-mono text-xs font-extrabold text-[var(--h-accent)] w-5 shrink-0 tabular-nums">
-                      0{idx + 1}
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                    <span className="font-mono text-xs font-extrabold text-[var(--h-accent)] w-5 shrink-0 tabular-nums mt-0.5">
+                      {String(idx + 1).padStart(2, '0')}
                     </span>
-                    <div className="min-w-0">
-                      <p className="font-condensed text-sm font-bold uppercase tracking-wide text-[var(--h-ink)] truncate">
+                    <div className="min-w-0 flex-1">
+                      <p className={getExerciseNameClass(ex.name, 'compact')}>
                         {ex.name}
                       </p>
-                      <p className="font-mono text-[10px] text-[var(--h-muted)] tabular-nums">
+                      <p className="font-mono text-[10px] text-[var(--h-muted)] tabular-nums mt-0.5">
                         {ex.sessionsCount}× · PEAK{' '}
                         {formatWeight(ex.bestWeightKg)}KG×{ex.bestRepsAtMax} ·
                         e1RM {formatWeight(ex.bestEstimated1RM)}KG
                       </p>
                     </div>
                   </div>
-                  <span className="font-mono text-xs font-extrabold text-[var(--h-ink)] tabular-nums shrink-0">
+                  <span className="font-mono text-xs font-extrabold text-[var(--h-ink)] tabular-nums shrink-0 mt-0.5">
                     {formatVolume(ex.totalVolumeKg)}
                   </span>
                 </div>

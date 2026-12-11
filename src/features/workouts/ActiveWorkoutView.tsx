@@ -192,7 +192,7 @@ export function ActiveWorkoutView({
                 )}
               </span>
             </div>
-            <p className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
+            <p className="font-display text-base font-extrabold uppercase text-[var(--h-ink)] leading-snug break-words [overflow-wrap:anywhere]">
               {latestCompletedWorkout.title}
             </p>
             <div className="flex items-center gap-4 font-mono text-[11px] text-[var(--h-muted)] tabular-nums">

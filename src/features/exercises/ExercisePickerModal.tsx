@@ -7,6 +7,7 @@ import type {
   ExerciseItem,
   MuscleGroup,
 } from '../../types/fitness';
+import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { CustomExerciseModal } from './CustomExerciseModal';
 import { ExerciseFilterBar } from './ExerciseFilterBar';
 
@@ -144,15 +145,15 @@ export function ExercisePickerModal({
                       type="button"
                       onClick={() => togglePick(exercise.id)}
                       className={[
-                        'w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 transition-all duration-150 active:scale-[0.99] cursor-pointer border-l-2',
+                        'w-full text-left px-3.5 py-3 flex items-start justify-between gap-3 transition-all duration-150 active:scale-[0.99] cursor-pointer border-l-2',
                         selected
                           ? 'bg-[var(--h-accent-soft)] border-l-[var(--h-accent)]'
                           : 'border-l-transparent hover:bg-[var(--h-band)]',
                       ].join(' ')}
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-condensed text-base font-bold uppercase tracking-wide text-[var(--h-ink)] truncate">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className={getExerciseNameClass(exercise.name, 'list')}>
                             {exercise.name}
                           </span>
                           {inWorkout && (
@@ -161,13 +162,13 @@ export function ExercisePickerModal({
                             </span>
                           )}
                         </div>
-                        <p className="font-mono text-[10px] uppercase text-[var(--h-muted)] mt-0.5">
+                        <p className="font-mono text-[10px] uppercase text-[var(--h-muted)] mt-1">
                           {exercise.primaryMuscle} / {exercise.equipment}
                         </p>
                       </div>
                       <span
                         className={[
-                          'h-6 w-6 flex items-center justify-center border transition-all duration-150 shrink-0',
+                          'h-6 w-6 mt-0.5 flex items-center justify-center border transition-all duration-150 shrink-0',
                           selected
                             ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
                             : 'border-[var(--h-rule-strong)] bg-[var(--h-band)] text-transparent',

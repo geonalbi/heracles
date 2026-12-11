@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
 import type { WorkoutSession } from '../../types/fitness';
+import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import {
   calculateExerciseVolume,
   calculateWorkoutVolume,
@@ -152,19 +153,21 @@ export function WorkoutDetailModal({
                 key={exercise.id}
                 className="border border-[var(--h-rule)] bg-[var(--h-surface)]"
               >
-                <div className="px-3 py-2.5 border-b border-[var(--h-rule-soft)] bg-[var(--h-band)] flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="font-display text-sm font-extrabold uppercase text-[var(--h-ink)] truncate">
-                      <span className="font-mono text-[var(--h-accent)] mr-1.5">
-                        0{exIdx + 1}
-                      </span>
-                      {exercise.exerciseName}
-                    </h3>
-                    <p className="font-mono text-[10px] uppercase text-[var(--h-muted)] mt-0.5">
-                      {exercise.primaryMuscle} / {exercise.equipment}
-                    </p>
+                <div className="px-3 py-2.5 border-b border-[var(--h-rule-soft)] bg-[var(--h-band)] flex items-start justify-between gap-2.5">
+                  <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <span className="font-mono text-[11px] font-extrabold text-[var(--h-accent)] tabular-nums shrink-0 mt-0.5">
+                      {String(exIdx + 1).padStart(2, '0')}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className={getExerciseNameClass(exercise.exerciseName, 'compact')}>
+                        {exercise.exerciseName}
+                      </h3>
+                      <p className="font-mono text-[10px] uppercase text-[var(--h-muted)] mt-0.5">
+                        {exercise.primaryMuscle} / {exercise.equipment}
+                      </p>
+                    </div>
                   </div>
-                  <span className="font-mono text-xs font-bold text-[var(--h-gold)] tabular-nums shrink-0">
+                  <span className="font-mono text-xs font-bold text-[var(--h-gold)] tabular-nums shrink-0 mt-0.5">
                     {formatVolume(exVol)}
                   </span>
                 </div>

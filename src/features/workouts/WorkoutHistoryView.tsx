@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import type { WorkoutSession } from '../../types/fitness';
+import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import {
   calculateWorkoutVolume,
   countCompletedSets,
@@ -103,8 +104,8 @@ export function WorkoutHistoryView({
                         <span className="font-mono text-[11px] font-bold text-[var(--h-accent)] tabular-nums mt-0.5 shrink-0">
                           #{String(workouts.length - idx).padStart(3, '0')}
                         </span>
-                        <div className="min-w-0">
-                          <h2 className="font-display text-base font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] truncate">
+                        <div className="min-w-0 flex-1">
+                          <h2 className="font-display text-base font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug break-words [overflow-wrap:anywhere]">
                             {workout.title}
                           </h2>
                           <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)] mt-0.5">
@@ -148,19 +149,26 @@ export function WorkoutHistoryView({
                     </div>
 
                     {/* Movement Summary Lines */}
-                    <div className="space-y-0.5 pt-0.5">
+                    <div className="space-y-1.5 pt-0.5">
                       {workout.exercises.slice(0, 4).map((ex) => (
                         <div
                           key={ex.id}
-                          className="flex items-center justify-between text-xs text-[var(--h-ink-body)] gap-2"
+                          className="flex items-start justify-between gap-2.5"
                         >
-                          <span className="truncate font-condensed uppercase tracking-wide">
-                            <span className="font-mono text-[10px] text-[var(--h-accent)] mr-1.5 tabular-nums font-bold">
+                          <div className="flex items-baseline gap-1.5 min-w-0 flex-1">
+                            <span className="font-mono text-[10px] text-[var(--h-accent)] tabular-nums font-bold shrink-0">
                               {ex.sets.length}×
                             </span>
-                            {ex.exerciseName}
-                          </span>
-                          <span className="font-mono text-[9px] uppercase text-[var(--h-muted)] shrink-0">
+                            <span
+                              className={getExerciseNameClass(
+                                ex.exerciseName,
+                                'compact',
+                              )}
+                            >
+                              {ex.exerciseName}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[9px] uppercase text-[var(--h-muted)] shrink-0 mt-0.5">
                             {ex.primaryMuscle}
                           </span>
                         </div>

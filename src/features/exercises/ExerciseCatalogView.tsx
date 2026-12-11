@@ -8,6 +8,7 @@ import type {
   LastExercisePerformance,
   MuscleGroup,
 } from '../../types/fitness';
+import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { formatWeight } from '../../utils/workoutMath';
 import { CustomExerciseModal } from './CustomExerciseModal';
 import { ExerciseDetailModal } from './ExerciseDetailModal';
@@ -120,15 +121,15 @@ export function ExerciseCatalogView({
                 <button
                   type="button"
                   onClick={() => setSelectedExercise(exercise)}
-                  className="w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[var(--h-hover)] active:bg-[var(--h-hover)] transition-colors cursor-pointer"
+                  className="w-full text-left px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-[var(--h-hover)] active:bg-[var(--h-hover)] transition-colors cursor-pointer"
                 >
                   <div className="flex items-start gap-3 min-w-0 flex-1">
-                    <span className="font-mono text-[10px] font-bold text-[var(--h-accent)] tabular-nums mt-1 shrink-0 w-5">
+                    <span className="font-mono text-[10px] font-bold text-[var(--h-accent)] tabular-nums mt-0.5 shrink-0 w-5">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-condensed text-base font-bold uppercase tracking-wide text-[var(--h-ink)] truncate">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className={getExerciseNameClass(exercise.name, 'list')}>
                           {exercise.name}
                         </span>
                         {exercise.isCustom && (
@@ -137,7 +138,7 @@ export function ExerciseCatalogView({
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 mt-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
                         <span>{exercise.primaryMuscle}</span>
                         <span className="text-[var(--h-faint)]">/</span>
                         <span>{exercise.equipment}</span>
@@ -152,7 +153,7 @@ export function ExerciseCatalogView({
                       </div>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[var(--h-faint)] shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-[var(--h-faint)] shrink-0 mt-0.5" />
                 </button>
               </li>
             );

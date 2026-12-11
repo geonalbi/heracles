@@ -382,13 +382,13 @@ export function HeraclesSelect<T extends string = string>({
                             .join(' ')}
                         >
                           <div className="min-w-0 flex-1">
-                            <span className="block font-condensed text-sm sm:text-base font-extrabold uppercase tracking-[0.06em] leading-tight truncate">
+                            <span className="block font-condensed text-sm sm:text-base font-extrabold uppercase tracking-[0.04em] leading-tight whitespace-normal break-words [text-wrap:balance]">
                               {option.label}
                             </span>
                             {option.description && (
                               <span
                                 className={[
-                                  'block font-mono text-[9.5px] uppercase tracking-wider mt-0.5 truncate',
+                                  'block font-mono text-[9.5px] uppercase tracking-wider mt-0.5 leading-snug break-words',
                                   active
                                     ? 'text-[var(--h-accent-ink)]/80'
                                     : 'text-[var(--h-muted)]',

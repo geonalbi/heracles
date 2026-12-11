@@ -5,6 +5,7 @@ import type {
   SetEntry,
   WorkoutExercise,
 } from '../../types/fitness';
+import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import {
   calculateExerciseVolume,
   formatVolume,
@@ -47,15 +48,15 @@ export function WorkoutExerciseCard({
     <section className="bg-[var(--h-canvas)] py-4">
       {/* Ruled Exercise Header with Editorial Index */}
       <div className="safe-x pb-2.5 flex items-start justify-between gap-2">
-        <div className="flex items-start gap-3 min-w-0">
-          <span className="font-condensed text-3xl font-extrabold text-[var(--h-accent)] leading-none tabular-nums shrink-0 mt-0.5">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <span className="font-condensed text-2xl sm:text-3xl font-extrabold text-[var(--h-accent)] leading-none tabular-nums shrink-0 mt-0.5">
             {String(index).padStart(2, '0')}
           </span>
-          <div className="min-w-0">
-            <h2 className="font-display text-base font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] truncate">
+          <div className="min-w-0 flex-1">
+            <h2 className={getExerciseNameClass(exercise.exerciseName, 'hero')}>
               {exercise.exerciseName}
             </h2>
-            <div className="flex items-center gap-2 mt-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
               <span>{exercise.primaryMuscle}</span>
               <span className="text-[var(--h-faint)]">/</span>
               <span>{exercise.equipment}</span>

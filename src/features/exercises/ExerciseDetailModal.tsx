@@ -2,6 +2,7 @@ import { Dumbbell, History, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
 import type { ExerciseItem, LastExercisePerformance } from '../../types/fitness';
+import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { formatWeight, formatWorkoutDate } from '../../utils/workoutMath';
 
 interface ExerciseDetailModalProps {
@@ -29,6 +30,7 @@ export function ExerciseDetailModal({
       open={Boolean(exercise)}
       onClose={onClose}
       title={exercise.name}
+      titleClassName={getExerciseNameClass(exercise.name, 'hero')}
       subtitle={`${exercise.primaryMuscle} // ${exercise.equipment}`}
       footer={
         <div className="flex items-center gap-2.5">

@@ -8,6 +8,7 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
+  titleClassName?: string;
   children: ReactNode;
   footer?: ReactNode;
   maxHeightClass?: string;
@@ -21,6 +22,7 @@ export function Modal({
   onClose,
   title,
   subtitle,
+  titleClassName,
   children,
   footer,
   maxHeightClass = 'max-h-[88dvh]',
@@ -112,13 +114,18 @@ export function Modal({
           <span className="w-9 h-1 bg-[var(--h-rule-strong)] opacity-60" />
         </div>
 
-        <div className="flex items-center justify-between gap-3 safe-x pt-3 sm:pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-band)] shrink-0">
-          <div className="min-w-0 flex-1">
-            <h2 className="font-display text-sm sm:text-base font-extrabold uppercase tracking-[0.04em] text-[var(--h-ink)] truncate">
+        <div className="flex items-start justify-between gap-3 safe-x pt-3 sm:pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-band)] shrink-0">
+          <div className="min-w-0 flex-1 pt-0.5">
+            <h2
+              className={
+                titleClassName ??
+                'font-display text-sm sm:text-base font-extrabold uppercase tracking-[0.04em] text-[var(--h-ink)] leading-snug whitespace-normal break-words [overflow-wrap:anywhere] [text-wrap:balance]'
+              }
+            >
               {title}
             </h2>
             {subtitle && (
-              <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-[var(--h-muted)] mt-0.5 truncate">
+              <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-[var(--h-muted)] mt-1 leading-snug break-words">
                 {subtitle}
               </p>
             )}
