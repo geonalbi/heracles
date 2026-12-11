@@ -29,3 +29,7 @@ dist-ssr
 *.db
 *.db-wal
 *.db-shm
+
+# Python
+__pycache__/
+*.pyc
