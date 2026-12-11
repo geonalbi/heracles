@@ -237,12 +237,12 @@ export function AuthView({ providers, onAuthenticated }: AuthViewProps) {
           GATE OF OLYMPUS // AUTHENTICATION
         </span>
         <h2 className="font-display text-xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] mt-1">
-          {mode === 'login' ? 'Enter Your Ledger' : 'Inscribe New Lifter'}
+          {mode === 'login' ? 'Enter Your Ledger' : 'Inscribe New Champion'}
         </h2>
         <p className="font-mono text-[11px] text-[var(--h-muted)] mt-1 leading-relaxed">
           {mode === 'login'
-            ? 'Sign in to sync your personal labours, lifter profile, and session security.'
-            : 'Forge a Heracles identity with scrypt-protected credentials and personal training telemetry.'}
+            ? 'Sign in to sync your personal labours, Champion profile, and session security.'
+            : 'Forge a Heracles Champion identity with scrypt-protected credentials and personal training telemetry.'}
         </p>
       </section>
 
@@ -408,7 +408,7 @@ export function AuthView({ providers, onAuthenticated }: AuthViewProps) {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="lifter@olympus.gym"
+            placeholder="champion@olympus.gym"
             className="w-full h-11 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
           />
           {fieldErrors.email && (

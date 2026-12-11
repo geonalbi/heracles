@@ -6,6 +6,17 @@ export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
 export type PrimaryGoal = 'hypertrophy' | 'strength' | 'powerlifting' | 'general';
 export type OAuthProvider = 'apple' | 'google' | 'meta';
 
+export type SocialPlatform =
+  | 'instagram'
+  | 'tiktok'
+  | 'youtube'
+  | 'x'
+  | 'facebook'
+  | 'strava'
+  | 'website';
+
+export type SocialLinks = Partial<Record<SocialPlatform, string>>;
+
 export interface LinkedProviderSummary {
   provider: OAuthProvider;
   providerEmail: string | null;
@@ -30,6 +41,11 @@ export interface UserAccount {
   experienceLevel: ExperienceLevel;
   primaryGoal: PrimaryGoal;
   bodyweight: number | null;
+  age: number | null;
+  heightCm: number | null;
+  address: string;
+  hobbies: string;
+  socialLinks: SocialLinks;
   bio: string;
   providers: OAuthProvider[];
   oauthAccounts?: LinkedProviderSummary[];

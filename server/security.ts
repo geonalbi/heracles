@@ -255,10 +255,180 @@ export function validateBio(raw: unknown): { value: string; error: string | null
     return { value: '', error: 'Bio must be text.' };
   }
   const trimmed = raw.trim();
-  if (trimmed.length > 240) {
-    return { value: trimmed, error: 'Bio must be 240 characters or fewer.' };
+  if (trimmed.length > 320) {
+    return { value: trimmed, error: 'Bio must be 320 characters or fewer.' };
   }
   return { value: trimmed, error: null };
+}
+
+export function validateAge(raw: unknown): {
+  value: number | null;
+  error: string | null;
+} {
+  if (raw === null || raw === undefined || raw === '') {
+    return { value: null, error: null };
+  }
+  const num = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(num) || !Number.isInteger(num) || num < 13 || num > 120) {
+    return { value: null, error: 'Age must be a whole number between 13 and 120.' };
+  }
+  return { value: num, error: null };
+}
+
+export function validateHeightCm(raw: unknown): {
+  value: number | null;
+  error: string | null;
+} {
+  if (raw === null || raw === undefined || raw === '') {
+    return { value: null, error: null };
+  }
+  const num = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(num) || num < 90 || num > 260) {
+    return {
+      value: null,
+      error: 'Height must be between 90 and 260 cm.',
+    };
+  }
+  return { value: Math.round(num * 10) / 10, error: null };
+}
+
+export function validateAddress(raw: unknown): {
+  value: string;
+  error: string | null;
+} {
+  if (raw === null || raw === undefined) return { value: '', error: null };
+  if (typeof raw !== 'string') {
+    return { value: '', error: 'Address must be text.' };
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length > 120) {
+    return {
+      value: trimmed,
+      error: 'Address / location must be 120 characters or fewer.',
+    };
+  }
+  return { value: trimmed, error: null };
+}
+
+export function validateHobbies(raw: unknown): {
+  value: string;
+  error: string | null;
+} {
+  if (raw === null || raw === undefined) return { value: '', error: null };
+  if (typeof raw !== 'string') {
+    return { value: '', error: 'Hobbies must be text.' };
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length > 240) {
+    return {
+      value: trimmed,
+      error: 'Hobbies must be 240 characters or fewer.',
+    };
+  }
+  return { value: trimmed, error: null };
+}
+
+const SOCIAL_HANDLE_BASE: Record<string, (handle: string) => string> = {
+  instagram: (h) => `https://instagram.com/${h}`,
+  tiktok: (h) => `https://tiktok.com/@${h}`,
+  youtube: (h) => `https://youtube.com/@${h}`,
+  x: (h) => `https://x.com/${h}`,
+  facebook: (h) => `https://facebook.com/${h}`,
+  strava: (h) => `https://www.strava.com/athletes/${h}`,
+};
+
+const VALID_SOCIAL_KEYS = new Set([
+  'instagram',
+  'tiktok',
+  'youtube',
+  'x',
+  'facebook',
+  'strava',
+  'website',
+]);
+
+export function validateSocialLinks(raw: unknown): {
+  value: Record<string, string>;
+  error: string | null;
+} {
+  if (raw === null || raw === undefined) {
+    return { value: {}, error: null };
+  }
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    return { value: {}, error: 'Social links must be an object.' };
+  }
+
+  const out: Record<string, string> = {};
+  for (const [key, rawVal] of Object.entries(raw as Record<string, unknown>)) {
+    if (!VALID_SOCIAL_KEYS.has(key)) continue;
+    if (rawVal === null || rawVal === undefined) continue;
+    if (typeof rawVal !== 'string') {
+      return { value: {}, error: `Social link for ${key} must be text.` };
+    }
+    const trimmed = rawVal.trim();
+    if (!trimmed) continue;
+    if (trimmed.length > 200) {
+      return {
+        value: {},
+        error: `Social link for ${key} must be 200 characters or fewer.`,
+      };
+    }
+
+    // Reject dangerous schemes immediately
+    if (/^(javascript|data|vbscript|file):/i.test(trimmed)) {
+      return {
+        value: {},
+        error: `Social link for ${key} must use a valid https:// URL or handle.`,
+      };
+    }
+
+    let candidate = trimmed;
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(candidate);
+    const looksLikeDomain =
+      !hasScheme &&
+      !candidate.startsWith('@') &&
+      /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(candidate);
+
+    if (hasScheme) {
+      if (candidate.toLowerCase().startsWith('http://')) {
+        candidate = `https://${candidate.slice(7)}`;
+      }
+    } else if (looksLikeDomain) {
+      candidate = `https://${candidate}`;
+    } else if (key !== 'website' && SOCIAL_HANDLE_BASE[key]) {
+      const cleanHandle = candidate.replace(/^@+/, '').replace(/^\/+/, '');
+      if (!/^[a-zA-Z0-9._-]{1,64}$/.test(cleanHandle)) {
+        return {
+          value: {},
+          error: `Enter a valid ${key} handle or https:// URL.`,
+        };
+      }
+      candidate = SOCIAL_HANDLE_BASE[key](cleanHandle);
+    } else {
+      return {
+        value: {},
+        error: `Enter a valid https:// URL for ${key}.`,
+      };
+    }
+
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol !== 'https:' || !parsed.hostname.includes('.')) {
+        return {
+          value: {},
+          error: `Social link for ${key} must be a valid HTTPS link.`,
+        };
+      }
+      out[key] = parsed.toString();
+    } catch {
+      return {
+        value: {},
+        error: `Enter a valid URL or handle for ${key}.`,
+      };
+    }
+  }
+
+  return { value: out, error: null };
 }
 
 export function slugifyUsernameCandidate(seed: string): string {
@@ -267,7 +437,7 @@ export function slugifyUsernameCandidate(seed: string): string {
     .replace(/[^a-z0-9._-]+/g, '.')
     .replace(/^[._-]+|[._-]+$/g, '')
     .slice(0, 18);
-  return cleaned.length >= 3 ? cleaned : `lifter.${cleaned || 'heracles'}`.slice(0, 18);
+  return cleaned.length >= 3 ? cleaned : `champion.${cleaned || 'heracles'}`.slice(0, 18);
 }
 
 export class LoginRateLimiter {

@@ -164,6 +164,11 @@ export const heraclesApi = {
     experienceLevel?: ExperienceLevel;
     primaryGoal?: PrimaryGoal;
     bodyweight?: number | null;
+    age?: number | null;
+    heightCm?: number | null;
+    address?: string;
+    hobbies?: string;
+    socialLinks?: Record<string, string | null | undefined>;
     bio?: string;
   }): Promise<{ user: UserAccount }> {
     return apiFetch<{ user: UserAccount }>('/api/auth/me', {

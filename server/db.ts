@@ -262,6 +262,11 @@ const SCHEMA_STATEMENTS: string[] = [
     experience_level TEXT NOT NULL DEFAULT 'intermediate' CHECK (experience_level IN ('beginner', 'intermediate', 'advanced')),
     primary_goal TEXT NOT NULL DEFAULT 'strength' CHECK (primary_goal IN ('hypertrophy', 'strength', 'powerlifting', 'general')),
     bodyweight REAL,
+    age INTEGER,
+    height_cm REAL,
+    address TEXT NOT NULL DEFAULT '',
+    hobbies TEXT NOT NULL DEFAULT '',
+    social_links_json TEXT NOT NULL DEFAULT '{}',
     bio TEXT NOT NULL DEFAULT '',
     last_login_at TEXT,
     created_at TEXT NOT NULL,
@@ -362,7 +367,7 @@ const SCHEMA_STATEMENTS: string[] = [
 export async function applyMigrations(db: DbClient): Promise<void> {
   await db.execMultiple(SCHEMA_STATEMENTS);
 
-  // Safe forward migration for existing SQLite databases created before visibility/friend_code
+  // Safe forward migration for existing SQLite / Turso databases
   const cols = await db.all<{ name: string }>('PRAGMA table_info(users)');
   const colNames = new Set(cols.map((c) => c.name));
 
@@ -377,6 +382,23 @@ export async function applyMigrations(db: DbClient): Promise<void> {
   }
   if (!colNames.has('avatar_url')) {
     alterStmts.push('ALTER TABLE users ADD COLUMN avatar_url TEXT');
+  }
+  if (!colNames.has('age')) {
+    alterStmts.push('ALTER TABLE users ADD COLUMN age INTEGER');
+  }
+  if (!colNames.has('height_cm')) {
+    alterStmts.push('ALTER TABLE users ADD COLUMN height_cm REAL');
+  }
+  if (!colNames.has('address')) {
+    alterStmts.push("ALTER TABLE users ADD COLUMN address TEXT NOT NULL DEFAULT ''");
+  }
+  if (!colNames.has('hobbies')) {
+    alterStmts.push("ALTER TABLE users ADD COLUMN hobbies TEXT NOT NULL DEFAULT ''");
+  }
+  if (!colNames.has('social_links_json')) {
+    alterStmts.push(
+      "ALTER TABLE users ADD COLUMN social_links_json TEXT NOT NULL DEFAULT '{}'",
+    );
   }
   alterStmts.push(
     'CREATE INDEX IF NOT EXISTS idx_users_visibility ON users(profile_visibility)',
@@ -561,6 +583,24 @@ export function formatPublicUser(
         }))
       : undefined;
 
+  let parsedSocials: PublicUser['socialLinks'] = {};
+  if (user.social_links_json) {
+    try {
+      const raw = JSON.parse(user.social_links_json) as Record<string, unknown>;
+      if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        const clean: Record<string, string> = {};
+        for (const [k, v] of Object.entries(raw)) {
+          if (typeof v === 'string' && v.trim()) {
+            clean[k] = v.trim();
+          }
+        }
+        parsedSocials = clean as PublicUser['socialLinks'];
+      }
+    } catch {
+      parsedSocials = {};
+    }
+  }
+
   return {
     id: user.id,
     email: canSeeFullEmail ? user.email : maskEmail(user.email),
@@ -579,6 +619,11 @@ export function formatPublicUser(
     experienceLevel: user.experience_level,
     primaryGoal: user.primary_goal,
     bodyweight: user.bodyweight,
+    age: user.age ?? null,
+    heightCm: user.height_cm ?? null,
+    address: user.address ?? '',
+    hobbies: user.hobbies ?? '',
+    socialLinks: parsedSocials,
     bio: user.bio,
     providers,
     ...(linkedDetails ? { oauthAccounts: linkedDetails } : {}),

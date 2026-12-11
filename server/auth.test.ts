@@ -1583,4 +1583,99 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       await configuredApp.close();
     }
   });
+
+  it('persists Champion dossier vitals, address, hobbies, and normalized social links and supports city/hobby search', async () => {
+    const app = await createTestHarness();
+    try {
+      const reg = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'leonidas@sparta.gr',
+          username: 'leonidas',
+          displayName: 'Leonidas of Sparta',
+          password: 'SpartaPassword123!',
+        },
+      });
+      assert.equal(reg.status, 201);
+      assert.ok(reg.cookiePair);
+
+      // Reject unsafe javascript: social URL and invalid age/height
+      const badSocial = await app.request('/api/auth/me', {
+        method: 'PATCH',
+        cookie: reg.cookiePair,
+        body: {
+          age: 9,
+          heightCm: 400,
+          socialLinks: {
+            website: 'javascript:alert(1)',
+          },
+        },
+      });
+      assert.equal(badSocial.status, 400);
+      assert.ok(badSocial.json.fieldErrors);
+
+      // Save valid Champion dossier with handles and domains
+      const updated = await app.request('/api/auth/me', {
+        method: 'PATCH',
+        cookie: reg.cookiePair,
+        body: {
+          age: 29,
+          heightCm: 184.5,
+          bodyweight: 91.2,
+          address: 'Athens, Greece · Iron Temple',
+          bio: 'Chasing a 3x bodyweight deadlift.',
+          hobbies: 'Calisthenics, Trail Running, Chess',
+          socialLinks: {
+            instagram: '@leonidas_lifts',
+            youtube: 'spartastrength',
+            tiktok: '@leonidas.tt',
+            x: 'leonidas_x',
+            website: 'sparta.fit',
+          },
+        },
+      });
+      assert.equal(updated.status, 200);
+      const champ = updated.json.user as Record<string, unknown>;
+      assert.equal(champ.age, 29);
+      assert.equal(champ.heightCm, 184.5);
+      assert.equal(champ.bodyweight, 91.2);
+      assert.equal(champ.address, 'Athens, Greece · Iron Temple');
+      assert.equal(champ.hobbies, 'Calisthenics, Trail Running, Chess');
+      const socials = champ.socialLinks as Record<string, string>;
+      assert.equal(socials.instagram, 'https://instagram.com/leonidas_lifts');
+      assert.equal(socials.youtube, 'https://youtube.com/@spartastrength');
+      assert.equal(socials.tiktok, 'https://tiktok.com/@leonidas.tt');
+      assert.equal(socials.x, 'https://x.com/leonidas_x');
+      assert.equal(socials.website, 'https://sparta.fit/');
+
+      // Verify persistence on GET /api/auth/me
+      const me = await app.request('/api/auth/me', {
+        cookie: reg.cookiePair,
+      });
+      assert.equal(me.status, 200);
+      const reloaded = me.json.user as Record<string, unknown>;
+      assert.equal(reloaded.age, 29);
+      assert.equal(reloaded.heightCm, 184.5);
+      assert.equal(reloaded.address, 'Athens, Greece · Iron Temple');
+      assert.equal(
+        (reloaded.socialLinks as Record<string, string>).instagram,
+        'https://instagram.com/leonidas_lifts',
+      );
+
+      // Verify Hall of Champions search matches city/address and hobbies
+      const byCity = await app.request('/api/users?search=Athens', {
+        cookie: reg.cookiePair,
+      });
+      assert.equal(byCity.status, 200);
+      assert.equal((byCity.json.users as unknown[]).length, 1);
+
+      const byHobby = await app.request('/api/users?search=Calisthenics', {
+        cookie: reg.cookiePair,
+      });
+      assert.equal(byHobby.status, 200);
+      assert.equal((byHobby.json.users as unknown[]).length, 1);
+    } finally {
+      await app.close();
+    }
+  });
 });

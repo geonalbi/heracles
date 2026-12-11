@@ -78,7 +78,7 @@ export function AgoraHubView({
             ].join(' ')}
           >
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-            Account
+            Profile
           </button>
 
           <button
@@ -93,7 +93,7 @@ export function AgoraHubView({
             ].join(' ')}
           >
             <Users className="w-3.5 h-3.5 shrink-0" />
-            Pantheon
+            Champions
           </button>
 
           {isAdmin && (

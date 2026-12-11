@@ -67,11 +67,11 @@ export function SystemStatusView({
   }
 
   const tableEntries: Array<{ name: string; count: number; hint: string }> = [
-    { name: 'users', count: stats.database.tables.users, hint: 'Lifter profiles & RBAC' },
+    { name: 'users', count: stats.database.tables.users, hint: 'Champion profiles & RBAC' },
     {
       name: 'friendships',
       count: stats.database.tables.friendships,
-      hint: 'Companion links',
+      hint: 'Linked Champion seals',
     },
     {
       name: 'oauth_accounts',

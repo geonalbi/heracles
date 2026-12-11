@@ -130,7 +130,7 @@ export function WorkoutDetailModal({
         {workout.notes && (
           <div className="border-l-2 border-l-[var(--h-gold)] bg-[var(--h-band)] px-3 py-2.5">
             <span className="block font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--h-gold)] mb-1">
-              WARRIOR&apos;S NOTES
+              CHAMPION&apos;S NOTES
             </span>
             <p className="font-mono text-xs text-[var(--h-ink-body)] leading-relaxed whitespace-pre-wrap">
               {workout.notes}

@@ -40,6 +40,27 @@ export const OAUTH_PROVIDERS: readonly OAuthProvider[] = [
   'meta',
 ] as const;
 
+export type SocialPlatform =
+  | 'instagram'
+  | 'tiktok'
+  | 'youtube'
+  | 'x'
+  | 'facebook'
+  | 'strava'
+  | 'website';
+
+export const SOCIAL_PLATFORMS: readonly SocialPlatform[] = [
+  'instagram',
+  'tiktok',
+  'youtube',
+  'x',
+  'facebook',
+  'strava',
+  'website',
+] as const;
+
+export type SocialLinks = Partial<Record<SocialPlatform, string>>;
+
 export interface UserRow {
   id: string;
   email: string;
@@ -56,6 +77,11 @@ export interface UserRow {
   experience_level: ExperienceLevel;
   primary_goal: PrimaryGoal;
   bodyweight: number | null;
+  age: number | null;
+  height_cm: number | null;
+  address: string;
+  hobbies: string;
+  social_links_json: string;
   bio: string;
   last_login_at: string | null;
   created_at: string;
@@ -123,6 +149,11 @@ export interface PublicUser {
   experienceLevel: ExperienceLevel;
   primaryGoal: PrimaryGoal;
   bodyweight: number | null;
+  age: number | null;
+  heightCm: number | null;
+  address: string;
+  hobbies: string;
+  socialLinks: SocialLinks;
   bio: string;
   providers: OAuthProvider[];
   oauthAccounts?: LinkedProviderSummary[];

@@ -517,13 +517,13 @@ export function ActiveWorkoutView({
         </div>
       )}
 
-      {/* Warrior Notes */}
+      {/* Champion Notes */}
       <div className="px-4 py-4 border-t border-[var(--h-rule)] bg-[var(--h-band)]">
         <label
           htmlFor="workout-notes-input"
           className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-2"
         >
-          WARRIOR&apos;S FIELD NOTES (OPTIONAL)
+          CHAMPION&apos;S FIELD NOTES (OPTIONAL)
         </label>
         <textarea
           id="workout-notes-input"

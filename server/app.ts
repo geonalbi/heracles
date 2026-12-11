@@ -42,11 +42,16 @@ import {
   normalizeUsername,
   parseCookies,
   SESSION_COOKIE_NAME,
+  validateAddress,
+  validateAge,
   validateBio,
   validateBodyweight,
   validateDisplayName,
   validateEmail,
+  validateHeightCm,
+  validateHobbies,
   validatePassword,
+  validateSocialLinks,
   validateUsername,
   verifyPassword,
 } from './security.ts';
@@ -1013,6 +1018,41 @@ export function createHeraclesServer(options: CreateAppOptions) {
           else nextBodyweight = check.value;
         }
 
+        let nextAge = ctx.viewer.age ?? null;
+        if (body.age !== undefined) {
+          const check = validateAge(body.age);
+          if (check.error) fieldErrors.age = check.error;
+          else nextAge = check.value;
+        }
+
+        let nextHeightCm = ctx.viewer.height_cm ?? null;
+        if (body.heightCm !== undefined || body.height_cm !== undefined) {
+          const check = validateHeightCm(body.heightCm ?? body.height_cm);
+          if (check.error) fieldErrors.heightCm = check.error;
+          else nextHeightCm = check.value;
+        }
+
+        let nextAddress = ctx.viewer.address ?? '';
+        if (body.address !== undefined) {
+          const check = validateAddress(body.address);
+          if (check.error) fieldErrors.address = check.error;
+          else nextAddress = check.value;
+        }
+
+        let nextHobbies = ctx.viewer.hobbies ?? '';
+        if (body.hobbies !== undefined) {
+          const check = validateHobbies(body.hobbies);
+          if (check.error) fieldErrors.hobbies = check.error;
+          else nextHobbies = check.value;
+        }
+
+        let nextSocialLinksJson = ctx.viewer.social_links_json || '{}';
+        if (body.socialLinks !== undefined || body.social_links !== undefined) {
+          const check = validateSocialLinks(body.socialLinks ?? body.social_links);
+          if (check.error) fieldErrors.socialLinks = check.error;
+          else nextSocialLinksJson = JSON.stringify(check.value);
+        }
+
         let nextBio = ctx.viewer.bio;
         if (body.bio !== undefined) {
           const check = validateBio(body.bio);
@@ -1078,7 +1118,8 @@ export function createHeraclesServer(options: CreateAppOptions) {
         await db.run(
           `UPDATE users
           SET display_name = ?, username = ?, avatar_url = ?, profile_visibility = ?, unit_preference = ?,
-              experience_level = ?, primary_goal = ?, bodyweight = ?, bio = ?,
+              experience_level = ?, primary_goal = ?, bodyweight = ?, age = ?, height_cm = ?,
+              address = ?, hobbies = ?, social_links_json = ?, bio = ?,
               updated_at = ?
           WHERE id = ?`,
           nextDisplayName,
@@ -1089,6 +1130,11 @@ export function createHeraclesServer(options: CreateAppOptions) {
           nextExp,
           nextGoal,
           nextBodyweight,
+          nextAge,
+          nextHeightCm,
+          nextAddress,
+          nextHobbies,
+          nextSocialLinksJson,
           nextBio,
           nowIso,
           ctx.viewer.id,
@@ -1550,14 +1596,14 @@ export function createHeraclesServer(options: CreateAppOptions) {
           const pattern = `%${search}%`;
           if (isAdmin) {
             whereClauses.push(
-              '(LOWER(u.display_name) LIKE ? OR LOWER(u.username) LIKE ? OR LOWER(u.email) LIKE ?)',
+              '(LOWER(u.display_name) LIKE ? OR LOWER(u.username) LIKE ? OR LOWER(u.email) LIKE ? OR LOWER(u.address) LIKE ? OR LOWER(u.hobbies) LIKE ?)',
             );
-            params.push(pattern, pattern, pattern);
+            params.push(pattern, pattern, pattern, pattern, pattern);
           } else {
             whereClauses.push(
-              '(LOWER(u.display_name) LIKE ? OR LOWER(u.username) LIKE ? OR (u.id = ? AND LOWER(u.email) LIKE ?))',
+              '(LOWER(u.display_name) LIKE ? OR LOWER(u.username) LIKE ? OR LOWER(u.address) LIKE ? OR LOWER(u.hobbies) LIKE ? OR (u.id = ? AND LOWER(u.email) LIKE ?))',
             );
-            params.push(pattern, pattern, ctx.viewer.id, pattern);
+            params.push(pattern, pattern, pattern, pattern, ctx.viewer.id, pattern);
           }
         }
 
