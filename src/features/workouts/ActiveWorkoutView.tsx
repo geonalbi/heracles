@@ -11,6 +11,8 @@ import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { HeraclesLogo } from '../../components/HeraclesLogo';
 import { Modal } from '../../components/Modal';
+import { UserAvatar } from '../../components/UserAvatar';
+import type { UserAccount } from '../../types/auth';
 import type {
   ExerciseItem,
   LastExercisePerformance,
@@ -30,6 +32,7 @@ import { ExercisePickerModal } from '../exercises/ExercisePickerModal';
 import { WorkoutExerciseCard } from './WorkoutExerciseCard';
 
 interface ActiveWorkoutViewProps {
+  currentUser: UserAccount | null;
   activeWorkout: WorkoutSession | null;
   completedWorkoutsCount: number;
   latestCompletedWorkout: WorkoutSession | null;
@@ -46,9 +49,11 @@ interface ActiveWorkoutViewProps {
   onQuickStartRest: (seconds: number) => void;
   onGoToExercises: () => void;
   onGoToHistory: () => void;
+  onOpenAccount: () => void;
 }
 
 export function ActiveWorkoutView({
+  currentUser,
   activeWorkout,
   completedWorkoutsCount,
   latestCompletedWorkout,
@@ -65,6 +70,7 @@ export function ActiveWorkoutView({
   onQuickStartRest,
   onGoToExercises,
   onGoToHistory,
+  onOpenAccount,
 }: ActiveWorkoutViewProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [finishModalOpen, setFinishModalOpen] = useState(false);
@@ -332,11 +338,31 @@ export function ActiveWorkoutView({
       {/* Sticky Bone Telemetry Header */}
       <div className="sticky top-0 z-20 bg-[var(--h-surface)] sm:bg-[var(--h-surface)]/95 sm:backdrop-blur-md border-b-2 border-[var(--h-accent)]">
         <div className="safe-x py-2.5 flex items-center justify-between gap-2 border-b border-[var(--h-rule)]">
-          <div className="inline-flex items-center gap-2 px-2 py-1 bg-[var(--h-accent-soft)] border border-[var(--h-accent-border)] min-w-0">
-            <span className="h-2 w-2 bg-[var(--h-accent)] animate-pulse shrink-0" />
-            <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--h-accent)] truncate">
-              LIVE LABOUR
-            </span>
+          <div className="flex items-center gap-2 min-w-0">
+            {currentUser && (
+              <button
+                id="workout-header-avatar-btn"
+                type="button"
+                onClick={onOpenAccount}
+                aria-label={`Open ${currentUser.displayName} profile`}
+                title={`${currentUser.displayName} (@${currentUser.username})`}
+                className="relative h-10 w-10 rounded-full flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
+              >
+                <UserAvatar
+                  src={currentUser.avatarUrl}
+                  name={currentUser.displayName}
+                  role={currentUser.role}
+                  status={currentUser.status}
+                  size={34}
+                />
+              </button>
+            )}
+            <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-[var(--h-accent-soft)] border border-[var(--h-accent-border)] shrink-0">
+              <span className="h-2 w-2 bg-[var(--h-accent)] animate-pulse shrink-0" />
+              <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-accent)] whitespace-nowrap">
+                LIVE<span className="hidden sm:inline"> LABOUR</span>
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">

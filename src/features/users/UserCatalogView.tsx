@@ -25,6 +25,7 @@ import {
   type SelectOption,
 } from '../../components/HeraclesSelect';
 import { Modal } from '../../components/Modal';
+import { UserAvatar } from '../../components/UserAvatar';
 import type {
   ExperienceLevel,
   LifterProgressSummary,
@@ -103,13 +104,6 @@ const CREATE_UNIT_OPTIONS: readonly SelectOption<UnitPreference>[] = [
 interface UserCatalogViewProps {
   currentUser: UserAccount;
   onUsersMutated: () => void;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'H';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 function formatShortTimestamp(iso: string | null): string {
@@ -615,19 +609,15 @@ export function UserCatalogView({
                   onClick={() => openUserDetail(user)}
                   className="w-full text-left px-4 py-3.5 hover:bg-[var(--h-hover)] transition-colors flex items-start gap-3 cursor-pointer"
                 >
-                  {/* Monogram Avatar */}
-                  <div
-                    className={[
-                      'h-10 w-10 shrink-0 flex items-center justify-center font-display text-xs font-extrabold uppercase chamfer-sm border',
-                      user.status === 'suspended'
-                        ? 'bg-[var(--h-band)] text-[var(--h-faint)] border-[var(--h-rule-strong)]'
-                        : user.role === 'admin'
-                          ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] border-[var(--h-accent)]'
-                          : 'bg-[var(--h-badge-bg)] text-[var(--h-badge-ink)] border-[var(--h-rule-strong)]',
-                    ].join(' ')}
-                  >
-                    {getInitials(user.displayName)}
-                  </div>
+                  {/* Circular Profile Avatar */}
+                  <UserAvatar
+                    src={user.avatarUrl}
+                    name={user.displayName}
+                    role={user.role}
+                    status={user.status}
+                    size={42}
+                    ring={isSelf}
+                  />
 
                   {/* Main Metadata */}
                   <div className="min-w-0 flex-1 space-y-1">

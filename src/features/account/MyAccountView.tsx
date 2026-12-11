@@ -1,4 +1,5 @@
 import {
+  Camera,
   Check,
   Copy,
   Eye,
@@ -15,7 +16,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { Button } from '../../components/Button';
 import { CrestPickerModal } from '../../components/CrestPickerModal';
@@ -24,6 +25,8 @@ import {
   HeraclesSelect,
   type SelectOption,
 } from '../../components/HeraclesSelect';
+import { UserAvatar } from '../../components/UserAvatar';
+import { compressAvatarFile } from '../../utils/avatar';
 import {
   getCrestPaletteMeta,
   getCrestShapeMeta,
@@ -305,32 +308,132 @@ export function MyAccountView({
   const activePaletteMeta = getCrestPaletteMeta(activeCrest.palette);
   const [crestPickerOpen, setCrestPickerOpen] = useState(false);
 
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarNotice, setAvatarNotice] = useState<string | null>(null);
+
+  const handleAvatarFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setAvatarBusy(true);
+    setAvatarNotice(null);
+    try {
+      const dataUrl = await compressAvatarFile(file);
+      const res = await heraclesApi.updateMe({ avatarUrl: dataUrl });
+      onUserUpdated(res.user);
+      setAvatarNotice('Profile photo updated.');
+    } catch (err) {
+      setAvatarNotice(
+        err instanceof Error ? err.message : 'Could not update profile photo.',
+      );
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleClearAvatar = async () => {
+    setAvatarBusy(true);
+    setAvatarNotice(null);
+    try {
+      const res = await heraclesApi.updateMe({ avatarUrl: null });
+      onUserUpdated(res.user);
+      setAvatarNotice('Profile photo cleared.');
+    } catch (err) {
+      setAvatarNotice(
+        err instanceof Error ? err.message : 'Could not clear profile photo.',
+      );
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
   return (
     <div className="safe-x py-5 space-y-5 pb-8">
-      {/* Identity Hero Strip */}
-      <section className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-accent)] p-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--h-accent)] block">
-            MY ACCOUNT // {user.role.toUpperCase()}
-          </span>
-          <h2 className="font-display text-xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] truncate mt-0.5">
-            {user.displayName}
-          </h2>
-          <p className="font-mono text-[11px] text-[var(--h-muted)] truncate mt-0.5">
-            @{user.username} · {user.email}
-          </p>
+      {/* Identity Hero Strip with Circular Profile Photo */}
+      <section className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-accent)] p-4 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="relative shrink-0">
+              <UserAvatar
+                src={user.avatarUrl}
+                name={user.displayName}
+                role={user.role}
+                status={user.status}
+                size={58}
+                ring
+              />
+              <button
+                id="account-upload-avatar-btn"
+                type="button"
+                disabled={avatarBusy}
+                onClick={() => avatarInputRef.current?.click()}
+                aria-label="Upload custom profile photo"
+                title="Change profile photo"
+                className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full bg-[var(--h-ink)] text-[var(--h-canvas)] border-2 border-[var(--h-surface)] flex items-center justify-center hover:bg-[var(--h-accent)] active:scale-90 transition-all cursor-pointer disabled:opacity-50"
+              >
+                <Camera className="w-3.5 h-3.5" />
+              </button>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handleAvatarFileChange(e)}
+                className="hidden"
+              />
+            </div>
+
+            <div className="min-w-0">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--h-accent)] block">
+                MY ACCOUNT // {user.role.toUpperCase()}
+              </span>
+              <h2 className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] truncate mt-0.5">
+                {user.displayName}
+              </h2>
+              <p className="font-mono text-[11px] text-[var(--h-muted)] truncate mt-0.5">
+                @{user.username} · {user.email}
+              </p>
+            </div>
+          </div>
+
+          <Button
+            id="account-signout-btn"
+            variant="danger"
+            size="sm"
+            className="shrink-0 whitespace-nowrap"
+            disabled={sessionBusy}
+            onClick={() => void handleLogoutCurrent()}
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Sign Out
+          </Button>
         </div>
-        <Button
-          id="account-signout-btn"
-          variant="danger"
-          size="sm"
-          className="shrink-0 whitespace-nowrap"
-          disabled={sessionBusy}
-          onClick={() => void handleLogoutCurrent()}
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          Sign Out
-        </Button>
+
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--h-rule-soft)] font-mono text-[10px] text-[var(--h-muted)]">
+          <span className="truncate">
+            {user.avatarUrl?.startsWith('data:image/')
+              ? 'Custom photo active across all tabs'
+              : user.avatarUrl
+                ? 'Synced from connected account photo'
+                : 'Tap camera to upload photo or sign in with Google'}
+          </span>
+          {user.avatarUrl && (
+            <button
+              type="button"
+              disabled={avatarBusy}
+              onClick={() => void handleClearAvatar()}
+              className="text-[var(--h-accent)] font-bold uppercase tracking-wider hover:underline shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+
+        {avatarNotice && (
+          <p className="font-mono text-[10px] font-bold text-[var(--h-done-accent)]">
+            {avatarNotice}
+          </p>
+        )}
       </section>
 
       {/* Brand Crest & Home Screen App Icon Selector */}

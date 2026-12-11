@@ -883,6 +883,37 @@ export function createHeraclesServer(options: CreateAppOptions) {
           }
         }
 
+        let nextAvatarUrl = ctx.viewer.avatar_url ?? null;
+        if (body.avatarUrl !== undefined || body.avatar_url !== undefined) {
+          const rawAvatar = body.avatarUrl ?? body.avatar_url;
+          if (rawAvatar === null || rawAvatar === '') {
+            nextAvatarUrl = null;
+          } else if (typeof rawAvatar !== 'string') {
+            fieldErrors.avatarUrl = 'Avatar must be a valid image URL or data URI.';
+          } else {
+            const trimmed = rawAvatar.trim();
+            const isDataImage =
+              /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(
+                trimmed,
+              ) && trimmed.length <= 180_000;
+            let isSafeHttps = false;
+            if (!isDataImage && trimmed.length <= 1000) {
+              try {
+                const parsed = new URL(trimmed);
+                isSafeHttps = parsed.protocol === 'https:';
+              } catch {
+                isSafeHttps = false;
+              }
+            }
+            if (!isDataImage && !isSafeHttps) {
+              fieldErrors.avatarUrl =
+                'Avatar must be an HTTPS image URL or a compressed JPEG/PNG/WebP image.';
+            } else {
+              nextAvatarUrl = trimmed;
+            }
+          }
+        }
+
         if (Object.keys(fieldErrors).length > 0) {
           const status = fieldErrors.username?.includes('taken') ? 409 : 400;
           sendJson(res, status, {
@@ -895,12 +926,13 @@ export function createHeraclesServer(options: CreateAppOptions) {
         const nowIso = new Date().toISOString();
         await db.run(
           `UPDATE users
-          SET display_name = ?, username = ?, profile_visibility = ?, unit_preference = ?,
+          SET display_name = ?, username = ?, avatar_url = ?, profile_visibility = ?, unit_preference = ?,
               experience_level = ?, primary_goal = ?, bodyweight = ?, bio = ?,
               updated_at = ?
           WHERE id = ?`,
           nextDisplayName,
           nextUsername,
+          nextAvatarUrl,
           nextVisibility,
           nextUnit,
           nextExp,

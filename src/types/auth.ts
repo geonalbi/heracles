@@ -19,6 +19,7 @@ export interface UserAccount {
   emailVerified: boolean;
   username: string;
   displayName: string;
+  avatarUrl: string | null;
   hasPassword: boolean;
   role: UserRole;
   status: UserStatus;

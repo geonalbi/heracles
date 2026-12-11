@@ -157,6 +157,7 @@ export const heraclesApi = {
   updateMe(payload: {
     displayName?: string;
     username?: string;
+    avatarUrl?: string | null;
     profileVisibility?: ProfileVisibility;
     unitPreference?: UnitPreference;
     experienceLevel?: ExperienceLevel;

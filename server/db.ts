@@ -252,6 +252,7 @@ const SCHEMA_STATEMENTS: string[] = [
     email_verified INTEGER NOT NULL DEFAULT 0,
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
     display_name TEXT NOT NULL,
+    avatar_url TEXT,
     password_hash TEXT,
     role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'coach', 'admin')),
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
@@ -373,6 +374,9 @@ export async function applyMigrations(db: DbClient): Promise<void> {
   }
   if (!colNames.has('friend_code')) {
     alterStmts.push('ALTER TABLE users ADD COLUMN friend_code TEXT');
+  }
+  if (!colNames.has('avatar_url')) {
+    alterStmts.push('ALTER TABLE users ADD COLUMN avatar_url TEXT');
   }
   alterStmts.push(
     'CREATE INDEX IF NOT EXISTS idx_users_visibility ON users(profile_visibility)',
@@ -564,6 +568,7 @@ export function formatPublicUser(
     emailVerified: Boolean(user.email_verified),
     username: user.username,
     displayName: user.display_name,
+    avatarUrl: user.avatar_url ?? null,
     hasPassword: Boolean(user.password_hash),
     role: user.role,
     status: user.status,

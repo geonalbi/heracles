@@ -1152,6 +1152,7 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
             email: 'lifter@example.com',
             email_verified: true,
             name: 'Original Google Name',
+            picture: 'https://lh3.googleusercontent.com/a/heracles-avatar=s96-c',
           }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         );
@@ -1169,7 +1170,7 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
     });
 
     try {
-      // 1. First Google login (becomes admin on clean DB)
+      // 1. First Google login (becomes admin on clean DB and syncs high-res Google avatar)
       const start1 = await app.request('/api/auth/oauth/google/start');
       assert.equal(start1.status, 302);
       const state1 =
@@ -1183,7 +1184,23 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       const cookie1 = cb1.cookiePair;
       assert.ok(cookie1.startsWith(`${SESSION_COOKIE_NAME}=`));
 
-      // 2. Update profile fields (username, displayName, bio, bodyweight, unitPreference, primaryGoal)
+      const meInitial = await app.request('/api/auth/me', { cookie: cookie1 });
+      assert.equal(meInitial.status, 200);
+      assert.equal(
+        (meInitial.json.user as Record<string, unknown>).avatarUrl,
+        'https://lh3.googleusercontent.com/a/heracles-avatar=s256-c',
+      );
+
+      // Unsafe javascript: avatar URL must be rejected
+      const badAvatar = await app.request('/api/auth/me', {
+        method: 'PATCH',
+        cookie: cookie1,
+        body: { avatarUrl: 'javascript:alert(1)' },
+      });
+      assert.equal(badAvatar.status, 400);
+
+      // 2. Update profile fields (username, displayName, bio, bodyweight, unitPreference, primaryGoal, custom avatar)
+      const customAvatarDataUri = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/';
       const patchRes = await app.request('/api/auth/me', {
         method: 'PATCH',
         cookie: cookie1,
@@ -1194,12 +1211,14 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
           bodyweight: 86.5,
           unitPreference: 'lb',
           primaryGoal: 'powerlifting',
+          avatarUrl: customAvatarDataUri,
         },
       });
       assert.equal(patchRes.status, 200);
       const patchedUser = patchRes.json.user as Record<string, unknown>;
       assert.equal(patchedUser.username, 'spartan_iron');
       assert.equal(patchedUser.displayName, 'Leonidas Prime');
+      assert.equal(patchedUser.avatarUrl, customAvatarDataUri);
       assert.equal(patchedUser.role, 'admin');
 
       // 3. Save a completed workout and a custom exercise
@@ -1262,7 +1281,7 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       });
       assert.equal(logoutRes.status, 200);
 
-      // 5. Re-login through Google OAuth (Google returns Original Google Name again)
+      // 5. Re-login through Google OAuth (Google returns Original Google Name & Google picture again)
       const start2 = await app.request('/api/auth/oauth/google/start');
       const state2 =
         new URL(start2.headers.get('location') || '').searchParams.get(
@@ -1275,7 +1294,7 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       const cookie2 = cb2.cookiePair;
       assert.ok(cookie2.startsWith(`${SESSION_COOKIE_NAME}=`));
 
-      // 6. Verify edited profile fields were NOT overwritten by Google
+      // 6. Verify edited profile fields AND custom uploaded avatar were NOT overwritten by Google
       const me2 = await app.request('/api/auth/me', { cookie: cookie2 });
       assert.equal(me2.status, 200);
       const user2 = me2.json.user as Record<string, unknown>;
@@ -1285,6 +1304,7 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       assert.equal(user2.bodyweight, 86.5);
       assert.equal(user2.unitPreference, 'lb');
       assert.equal(user2.primaryGoal, 'powerlifting');
+      assert.equal(user2.avatarUrl, customAvatarDataUri);
       assert.equal(user2.role, 'admin');
 
       // 7. Verify workout history & custom exercise survived

@@ -232,6 +232,23 @@ interface VerifiedOAuthIdentity {
   providerEmail: string | null;
   emailVerified: boolean;
   displayName: string | null;
+  avatarUrl: string | null;
+}
+
+function sanitizeOAuthAvatarUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 1000) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return null;
+    if (parsed.hostname.endsWith('googleusercontent.com')) {
+      return trimmed.replace(/=s\d+-c$/, '=s256-c');
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 async function exchangeProviderCode(
@@ -269,6 +286,7 @@ async function exchangeProviderCode(
     let email: string | null = null;
     let emailVerified = false;
     let displayName: string | null = null;
+    let avatarUrl: string | null = null;
 
     if (tokenJson.access_token) {
       const userRes = await fetchFn('https://openidconnect.googleapis.com/v1/userinfo', {
@@ -280,21 +298,28 @@ async function exchangeProviderCode(
           email?: string;
           email_verified?: boolean;
           name?: string;
+          picture?: string;
         };
         sub = String(profile.sub || '');
         email = profile.email ? normalizeEmail(profile.email) : null;
         emailVerified = Boolean(profile.email_verified);
         displayName = profile.name?.trim() || null;
+        avatarUrl = sanitizeOAuthAvatarUrl(profile.picture);
       }
     }
 
-    if (!sub && tokenJson.id_token) {
+    if ((!sub || !avatarUrl) && tokenJson.id_token) {
       const claims = decodeJwtPayload(tokenJson.id_token);
-      sub = String(claims.sub || '');
-      email = typeof claims.email === 'string' ? normalizeEmail(claims.email) : null;
-      emailVerified =
-        claims.email_verified === true || claims.email_verified === 'true';
-      displayName = typeof claims.name === 'string' ? claims.name.trim() : null;
+      if (!sub) {
+        sub = String(claims.sub || '');
+        email = typeof claims.email === 'string' ? normalizeEmail(claims.email) : null;
+        emailVerified =
+          claims.email_verified === true || claims.email_verified === 'true';
+        displayName = typeof claims.name === 'string' ? claims.name.trim() : null;
+      }
+      if (!avatarUrl) {
+        avatarUrl = sanitizeOAuthAvatarUrl(claims.picture);
+      }
     }
 
     if (!sub) {
@@ -307,6 +332,7 @@ async function exchangeProviderCode(
       providerEmail: email,
       emailVerified,
       displayName,
+      avatarUrl,
     };
   }
 
@@ -370,6 +396,7 @@ async function exchangeProviderCode(
       providerEmail: email,
       emailVerified,
       displayName,
+      avatarUrl: null,
     };
   }
 
@@ -390,7 +417,7 @@ async function exchangeProviderCode(
   }
 
   const profileUrl = new URL('https://graph.facebook.com/v21.0/me');
-  profileUrl.searchParams.set('fields', 'id,name,email');
+  profileUrl.searchParams.set('fields', 'id,name,email,picture.type(large)');
   profileUrl.searchParams.set('access_token', tokenJson.access_token);
 
   const profileRes = await fetchFn(profileUrl.toString());
@@ -401,6 +428,7 @@ async function exchangeProviderCode(
     id?: string;
     name?: string;
     email?: string;
+    picture?: { data?: { url?: string } };
   };
   const sub = String(profile.id || '');
   if (!sub) {
@@ -417,6 +445,7 @@ async function exchangeProviderCode(
     providerEmail: email,
     emailVerified,
     displayName: profile.name?.trim() || null,
+    avatarUrl: sanitizeOAuthAvatarUrl(profile.picture?.data?.url),
   };
 }
 
@@ -597,15 +626,16 @@ export async function completeOAuthCallback(
 
       await db.run(
         `INSERT INTO users (
-          id, email, email_verified, username, display_name, password_hash,
+          id, email, email_verified, username, display_name, avatar_url, password_hash,
           role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
           bodyweight, bio, last_login_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, NULL, ?, 'active', 'public', ?, 'kg', 'intermediate', 'strength', NULL, '', ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'active', 'public', ?, 'kg', 'intermediate', 'strength', NULL, '', ?, ?, ?)`,
         userId,
         emailToStore,
         emailVerifiedFlag,
         username,
         displayName,
+        identity.avatarUrl,
         initialRole,
         friendCode,
         nowIso,
@@ -631,8 +661,18 @@ export async function completeOAuthCallback(
     }
   }
 
+  // Auto-sync OAuth profile photo when present, while preserving custom uploaded photos
+  const hasCustomUploadedAvatar = Boolean(
+    targetUser.avatar_url && targetUser.avatar_url.startsWith('data:image/'),
+  );
+  const syncedAvatarUrl =
+    identity.avatarUrl && !hasCustomUploadedAvatar
+      ? identity.avatarUrl
+      : (targetUser.avatar_url ?? null);
+
   await db.run(
-    'UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?',
+    'UPDATE users SET avatar_url = ?, last_login_at = ?, updated_at = ? WHERE id = ?',
+    syncedAvatarUrl,
     nowIso,
     nowIso,
     targetUser.id,

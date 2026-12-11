@@ -5,6 +5,7 @@ import { CrestPickerModal } from './components/CrestPickerModal';
 import { ErrorBanner } from './components/ErrorBanner';
 import { HeraclesLogo } from './components/HeraclesLogo';
 import { ThemeModeSwitcher } from './components/ThemeModeSwitcher';
+import { UserAvatar } from './components/UserAvatar';
 import { SEED_EXERCISES } from './data/seedExercises';
 import { AgoraHubView } from './features/agora/AgoraHubView';
 import { ExerciseCatalogView } from './features/exercises/ExerciseCatalogView';
@@ -634,7 +635,7 @@ export default function App() {
                 </div>
               </button>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-2 shrink-0">
                 {activeWorkout && (
                   <button
                     type="button"
@@ -646,6 +647,43 @@ export default function App() {
                   </button>
                 )}
                 <ThemeModeSwitcher mode={themeMode} onChange={handleChangeTheme} />
+                <button
+                  id="header-profile-avatar-btn"
+                  type="button"
+                  onClick={() => openAgora('account')}
+                  aria-label={
+                    currentUser
+                      ? `Open ${currentUser.displayName} account profile`
+                      : 'Sign in or create account'
+                  }
+                  title={
+                    currentUser
+                      ? `${currentUser.displayName} (@${currentUser.username})`
+                      : 'Sign In'
+                  }
+                  className="relative h-10 w-10 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-transform shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-accent)]"
+                >
+                  {currentUser ? (
+                    <>
+                      <UserAvatar
+                        src={currentUser.avatarUrl}
+                        name={currentUser.displayName}
+                        role={currentUser.role}
+                        status={currentUser.status}
+                        size={36}
+                        ring={tab === 'agora'}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full bg-[var(--h-done-accent)] ring-2 ring-[var(--h-surface)]"
+                      />
+                    </>
+                  ) : (
+                    <span className="h-9 w-9 rounded-full border border-[var(--h-rule-strong)] bg-[var(--h-band)] flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] transition-colors">
+                      <User className="w-4 h-4" />
+                    </span>
+                  )}
+                </button>
               </div>
             </div>
 
@@ -738,6 +776,7 @@ export default function App() {
             </div>
           ) : tab === 'workout' ? (
             <ActiveWorkoutView
+              currentUser={currentUser}
               activeWorkout={activeWorkout}
               completedWorkoutsCount={completedWorkouts.length}
               latestCompletedWorkout={completedWorkouts[0] ?? null}
@@ -754,6 +793,7 @@ export default function App() {
               onQuickStartRest={handleQuickStartRest}
               onGoToExercises={() => setTab('exercises')}
               onGoToHistory={() => setTab('history')}
+              onOpenAccount={() => openAgora('account')}
             />
           ) : tab === 'exercises' ? (
             <ExerciseCatalogView

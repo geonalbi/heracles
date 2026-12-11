@@ -46,6 +46,7 @@ export interface UserRow {
   email_verified: number;
   username: string;
   display_name: string;
+  avatar_url: string | null;
   password_hash: string | null;
   role: UserRole;
   status: UserStatus;
@@ -111,6 +112,7 @@ export interface PublicUser {
   emailVerified: boolean;
   username: string;
   displayName: string;
+  avatarUrl: string | null;
   hasPassword: boolean;
   role: UserRole;
   status: UserStatus;
