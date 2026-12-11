@@ -23,7 +23,7 @@ export interface CrestPaletteMeta {
 }
 
 export const CREST_SHAPES: readonly CrestShapeMeta[] = [
-  { id: 'monolith', label: 'Monolith', subtitle: 'Signature H-Crest' },
+  { id: 'monolith', label: 'Heracles', subtitle: 'Nemean Lion' },
   { id: 'spartan', label: 'Spartan', subtitle: 'Spartan Helm' },
   { id: 'barbell', label: 'Atlas Bar', subtitle: 'Olympic Plate H' },
   { id: 'temple', label: 'Temple', subtitle: 'Doric Pediment' },
