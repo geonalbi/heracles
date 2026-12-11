@@ -5,6 +5,7 @@ import {
   Eye,
   EyeOff,
   Globe,
+  Image as ImageIcon,
   KeyRound,
   Link2,
   Lock,
@@ -16,8 +17,9 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
+import { AvatarCropModal } from '../../components/AvatarCropModal';
 import { Button } from '../../components/Button';
 import { CrestPickerModal } from '../../components/CrestPickerModal';
 import { HeraclesLogo } from '../../components/HeraclesLogo';
@@ -26,7 +28,6 @@ import {
   type SelectOption,
 } from '../../components/HeraclesSelect';
 import { UserAvatar } from '../../components/UserAvatar';
-import { compressAvatarFile } from '../../utils/avatar';
 import {
   getCrestPaletteMeta,
   getCrestShapeMeta,
@@ -308,21 +309,39 @@ export function MyAccountView({
   const activePaletteMeta = getCrestPaletteMeta(activeCrest.palette);
   const [crestPickerOpen, setCrestPickerOpen] = useState(false);
 
-  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const [pendingCrop, setPendingCrop] = useState<{
+    id: number;
+    url: string;
+  } | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarNotice, setAvatarNotice] = useState<string | null>(null);
 
-  const handleAvatarFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    const url = pendingCrop?.url;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [pendingCrop]);
+
+  const handleAvatarFilePicked = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    setAvatarNotice(null);
+    const url = URL.createObjectURL(file);
+    setPendingCrop({ id: Date.now(), url });
+  };
+
+  const handleConfirmCroppedAvatar = async (croppedDataUrl: string) => {
     setAvatarBusy(true);
     setAvatarNotice(null);
     try {
-      const dataUrl = await compressAvatarFile(file);
-      const res = await heraclesApi.updateMe({ avatarUrl: dataUrl });
+      const res = await heraclesApi.updateMe({ avatarUrl: croppedDataUrl });
       onUserUpdated(res.user);
-      setAvatarNotice('Profile photo updated.');
+      setPendingCrop(null);
+      setAvatarNotice('Profile photo cropped & saved.');
     } catch (err) {
       setAvatarNotice(
         err instanceof Error ? err.message : 'Could not update profile photo.',
@@ -367,18 +386,28 @@ export function MyAccountView({
                 id="account-upload-avatar-btn"
                 type="button"
                 disabled={avatarBusy}
-                onClick={() => avatarInputRef.current?.click()}
-                aria-label="Upload custom profile photo"
-                title="Change profile photo"
+                onClick={() => galleryInputRef.current?.click()}
+                aria-label="Choose and crop profile photo"
+                title="Choose & crop profile photo"
                 className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full bg-[var(--h-ink)] text-[var(--h-canvas)] border-2 border-[var(--h-surface)] flex items-center justify-center hover:bg-[var(--h-accent)] active:scale-90 transition-all cursor-pointer disabled:opacity-50"
               >
                 <Camera className="w-3.5 h-3.5" />
               </button>
               <input
-                ref={avatarInputRef}
+                ref={galleryInputRef}
+                id="account-avatar-gallery-input"
                 type="file"
                 accept="image/*"
-                onChange={(e) => void handleAvatarFileChange(e)}
+                onChange={handleAvatarFilePicked}
+                className="hidden"
+              />
+              <input
+                ref={cameraInputRef}
+                id="account-avatar-camera-input"
+                type="file"
+                accept="image/*"
+                capture="user"
+                onChange={handleAvatarFilePicked}
                 className="hidden"
               />
             </div>
@@ -409,24 +438,50 @@ export function MyAccountView({
           </Button>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--h-rule-soft)] font-mono text-[10px] text-[var(--h-muted)]">
-          <span className="truncate">
-            {user.avatarUrl?.startsWith('data:image/')
-              ? 'Custom photo active across all tabs'
-              : user.avatarUrl
-                ? 'Synced from connected account photo'
-                : 'Tap camera to upload photo or sign in with Google'}
-          </span>
-          {user.avatarUrl && (
+        {/* Photo Source Actions (Gallery / Camera + Crop) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--h-rule-soft)]">
+          <div className="flex items-center gap-2">
             <button
+              id="account-photo-gallery-btn"
               type="button"
               disabled={avatarBusy}
-              onClick={() => void handleClearAvatar()}
-              className="text-[var(--h-accent)] font-bold uppercase tracking-wider hover:underline shrink-0 cursor-pointer disabled:opacity-50"
+              onClick={() => galleryInputRef.current?.click()}
+              className="min-h-9 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] active:scale-95 transition-all font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              Reset
+              <ImageIcon className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+              Gallery
             </button>
-          )}
+            <button
+              id="account-photo-camera-btn"
+              type="button"
+              disabled={avatarBusy}
+              onClick={() => cameraInputRef.current?.click()}
+              className="min-h-9 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] active:scale-95 transition-all font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <Camera className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+              Camera
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 font-mono text-[10px] text-[var(--h-muted)]">
+            <span className="hidden sm:inline truncate">
+              {user.avatarUrl?.startsWith('data:image/')
+                ? 'Custom photo'
+                : user.avatarUrl
+                  ? 'Account photo'
+                  : 'Crop before saving'}
+            </span>
+            {user.avatarUrl && (
+              <button
+                type="button"
+                disabled={avatarBusy}
+                onClick={() => void handleClearAvatar()}
+                className="min-h-9 px-2 text-[var(--h-accent)] font-bold uppercase tracking-wider hover:underline shrink-0 cursor-pointer disabled:opacity-50"
+              >
+                Reset
+              </button>
+            )}
+          </div>
         </div>
 
         {avatarNotice && (
@@ -435,6 +490,17 @@ export function MyAccountView({
           </p>
         )}
       </section>
+
+      {pendingCrop && (
+        <AvatarCropModal
+          key={pendingCrop.id}
+          open
+          imageUrl={pendingCrop.url}
+          saving={avatarBusy}
+          onCancel={() => setPendingCrop(null)}
+          onConfirm={handleConfirmCroppedAvatar}
+        />
+      )}
 
       {/* Brand Crest & Home Screen App Icon Selector */}
       <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 flex items-center justify-between gap-3">
