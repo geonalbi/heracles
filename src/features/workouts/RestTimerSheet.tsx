@@ -6,10 +6,12 @@ import {
   Play,
   RotateCcw,
   SkipForward,
+  Volume2,
 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
 import type { RestTimerState } from '../../types/fitness';
+import { playForgeSound, primeHourglassChime } from '../../utils/forgeAudio';
 import { formatTimerSeconds } from '../../utils/workoutMath';
 import { REST_PRESETS_SEC } from './useRestTimer';
 
@@ -49,6 +51,11 @@ export function RestTimerSheet({
   const isRunning = timer.status === 'running';
   const isPaused = timer.status === 'paused';
 
+  const handleTestBell = () => {
+    primeHourglassChime();
+    playForgeSound('hourglassChime', { force: true });
+  };
+
   return (
     <Modal
       id="rest-timer-modal"
@@ -67,8 +74,8 @@ export function RestTimerSheet({
 
         {/* Chronograph Readout Slab */}
         <div className="border border-[var(--h-rule)] bg-[var(--h-surface)] p-5 text-center space-y-4">
-          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-[var(--h-muted)]">
-            <span>
+          <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-widest text-[var(--h-muted)]">
+            <span className="truncate">
               STATUS:{' '}
               <strong className="text-[var(--h-ink)]">
                 {isRunning
@@ -80,24 +87,38 @@ export function RestTimerSheet({
                       : 'STANDBY'}
               </strong>
             </span>
-            <button
-              type="button"
-              onClick={onToggleMute}
-              className="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-canvas)] text-[10px] font-bold text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer"
-              aria-label={timer.muted ? 'Unmute completion chime' : 'Mute completion chime'}
-            >
-              {timer.muted ? (
-                <>
-                  <BellOff className="w-3.5 h-3.5 text-[var(--h-muted)]" />
-                  MUTED
-                </>
-              ) : (
-                <>
-                  <Bell className="w-3.5 h-3.5 text-[var(--h-accent)]" />
-                  CHIME ON
-                </>
-              )}
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                id="rest-timer-test-chime-btn"
+                type="button"
+                onClick={handleTestBell}
+                title="Ring bronze temple bell"
+                aria-label="Test completion chime"
+                className="min-h-9 inline-flex items-center gap-1 px-2.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] text-[10px] font-bold text-[var(--h-ink)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all cursor-pointer"
+              >
+                <Volume2 className="w-3.5 h-3.5 text-[var(--h-gold)]" />
+                TEST
+              </button>
+              <button
+                id="rest-timer-mute-btn"
+                type="button"
+                onClick={onToggleMute}
+                className="min-h-9 inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-canvas)] text-[10px] font-bold text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer"
+                aria-label={timer.muted ? 'Unmute completion chime' : 'Mute completion chime'}
+              >
+                {timer.muted ? (
+                  <>
+                    <BellOff className="w-3.5 h-3.5 text-[var(--h-muted)]" />
+                    MUTED
+                  </>
+                ) : (
+                  <>
+                    <Bell className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+                    CHIME ON
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           <div
@@ -124,6 +145,7 @@ export function RestTimerSheet({
             <Button
               variant="secondary"
               size="md"
+              sound="none"
               onClick={() => onAdjust(-15)}
               aria-label="Subtract 15 seconds"
             >
@@ -135,6 +157,7 @@ export function RestTimerSheet({
             <Button
               variant="secondary"
               size="md"
+              sound="none"
               onClick={() => onAdjust(15)}
               aria-label="Add 15 seconds"
             >
@@ -175,6 +198,7 @@ export function RestTimerSheet({
             <Button
               id="rest-timer-pause-btn"
               variant="primary"
+              sound="none"
               onClick={onPause}
               className="col-span-3"
               size="lg"
@@ -186,6 +210,7 @@ export function RestTimerSheet({
             <Button
               id="rest-timer-resume-btn"
               variant="primary"
+              sound="none"
               onClick={onResume}
               className="col-span-3"
               size="lg"
@@ -197,6 +222,7 @@ export function RestTimerSheet({
             <Button
               id="rest-timer-start-btn"
               variant="primary"
+              sound="none"
               onClick={() => onStart(timer.durationSec)}
               className="col-span-3"
               size="lg"
@@ -209,6 +235,7 @@ export function RestTimerSheet({
           <Button
             id="rest-timer-reset-btn"
             variant="secondary"
+            sound="none"
             onClick={onReset}
             className="col-span-1"
           >
@@ -218,6 +245,7 @@ export function RestTimerSheet({
           <Button
             id="rest-timer-skip-btn"
             variant="secondary"
+            sound="none"
             onClick={() => {
               onSkip();
               onClose();

@@ -1,4 +1,12 @@
-import { LogIn, LogOut, ShieldCheck, Timer, User } from 'lucide-react';
+import {
+  LogIn,
+  LogOut,
+  ShieldCheck,
+  Timer,
+  User,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { heraclesApi } from './api/heraclesApi';
 import { CrestPickerModal } from './components/CrestPickerModal';
@@ -33,6 +41,11 @@ import type {
   WorkoutSession,
 } from './types/fitness';
 import { applyCrestToDocument, getActiveCrest } from './utils/crest';
+import {
+  playForgeSound,
+  setForgeSoundEnabled,
+  useForgeSoundEnabled,
+} from './utils/forgeAudio';
 import {
   applyThemeToDocument,
   loadSavedTheme,
@@ -96,10 +109,19 @@ export default function App() {
   const repoRef = useRef<FitnessRepository | null>(null);
 
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadSavedTheme());
+  const forgeSoundEnabled = useForgeSoundEnabled();
   const [tab, setTab] = useState<AppTab>('reports');
   const [agoraSubTab, setAgoraSubTab] = useState<AgoraSubTab>('account');
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState<BannerMessage | null>(null);
+
+  const handleToggleForgeSound = useCallback(() => {
+    const next = !forgeSoundEnabled;
+    setForgeSoundEnabled(next);
+    if (next) {
+      playForgeSound('ironTap', { force: true });
+    }
+  }, [forgeSoundEnabled]);
 
   // Auth, Pantheon & Admin Oracle state
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
@@ -425,6 +447,7 @@ export default function App() {
 
   const handleAddSingleFromCatalog = useCallback(
     (exercise: ExerciseItem) => {
+      playForgeSound('addPlate');
       handleAddExercisesToWorkout([exercise]);
       setTab('workout');
     },
@@ -472,7 +495,7 @@ export default function App() {
 
     setCompletedWorkouts((prev) => [sanitized, ...prev]);
     setActiveWorkout(null);
-    skipRestTimer();
+    skipRestTimer(true);
     setTab('history');
     void refreshSystemStats();
     return true;
@@ -496,7 +519,7 @@ export default function App() {
       }
     }
     setActiveWorkout(null);
-    skipRestTimer();
+    skipRestTimer(true);
   }, [reportError, skipRestTimer]);
 
   const handleCreateExercise = useCallback(
@@ -597,6 +620,7 @@ export default function App() {
   }, []);
 
   const openAgora = useCallback((sub: AgoraSubTab) => {
+    playForgeSound('nav');
     setAgoraSubTab(sub);
     setTab('agora');
   }, []);
@@ -644,7 +668,10 @@ export default function App() {
                 {activeWorkout && (
                   <button
                     type="button"
-                    onClick={() => setTab('workout')}
+                    onClick={() => {
+                      playForgeSound('nav');
+                      setTab('workout');
+                    }}
                     className="min-h-9 inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider chamfer-sm cursor-pointer shrink-0"
                   >
                     <span className="h-2 w-2 bg-[var(--h-surface)] animate-pulse" />
@@ -713,6 +740,34 @@ export default function App() {
                   </button>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
+                      id="identity-strip-sound-btn"
+                      type="button"
+                      onClick={handleToggleForgeSound}
+                      aria-label={
+                        forgeSoundEnabled
+                          ? 'Mute Forge sound effects'
+                          : 'Enable Forge sound effects'
+                      }
+                      aria-pressed={forgeSoundEnabled}
+                      title={
+                        forgeSoundEnabled
+                          ? 'Forge Sound FX: ON'
+                          : 'Forge Sound FX: OFF'
+                      }
+                      className={[
+                        'h-8 w-8 border flex items-center justify-center transition-colors active:scale-95 cursor-pointer shrink-0',
+                        forgeSoundEnabled
+                          ? 'border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-[var(--h-accent)] hover:border-[var(--h-accent)]'
+                          : 'border-[var(--h-rule)] bg-[var(--h-canvas)] text-[var(--h-faint)] hover:text-[var(--h-ink)]',
+                      ].join(' ')}
+                    >
+                      {forgeSoundEnabled ? (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <VolumeX className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                    <button
                       type="button"
                       onClick={() => openAgora('pantheon')}
                       className="min-h-9 px-1.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
@@ -723,7 +778,10 @@ export default function App() {
                     <button
                       id="identity-strip-signout-btn"
                       type="button"
-                      onClick={() => void handleQuickSignOut()}
+                      onClick={() => {
+                        playForgeSound('remove');
+                        void handleQuickSignOut();
+                      }}
                       className="min-h-9 px-1.5 inline-flex items-center gap-1 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-accent)] hover:underline cursor-pointer"
                     >
                       <LogOut className="w-3 h-3" />
@@ -737,15 +795,45 @@ export default function App() {
                     <User className="w-3 h-3 text-[var(--h-faint)] shrink-0" />
                     GUEST LEDGER
                   </span>
-                  <button
-                    id="identity-strip-signin-btn"
-                    type="button"
-                    onClick={() => openAgora('account')}
-                    className="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider hover:bg-[var(--h-accent-hover)] active:scale-95 transition-all cursor-pointer chamfer-sm shrink-0"
-                  >
-                    <LogIn className="w-3 h-3" />
-                    Sign In
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      id="identity-strip-sound-btn"
+                      type="button"
+                      onClick={handleToggleForgeSound}
+                      aria-label={
+                        forgeSoundEnabled
+                          ? 'Mute Forge sound effects'
+                          : 'Enable Forge sound effects'
+                      }
+                      aria-pressed={forgeSoundEnabled}
+                      title={
+                        forgeSoundEnabled
+                          ? 'Forge Sound FX: ON'
+                          : 'Forge Sound FX: OFF'
+                      }
+                      className={[
+                        'h-9 w-9 border flex items-center justify-center transition-colors active:scale-95 cursor-pointer shrink-0',
+                        forgeSoundEnabled
+                          ? 'border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-[var(--h-accent)] hover:border-[var(--h-accent)]'
+                          : 'border-[var(--h-rule)] bg-[var(--h-canvas)] text-[var(--h-faint)] hover:text-[var(--h-ink)]',
+                      ].join(' ')}
+                    >
+                      {forgeSoundEnabled ? (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <VolumeX className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                    <button
+                      id="identity-strip-signin-btn"
+                      type="button"
+                      onClick={() => openAgora('account')}
+                      className="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider hover:bg-[var(--h-accent-hover)] active:scale-95 transition-all cursor-pointer chamfer-sm shrink-0"
+                    >
+                      <LogIn className="w-3 h-3" />
+                      Sign In
+                    </button>
+                  </div>
                 </>
               )}
             </div>
@@ -886,7 +974,12 @@ export default function App() {
                   key={station.id}
                   id={`nav-tab-${station.id}`}
                   type="button"
-                  onClick={() => setTab(station.id)}
+                  onClick={() => {
+                    if (tab !== station.id) {
+                      playForgeSound('nav');
+                      setTab(station.id);
+                    }
+                  }}
                   aria-current={active ? 'page' : undefined}
                   className={[
                     'relative flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer px-0.5',

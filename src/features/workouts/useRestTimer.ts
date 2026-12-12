@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RestTimerState } from '../../types/fitness';
+import { playForgeSound, primeHourglassChime } from '../../utils/forgeAudio';
 
 export const REST_PRESETS_SEC = [60, 90, 120, 180] as const;
 
@@ -10,50 +11,6 @@ const DEFAULT_TIMER_STATE: RestTimerState = {
   status: 'idle',
   muted: false,
 };
-
-function playCompletionChime(): void {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    const notes = [880, 1174.66]; // A5 -> D6 clean two-tone chime
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.16);
-
-      gain.gain.setValueAtTime(0.001, now + idx * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.16 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.32);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.16);
-      osc.stop(now + idx * 0.16 + 0.35);
-    });
-
-    window.setTimeout(() => {
-      void ctx.close().catch(() => {});
-    }, 900);
-  } catch {
-    // Ignore autoplay or Web Audio restrictions gracefully
-  }
-
-  try {
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      navigator.vibrate([160, 80, 160]);
-    }
-  } catch {
-    // Ignore vibration errors
-  }
-}
 
 function hydrateTimerState(saved: RestTimerState | null): RestTimerState {
   if (!saved) return DEFAULT_TIMER_STATE;
@@ -118,7 +75,7 @@ export function useRestTimer(
         if (chimePlayedForEndMsRef.current !== targetEnd) {
           chimePlayedForEndMsRef.current = targetEnd;
           if (!timer.muted) {
-            playCompletionChime();
+            playForgeSound('hourglassChime');
           }
         }
         setTimer((prev) => {
@@ -156,6 +113,8 @@ export function useRestTimer(
 
   const start = useCallback(
     (seconds?: number) => {
+      primeHourglassChime();
+      playForgeSound('hourglassStart');
       updateAndPersist((prev) => {
         const dur = seconds ?? prev.durationSec;
         const clamped = Math.max(5, Math.min(3600, dur));
@@ -180,6 +139,7 @@ export function useRestTimer(
   );
 
   const pause = useCallback(() => {
+    playForgeSound('click');
     updateAndPersist((prev) => {
       if (prev.status !== 'running' || prev.endTimeMs === null) return prev;
       const remaining = Math.max(
@@ -196,6 +156,8 @@ export function useRestTimer(
   }, [updateAndPersist]);
 
   const resume = useCallback(() => {
+    primeHourglassChime();
+    playForgeSound('hourglassStart');
     updateAndPersist((prev) => {
       if (prev.status !== 'paused') return prev;
       const rem = Math.max(1, prev.remainingSec);
@@ -209,6 +171,7 @@ export function useRestTimer(
   }, [updateAndPersist]);
 
   const reset = useCallback(() => {
+    playForgeSound('dismiss');
     updateAndPersist((prev) => ({
       ...prev,
       remainingSec: prev.durationSec,
@@ -217,17 +180,25 @@ export function useRestTimer(
     }));
   }, [updateAndPersist]);
 
-  const skip = useCallback(() => {
-    updateAndPersist((prev) => ({
-      ...prev,
-      remainingSec: prev.durationSec,
-      endTimeMs: null,
-      status: 'idle',
-    }));
-  }, [updateAndPersist]);
+  const skip = useCallback(
+    (silent = false) => {
+      if (!silent) {
+        playForgeSound('dismiss');
+      }
+      updateAndPersist((prev) => ({
+        ...prev,
+        remainingSec: prev.durationSec,
+        endTimeMs: null,
+        status: 'idle',
+      }));
+    },
+    [updateAndPersist],
+  );
 
   const adjust = useCallback(
     (deltaSec: number) => {
+      primeHourglassChime();
+      playForgeSound('addPlate');
       updateAndPersist((prev) => {
         if (prev.status === 'running' && prev.endTimeMs !== null) {
           const currentRem = Math.max(
@@ -256,6 +227,8 @@ export function useRestTimer(
   );
 
   const toggleMute = useCallback(() => {
+    primeHourglassChime();
+    playForgeSound('click');
     updateAndPersist((prev) => ({
       ...prev,
       muted: !prev.muted,

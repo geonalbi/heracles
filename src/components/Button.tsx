@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
+import { playForgeSound, type ForgeSound } from '../utils/forgeAudio';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
 type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
@@ -7,8 +8,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   fullWidth?: boolean;
+  sound?: ForgeSound | 'none';
   children: ReactNode;
 }
+
+const DEFAULT_VARIANT_SOUND: Record<ButtonVariant, ForgeSound> = {
+  primary: 'ironTap',
+  secondary: 'click',
+  ghost: 'click',
+  danger: 'remove',
+  success: 'ironTap',
+};
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
@@ -34,16 +44,26 @@ export function Button({
   variant = 'primary',
   size = 'md',
   fullWidth = false,
+  sound,
   className = '',
   disabled,
   type = 'button',
+  onClick,
   children,
   ...rest
 }: ButtonProps) {
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (!disabled && sound !== 'none') {
+      playForgeSound(sound ?? DEFAULT_VARIANT_SOUND[variant]);
+    }
+    onClick?.(event);
+  };
+
   return (
     <button
       type={type}
       disabled={disabled}
+      onClick={handleClick}
       className={[
         'inline-flex items-center justify-center select-none transition-all duration-150 active:scale-[0.985] cursor-pointer font-condensed',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--h-canvas)]',

@@ -8,6 +8,7 @@ import type {
   MuscleGroup,
 } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
+import { playForgeSound } from '../../utils/forgeAudio';
 import { CustomExerciseModal } from './CustomExerciseModal';
 import { ExerciseFilterBar } from './ExerciseFilterBar';
 
@@ -52,6 +53,7 @@ export function ExercisePickerModal({
   }, [exercises, query, selectedMuscle, selectedEquipment]);
 
   const togglePick = (id: string) => {
+    playForgeSound('click');
     setPickedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
@@ -105,6 +107,7 @@ export function ExercisePickerModal({
             </Button>
             <Button
               id="confirm-add-exercises-btn"
+              sound="addPlate"
               fullWidth
               disabled={pickedIds.length === 0}
               onClick={handleConfirm}

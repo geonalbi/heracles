@@ -1,6 +1,7 @@
 import { Check, Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { WorkoutSession } from '../../types/fitness';
+import { playForgeSound } from '../../utils/forgeAudio';
 import type { ThemeMode } from '../../utils/theme';
 import { AnnualReportSection } from './AnnualReportSection';
 import { MonthlyReportSection } from './MonthlyReportSection';
@@ -46,6 +47,7 @@ export function ReportsView({ workouts, themeMode }: ReportsViewProps) {
     (selectedYear === today.year && selectedMonth < today.month);
 
   const handlePrevMonth = () => {
+    playForgeSound('click');
     if (selectedMonth === 0) {
       setSelectedYear((y) => y - 1);
       setSelectedMonth(11);
@@ -56,6 +58,7 @@ export function ReportsView({ workouts, themeMode }: ReportsViewProps) {
 
   const handleNextMonth = () => {
     if (!canGoNextMonth) return;
+    playForgeSound('click');
     if (selectedMonth === 11) {
       setSelectedYear((y) => y + 1);
       setSelectedMonth(0);
@@ -65,12 +68,14 @@ export function ReportsView({ workouts, themeMode }: ReportsViewProps) {
   };
 
   const handleDrillDownMonth = (year: number, monthIndex: number) => {
+    playForgeSound('nav');
     setSelectedYear(year);
     setSelectedMonth(monthIndex);
     setMode('monthly');
   };
 
   const handleCopySummary = async () => {
+    playForgeSound('seal');
     const summary =
       mode === 'monthly'
         ? formatMonthlySummaryText(monthlyReport)
@@ -133,7 +138,12 @@ export function ReportsView({ workouts, themeMode }: ReportsViewProps) {
             role="tab"
             type="button"
             aria-selected={mode === 'monthly'}
-            onClick={() => setMode('monthly')}
+            onClick={() => {
+              if (mode !== 'monthly') {
+                playForgeSound('nav');
+                setMode('monthly');
+              }
+            }}
             className={[
               'h-11 font-condensed text-sm font-extrabold uppercase tracking-[0.14em] border-r border-[var(--h-rule)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-ink)]',
               mode === 'monthly'
@@ -148,7 +158,12 @@ export function ReportsView({ workouts, themeMode }: ReportsViewProps) {
             role="tab"
             type="button"
             aria-selected={mode === 'annual'}
-            onClick={() => setMode('annual')}
+            onClick={() => {
+              if (mode !== 'annual') {
+                playForgeSound('nav');
+                setMode('annual');
+              }
+            }}
             className={[
               'h-11 font-condensed text-sm font-extrabold uppercase tracking-[0.14em] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-ink)]',
               mode === 'annual'

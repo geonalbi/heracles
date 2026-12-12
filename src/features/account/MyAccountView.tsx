@@ -18,6 +18,8 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
@@ -45,6 +47,12 @@ import {
   getCrestShapeMeta,
   useActiveCrest,
 } from '../../utils/crest';
+import {
+  playForgeSound,
+  primeHourglassChime,
+  setForgeSoundEnabled,
+  useForgeSoundEnabled,
+} from '../../utils/forgeAudio';
 import type {
   ExperienceLevel,
   OAuthProviderMeta,
@@ -220,8 +228,10 @@ export function MyAccountView({
         pendingSocialDraftRef.current = null;
         setSocialPickerResetKey((k) => k + 1);
       }
+      playForgeSound('seal');
       setProfileMessage('Champion dossier inscribed.');
     } catch (err) {
+      playForgeSound('error');
       setProfileError(
         err instanceof ApiRequestError
           ? err.message
@@ -234,6 +244,7 @@ export function MyAccountView({
 
   const handleToggleVisibility = async (next: ProfileVisibility) => {
     if (next === profileVisibility || visibilityBusy) return;
+    playForgeSound('click');
     setProfileVisibility(next);
     setVisibilityBusy(true);
     setPrivacyFeedback(null);
@@ -246,6 +257,7 @@ export function MyAccountView({
           : 'Champion profile set to PUBLIC. Visible in the Hall of Champions.',
       );
     } catch (err) {
+      playForgeSound('error');
       setProfileVisibility(user.profileVisibility);
       setPrivacyFeedback(
         err instanceof Error ? err.message : 'Could not update visibility.',
@@ -257,6 +269,7 @@ export function MyAccountView({
 
   const handleCopyFriendCode = async () => {
     if (!user.friendCode) return;
+    playForgeSound('click');
     try {
       await navigator.clipboard.writeText(user.friendCode);
       setCodeCopied(true);
@@ -272,10 +285,12 @@ export function MyAccountView({
     try {
       const res = await heraclesApi.rotateFriendCode();
       onUserUpdated(res.user);
+      playForgeSound('seal');
       setPrivacyFeedback(
         'Secret ID-code regenerated. Your previous code is no longer valid.',
       );
     } catch (err) {
+      playForgeSound('error');
       setPrivacyFeedback(
         err instanceof Error ? err.message : 'Could not rotate secret ID-code.',
       );
@@ -298,12 +313,14 @@ export function MyAccountView({
       setNewPassword('');
       onSessionsUpdated(res.sessions);
       onUserUpdated({ ...user, hasPassword: true });
+      playForgeSound('seal');
       setPwMessage(
         res.revokedOtherSessions > 0
           ? `Password updated. Revoked ${res.revokedOtherSessions} other active ${res.revokedOtherSessions === 1 ? 'session' : 'sessions'}.`
           : 'Password updated.',
       );
     } catch (err) {
+      playForgeSound('error');
       setPwError(
         err instanceof ApiRequestError
           ? err.message
@@ -376,6 +393,7 @@ export function MyAccountView({
   const activeShapeMeta = getCrestShapeMeta(activeCrest.shape);
   const activePaletteMeta = getCrestPaletteMeta(activeCrest.palette);
   const [crestPickerOpen, setCrestPickerOpen] = useState(false);
+  const forgeSoundEnabled = useForgeSoundEnabled();
 
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -409,8 +427,10 @@ export function MyAccountView({
       const res = await heraclesApi.updateMe({ avatarUrl: croppedDataUrl });
       onUserUpdated(res.user);
       setPendingCrop(null);
+      playForgeSound('seal');
       setAvatarNotice('Profile photo cropped & saved.');
     } catch (err) {
+      playForgeSound('error');
       setAvatarNotice(
         err instanceof Error ? err.message : 'Could not update profile photo.',
       );
@@ -425,8 +445,10 @@ export function MyAccountView({
     try {
       const res = await heraclesApi.updateMe({ avatarUrl: null });
       onUserUpdated(res.user);
+      playForgeSound('remove');
       setAvatarNotice('Profile photo cleared.');
     } catch (err) {
+      playForgeSound('error');
       setAvatarNotice(
         err instanceof Error ? err.message : 'Could not clear profile photo.',
       );
@@ -604,6 +626,94 @@ export function MyAccountView({
         open={crestPickerOpen}
         onClose={() => setCrestPickerOpen(false)}
       />
+
+      {/* Forge Acoustics: Global Sound Toggle & Sound Preview Strip */}
+      <section
+        id="forge-acoustics-card"
+        className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
+              FORGE ACOUSTICS // SOUND FX
+            </span>
+            <h3 className="font-display text-sm sm:text-base font-extrabold uppercase text-[var(--h-ink)] truncate">
+              Anvil, Bronze &amp; Seal Audio
+            </h3>
+            <p className="font-mono text-[10px] text-[var(--h-muted)]">
+              Forged metal strikes, wax seals &amp; temple bell chime
+            </p>
+          </div>
+          <button
+            id="forge-sound-toggle-btn"
+            type="button"
+            aria-pressed={forgeSoundEnabled}
+            onClick={() => {
+              const next = !forgeSoundEnabled;
+              setForgeSoundEnabled(next);
+              if (next) {
+                playForgeSound('ironTap', { force: true });
+              }
+            }}
+            className={[
+              'min-h-10 px-3 border font-mono text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0',
+              forgeSoundEnabled
+                ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
+                : 'bg-[var(--h-band)] border-[var(--h-rule-strong)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+            ].join(' ')}
+          >
+            {forgeSoundEnabled ? (
+              <>
+                <Volume2 className="w-3.5 h-3.5" />
+                ON
+              </>
+            ) : (
+              <>
+                <VolumeX className="w-3.5 h-3.5" />
+                OFF
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-[var(--h-rule-soft)]">
+          <button
+            id="preview-sound-anvil-btn"
+            type="button"
+            onClick={() => playForgeSound('setComplete', { force: true })}
+            className="min-h-9 px-1.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] cursor-pointer"
+          >
+            Anvil
+          </button>
+          <button
+            id="preview-sound-seal-btn"
+            type="button"
+            onClick={() => playForgeSound('seal', { force: true })}
+            className="min-h-9 px-1.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] cursor-pointer"
+          >
+            Seal
+          </button>
+          <button
+            id="preview-sound-plates-btn"
+            type="button"
+            onClick={() => playForgeSound('addPlate', { force: true })}
+            className="min-h-9 px-1.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] cursor-pointer"
+          >
+            Plates
+          </button>
+          <button
+            id="preview-sound-bell-btn"
+            type="button"
+            onClick={() => {
+              primeHourglassChime();
+              playForgeSound('hourglassChime', { force: true });
+            }}
+            className="min-h-9 px-1.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] cursor-pointer"
+          >
+            Bell
+          </button>
+        </div>
+      </section>
 
       {/* Section 1: Privacy Visibility & Secret Champion ID-Code */}
       <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3.5">
@@ -1001,6 +1111,7 @@ export function MyAccountView({
         <Button
           id="save-profile-btn"
           type="submit"
+          sound="none"
           fullWidth
           disabled={profileSaving}
         >

@@ -11,6 +11,7 @@ import {
   type CrestPalette,
   type CrestShape,
 } from '../utils/crest';
+import { playForgeSound } from '../utils/forgeAudio';
 import { Button } from './Button';
 import { HeraclesLogo } from './HeraclesLogo';
 import { Modal } from './Modal';
@@ -28,10 +29,12 @@ export function CrestPickerModal({ open, onClose }: CrestPickerModalProps) {
   const urlArmed = isUrlArmedWithCrest(crest);
 
   const handleSelectShape = (shape: CrestShape) => {
+    playForgeSound('ironTap');
     setActiveCrest({ ...crest, shape });
   };
 
   const handleSelectPalette = (palette: CrestPalette) => {
+    playForgeSound('click');
     setActiveCrest({ ...crest, palette });
   };
 
@@ -49,7 +52,7 @@ export function CrestPickerModal({ open, onClose }: CrestPickerModalProps) {
       title="Crest & App Icon"
       subtitle="OPTICALLY CENTERED // 4 EMBLEMS × 4 COLORWAYS"
       footer={
-        <Button fullWidth variant="secondary" onClick={onClose}>
+        <Button fullWidth variant="secondary" sound="dismiss" onClick={onClose}>
           Done
         </Button>
       }
@@ -211,6 +214,7 @@ export function CrestPickerModal({ open, onClose }: CrestPickerModalProps) {
               id="arm-home-icon-btn"
               variant="primary"
               size="md"
+              sound="seal"
               fullWidth
               onClick={handleArmForHomeScreen}
             >

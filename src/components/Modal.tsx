@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { playForgeSound } from '../utils/forgeAudio';
 import { lockBodyScroll, unlockBodyScroll } from '../utils/scrollLock';
 
 interface ModalProps {
@@ -56,6 +57,8 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
 
+    playForgeSound('rollout');
+
     // Dismiss any open mobile virtual keyboard behind the modal so it doesn't
     // trap the iOS viewport behind a bottom sheet.
     if (
@@ -67,6 +70,7 @@ export function Modal({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        playForgeSound('dismiss');
         onCloseRef.current();
       }
     };
@@ -96,6 +100,7 @@ export function Modal({
       ].join(' ')}
       onClick={(event) => {
         if (!closing && event.target === event.currentTarget) {
+          playForgeSound('dismiss');
           onCloseRef.current();
         }
       }}
@@ -132,7 +137,10 @@ export function Modal({
           </div>
           <button
             type="button"
-            onClick={() => onCloseRef.current()}
+            onClick={() => {
+              playForgeSound('dismiss');
+              onCloseRef.current();
+            }}
             aria-label="Close dialog"
             className="h-11 w-11 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink-body)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer shrink-0"
           >

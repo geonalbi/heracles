@@ -6,6 +6,7 @@ import type {
   SystemStats,
   UserAccount,
 } from '../../types/auth';
+import { playForgeSound } from '../../utils/forgeAudio';
 import { MyAccountView } from '../account/MyAccountView';
 import { AuthView } from '../auth/AuthView';
 import { SystemStatusView } from '../system/SystemStatusView';
@@ -69,7 +70,10 @@ export function AgoraHubView({
           <button
             id="agora-subtab-account"
             type="button"
-            onClick={() => onSubTabChange('account')}
+            onClick={() => {
+              playForgeSound('nav');
+              onSubTabChange('account');
+            }}
             className={[
               'py-2 px-1 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] transition-colors cursor-pointer flex items-center justify-center gap-1',
               effectiveSubTab === 'account'
@@ -84,7 +88,10 @@ export function AgoraHubView({
           <button
             id="agora-subtab-pantheon"
             type="button"
-            onClick={() => onSubTabChange('pantheon')}
+            onClick={() => {
+              playForgeSound('nav');
+              onSubTabChange('pantheon');
+            }}
             className={[
               'py-2 px-1 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] transition-colors cursor-pointer flex items-center justify-center gap-1',
               effectiveSubTab === 'pantheon'
@@ -101,6 +108,7 @@ export function AgoraHubView({
               id="agora-subtab-oracle"
               type="button"
               onClick={() => {
+                playForgeSound('nav');
                 onSubTabChange('oracle');
                 onRefreshStats();
               }}

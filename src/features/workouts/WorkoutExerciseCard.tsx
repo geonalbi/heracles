@@ -6,6 +6,7 @@ import type {
   WorkoutExercise,
 } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
+import { playForgeSound } from '../../utils/forgeAudio';
 import {
   calculateExerciseVolume,
   formatVolume,
@@ -74,7 +75,10 @@ export function WorkoutExerciseCard({
 
         <button
           type="button"
-          onClick={onRemoveExercise}
+          onClick={() => {
+            playForgeSound('remove');
+            onRemoveExercise();
+          }}
           aria-label={`Remove ${exercise.exerciseName} from workout`}
           className="h-11 min-w-11 px-2 border border-transparent hover:border-[var(--h-rule-strong)] inline-flex items-center justify-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-hover)] active:scale-95 transition-all cursor-pointer shrink-0"
         >
@@ -130,7 +134,13 @@ export function WorkoutExerciseCard({
 
       {/* Add Set Strip */}
       <div className="safe-x">
-        <Button variant="secondary" size="md" fullWidth onClick={onAddSet}>
+        <Button
+          variant="secondary"
+          size="md"
+          sound="addPlate"
+          fullWidth
+          onClick={onAddSet}
+        >
           <Plus className="w-3.5 h-3.5" />
           Add Set
         </Button>

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { playForgeSound } from '../utils/forgeAudio';
 import { lockBodyScroll, unlockBodyScroll } from '../utils/scrollLock';
 
 export interface SelectOption<T extends string = string> {
@@ -127,21 +128,27 @@ export function HeraclesSelect<T extends string = string>({
     }
   }, []);
 
-  const beginClose = useCallback(() => {
-    clearExitTimer();
-    setOpen(false);
-    setClosing(true);
-    closeTimerRef.current = window.setTimeout(() => {
-      setRendered(false);
-      setClosing(false);
-      closeTimerRef.current = null;
-    }, EXIT_MS);
-  }, [clearExitTimer]);
+  const beginClose = useCallback(
+    (playDismissSound = true) => {
+      if (playDismissSound) {
+        playForgeSound('dismiss');
+      }
+      clearExitTimer();
+      setOpen(false);
+      setClosing(true);
+      closeTimerRef.current = window.setTimeout(() => {
+        setRendered(false);
+        setClosing(false);
+        closeTimerRef.current = null;
+      }, EXIT_MS);
+    },
+    [clearExitTimer],
+  );
 
   const handleOpenToggle = () => {
     if (disabled) return;
     if (open) {
-      beginClose();
+      beginClose(true);
       return;
     }
 
@@ -153,6 +160,7 @@ export function HeraclesSelect<T extends string = string>({
       document.activeElement.blur();
     }
 
+    playForgeSound('rollout');
     clearExitTimer();
     if (presentation === 'rollout') {
       setCoords(computeRolloutPosition());
@@ -163,8 +171,9 @@ export function HeraclesSelect<T extends string = string>({
   };
 
   const handleSelect = (nextValue: T) => {
+    playForgeSound('click');
     onChange(nextValue);
-    beginClose();
+    beginClose(false);
   };
 
   useEffect(() => clearExitTimer, [clearExitTimer]);
@@ -330,7 +339,7 @@ export function HeraclesSelect<T extends string = string>({
                   </div>
                   <button
                     type="button"
-                    onClick={beginClose}
+                    onClick={() => beginClose(true)}
                     aria-label="Close selector"
                     className="h-11 w-11 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink-body)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer shrink-0"
                   >

@@ -5,6 +5,7 @@ import {
   FEATURED_SOCIAL_PLATFORMS,
   getPopulatedSocials,
 } from '../utils/championProfile';
+import { playForgeSound } from '../utils/forgeAudio';
 import { SocialBrandIcon } from './SocialBrandIcon';
 
 export interface SocialCommitResult {
@@ -69,6 +70,7 @@ export function SocialLinksPicker({
   const handleToggleDropdown = () => {
     setError(null);
     setFeedback(null);
+    playForgeSound(open ? 'dismiss' : 'rollout');
     setOpen((prev) => {
       if (prev) {
         updateDraft(null, '');
@@ -80,6 +82,7 @@ export function SocialLinksPicker({
   const handleSelectPlatform = (platform: SocialPlatform) => {
     setError(null);
     setFeedback(null);
+    playForgeSound('click');
     if (!open) setOpen(true);
     if (activePlatform === platform) {
       updateDraft(null, '');
@@ -103,14 +106,17 @@ export function SocialLinksPicker({
       }
       const result = await onCommit(next);
       if (result.error) {
+        playForgeSound('error');
         setError(result.error);
         return;
       }
       const label = activeMeta?.label ?? activePlatform;
       if (trimmed && !result.socialLinks?.[activePlatform]) {
+        playForgeSound('error');
         setError(`Could not save ${label} link. Please check the URL or handle and try again.`);
         return;
       }
+      playForgeSound(trimmed ? 'seal' : 'remove');
       setFeedback(trimmed ? `${label} linked.` : `${label} removed.`);
       updateDraft(null, '');
     } finally {
@@ -128,9 +134,11 @@ export function SocialLinksPicker({
       delete next[platform];
       const result = await onCommit(next);
       if (result.error) {
+        playForgeSound('error');
         setError(result.error);
         return;
       }
+      playForgeSound('remove');
       const meta = FEATURED_SOCIAL_PLATFORMS.find((p) => p.id === platform);
       setFeedback(`${meta?.label ?? platform} removed.`);
       if (activePlatform === platform) {

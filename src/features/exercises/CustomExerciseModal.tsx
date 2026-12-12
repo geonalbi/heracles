@@ -9,6 +9,7 @@ import {
   type ExerciseItem,
   type MuscleGroup,
 } from '../../types/fitness';
+import { playForgeSound } from '../../utils/forgeAudio';
 import { createId } from '../../utils/workoutMath';
 
 const MUSCLE_SELECT_OPTIONS = MUSCLE_GROUPS.map((m) => ({ value: m, label: m }));
@@ -54,6 +55,7 @@ export function CustomExerciseModal({
 
   const toggleSecondary = (muscle: MuscleGroup) => {
     if (muscle === primaryMuscle) return;
+    playForgeSound('click');
     setSecondaryMuscles((prev) =>
       prev.includes(muscle)
         ? prev.filter((m) => m !== muscle)
@@ -70,6 +72,7 @@ export function CustomExerciseModal({
     e.preventDefault();
     const trimmedName = name.trim();
     if (trimmedName.length < 2) {
+      playForgeSound('error');
       setError('Enter a trial name (at least 2 characters).');
       return;
     }
@@ -78,6 +81,7 @@ export function CustomExerciseModal({
       (n) => n.trim().toLowerCase() === trimmedName.toLowerCase(),
     );
     if (duplicate) {
+      playForgeSound('error');
       setError('A trial with this name already exists in the Codex.');
       return;
     }
@@ -101,8 +105,11 @@ export function CustomExerciseModal({
     const ok = await onSave(newExercise);
     setSaving(false);
     if (ok) {
+      playForgeSound('seal');
       resetForm();
       onClose();
+    } else {
+      playForgeSound('error');
     }
   };
 
@@ -115,13 +122,19 @@ export function CustomExerciseModal({
       subtitle="INSCRIBE A NEW TRIAL INTO THE CODEX"
       footer={
         <div className="flex items-center gap-2.5">
-          <Button variant="secondary" onClick={handleClose} className="flex-1">
+          <Button
+            variant="secondary"
+            sound="dismiss"
+            onClick={handleClose}
+            className="flex-1"
+          >
             Cancel
           </Button>
           <Button
             id="save-custom-exercise-btn"
             type="submit"
             form="custom-exercise-form"
+            sound="none"
             disabled={saving}
             className="flex-1"
           >

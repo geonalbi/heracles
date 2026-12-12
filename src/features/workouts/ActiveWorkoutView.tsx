@@ -28,6 +28,7 @@ import {
   formatWorkoutDate,
   isSetValidForCompletion,
 } from '../../utils/workoutMath';
+import { playForgeSound } from '../../utils/forgeAudio';
 import { ExercisePickerModal } from '../exercises/ExercisePickerModal';
 import { WorkoutExerciseCard } from './WorkoutExerciseCard';
 
@@ -132,6 +133,7 @@ export function ActiveWorkoutView({
               id="start-workout-btn"
               variant="primary"
               size="lg"
+              sound="forgeStart"
               fullWidth
               onClick={onStartWorkout}
             >
@@ -145,7 +147,10 @@ export function ActiveWorkoutView({
         <div className="grid grid-cols-2 border-b border-[var(--h-rule)] bg-[var(--h-canvas)]">
           <button
             type="button"
-            onClick={onGoToHistory}
+            onClick={() => {
+              playForgeSound('nav');
+              onGoToHistory();
+            }}
             className="text-left p-4 border-r border-[var(--h-rule)] hover:bg-[var(--h-band)] transition-colors cursor-pointer"
           >
             <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--h-muted)] block">
@@ -163,7 +168,10 @@ export function ActiveWorkoutView({
 
           <button
             type="button"
-            onClick={onGoToExercises}
+            onClick={() => {
+              playForgeSound('nav');
+              onGoToExercises();
+            }}
             className="text-left p-4 hover:bg-[var(--h-band)] transition-colors cursor-pointer"
           >
             <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--h-muted)] block">
@@ -329,7 +337,10 @@ export function ActiveWorkoutView({
     const saved = await onFinishWorkout();
     setFinishing(false);
     if (saved) {
+      playForgeSound('seal');
       setFinishModalOpen(false);
+    } else {
+      playForgeSound('error');
     }
   };
 
@@ -343,7 +354,10 @@ export function ActiveWorkoutView({
               <button
                 id="workout-header-avatar-btn"
                 type="button"
-                onClick={onOpenAccount}
+                onClick={() => {
+                  playForgeSound('nav');
+                  onOpenAccount();
+                }}
                 aria-label={`Open ${currentUser.displayName} profile`}
                 title={`${currentUser.displayName} (@${currentUser.username})`}
                 className="relative h-10 w-10 rounded-full flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
@@ -486,6 +500,7 @@ export function ActiveWorkoutView({
             action={
               <Button
                 id="empty-add-exercise-btn"
+                sound="addPlate"
                 fullWidth
                 onClick={() => setPickerOpen(true)}
               >
@@ -544,6 +559,7 @@ export function ActiveWorkoutView({
           id="add-exercise-btn"
           variant="primary"
           size="lg"
+          sound="addPlate"
           fullWidth
           onClick={() => setPickerOpen(true)}
         >
@@ -555,6 +571,7 @@ export function ActiveWorkoutView({
           id="discard-workout-btn"
           variant="danger"
           size="md"
+          sound="click"
           fullWidth
           onClick={() => setDiscardModalOpen(true)}
         >
@@ -583,6 +600,7 @@ export function ActiveWorkoutView({
           <div className="flex items-center gap-2.5">
             <Button
               variant="secondary"
+              sound="dismiss"
               className="flex-1"
               onClick={() => setFinishModalOpen(false)}
             >
@@ -592,6 +610,7 @@ export function ActiveWorkoutView({
               <Button
                 id="confirm-finish-workout-btn"
                 variant="success"
+                sound="none"
                 className="flex-1"
                 disabled={finishing}
                 onClick={handleConfirmFinish}
@@ -661,6 +680,7 @@ export function ActiveWorkoutView({
           <div className="flex items-center gap-2.5">
             <Button
               variant="secondary"
+              sound="dismiss"
               className="flex-1"
               onClick={() => setDiscardModalOpen(false)}
             >
@@ -669,6 +689,7 @@ export function ActiveWorkoutView({
             <Button
               id="confirm-discard-workout-btn"
               variant="primary"
+              sound="remove"
               className="flex-1"
               onClick={async () => {
                 await onDiscardWorkout();

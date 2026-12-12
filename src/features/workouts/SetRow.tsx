@@ -2,6 +2,7 @@ import { Check, X } from 'lucide-react';
 import { useState } from 'react';
 import { NumericInput } from '../../components/NumericInput';
 import type { PreviousSetSummary, SetEntry, SetType } from '../../types/fitness';
+import { playForgeSound } from '../../utils/forgeAudio';
 import { formatWeight, isSetValidForCompletion } from '../../utils/workoutMath';
 
 interface SetRowProps {
@@ -55,16 +56,19 @@ export function SetRow({
 
   const handleCheckClick = () => {
     if (!set.completed && !isSetValidForCompletion(set)) {
+      playForgeSound('error');
       setValidationHint('Enter at least 1 rep before sealing this set.');
       window.setTimeout(() => setValidationHint(null), 2600);
       return;
     }
     setValidationHint(null);
+    playForgeSound(set.completed ? 'setUncheck' : 'setComplete');
     onToggleComplete();
   };
 
   const handleApplyPrevious = () => {
     if (!previousSet) return;
+    playForgeSound('addPlate');
     onUpdate({
       weightKg: previousSet.weightKg,
       reps: previousSet.reps,
@@ -83,7 +87,10 @@ export function SetRow({
       >
         <button
           type="button"
-          onClick={() => setMenuOpen((prev) => !prev)}
+          onClick={() => {
+            playForgeSound('click');
+            setMenuOpen((prev) => !prev);
+          }}
           aria-label={`Change set type (currently ${set.setType})`}
           aria-expanded={menuOpen}
           className={[
@@ -164,6 +171,7 @@ export function SetRow({
                   key={type}
                   type="button"
                   onClick={() => {
+                    playForgeSound('click');
                     onUpdate({ setType: type });
                     setMenuOpen(false);
                   }}
@@ -183,6 +191,7 @@ export function SetRow({
             <button
               type="button"
               onClick={() => {
+                playForgeSound('remove');
                 setMenuOpen(false);
                 onDelete();
               }}
