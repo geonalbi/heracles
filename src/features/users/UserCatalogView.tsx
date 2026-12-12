@@ -372,7 +372,7 @@ export function UserCatalogView({
             AGORA // HALL OF CHAMPIONS
           </span>
           <h2 className="font-display text-xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] leading-none mt-1">
-            Champions
+            Pantheon
           </h2>
         </div>
         {isAdmin ? (

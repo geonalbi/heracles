@@ -93,7 +93,7 @@ export function AgoraHubView({
             ].join(' ')}
           >
             <Users className="w-3.5 h-3.5 shrink-0" />
-            Champions
+            Pantheon
           </button>
 
           {isAdmin && (
