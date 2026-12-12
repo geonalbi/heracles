@@ -29,6 +29,7 @@ import {
   type SelectOption,
 } from '../../components/HeraclesSelect';
 import { Modal } from '../../components/Modal';
+import { SocialBrandIcon } from '../../components/SocialBrandIcon';
 import { UserAvatar } from '../../components/UserAvatar';
 import type {
   ExperienceLevel,
@@ -991,9 +992,12 @@ export function UserCatalogView({
                         rel="noopener noreferrer"
                         className="px-2.5 py-2 bg-[var(--h-band)] border border-[var(--h-rule-strong)] hover:border-[var(--h-accent)] flex items-center justify-between gap-2 transition-colors group"
                       >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="px-1.5 py-0.5 bg-[var(--h-surface)] border border-[var(--h-rule)] font-mono text-[9px] font-extrabold uppercase text-[var(--h-accent)] shrink-0">
-                            {meta.shortLabel}
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="h-8 w-8 bg-[var(--h-surface)] border border-[var(--h-rule)] text-[var(--h-accent)] flex items-center justify-center shrink-0">
+                            <SocialBrandIcon
+                              platform={meta.id}
+                              className="w-4 h-4"
+                            />
                           </span>
                           <div className="min-w-0">
                             <span className="block font-mono text-[9px] uppercase text-[var(--h-muted)] leading-none">

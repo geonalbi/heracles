@@ -2,7 +2,6 @@ import {
   Camera,
   Check,
   Copy,
-  ExternalLink,
   Eye,
   EyeOff,
   Globe,
@@ -30,12 +29,12 @@ import {
   HeraclesSelect,
   type SelectOption,
 } from '../../components/HeraclesSelect';
+import { SocialLinksPicker } from '../../components/SocialLinksPicker';
 import { UserAvatar } from '../../components/UserAvatar';
 import {
   formatChampionRole,
   formatHeightCm,
   parseHobbiesList,
-  SOCIAL_PLATFORM_LIST,
 } from '../../utils/championProfile';
 import {
   getCrestPaletteMeta,
@@ -49,7 +48,6 @@ import type {
   ProfileVisibility,
   SessionItem,
   SocialLinks,
-  SocialPlatform,
   UnitPreference,
   UserAccount,
 } from '../../types/auth';
@@ -154,8 +152,19 @@ export function MyAccountView({
   const [setupModalProvider, setSetupModalProvider] =
     useState<OAuthProviderMeta | null>(null);
 
-  const handleSocialChange = (platform: SocialPlatform, rawValue: string) => {
-    setSocialLinks((prev) => ({ ...prev, [platform]: rawValue }));
+  const handleCommitSocialLinks = async (
+    next: SocialLinks,
+  ): Promise<string | null> => {
+    try {
+      const res = await heraclesApi.updateMe({ socialLinks: next });
+      setSocialLinks(res.user.socialLinks ?? {});
+      onUserUpdated(res.user);
+      return null;
+    } catch (err) {
+      return err instanceof ApiRequestError
+        ? err.message
+        : 'Could not save social link.';
+    }
   };
 
   const handleSaveProfile = async (e: FormEvent) => {
@@ -955,62 +964,12 @@ export function MyAccountView({
           )}
         </div>
 
-        {/* Linked Socials */}
-        <div className="pt-2 border-t border-[var(--h-rule-soft)] space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--h-ink)] flex items-center gap-1.5">
-              <Link2 className="w-3.5 h-3.5 text-[var(--h-accent)]" />
-              LINKED SOCIALS
-            </span>
-            <span className="font-mono text-[9px] uppercase text-[var(--h-muted)]">
-              @HANDLE OR HTTPS URL
-            </span>
-          </div>
-
-          <div className="space-y-2">
-            {SOCIAL_PLATFORM_LIST.map((platform) => {
-              const val = socialLinks[platform.id] ?? '';
-              const savedUrl = user.socialLinks?.[platform.id];
-              return (
-                <div
-                  key={platform.id}
-                  className="flex items-center gap-2"
-                >
-                  <label
-                    htmlFor={`profile-social-${platform.id}`}
-                    className="w-12 h-10 shrink-0 flex items-center justify-center bg-[var(--h-band)] border border-[var(--h-rule-strong)] font-mono text-[10px] font-extrabold uppercase tracking-wider text-[var(--h-ink)]"
-                    title={platform.label}
-                  >
-                    {platform.shortLabel}
-                  </label>
-                  <input
-                    id={`profile-social-${platform.id}`}
-                    type="text"
-                    maxLength={200}
-                    value={val}
-                    onChange={(e) =>
-                      handleSocialChange(platform.id, e.target.value)
-                    }
-                    placeholder={platform.placeholder}
-                    aria-label={`${platform.label} link or handle`}
-                    className="flex-1 min-w-0 h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
-                  />
-                  {savedUrl && (
-                    <a
-                      href={savedUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Open ${platform.label}`}
-                      className="h-10 w-10 shrink-0 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] text-[var(--h-muted)] flex items-center justify-center transition-colors"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        {/* Linked Socials Dropdown Picker */}
+        <SocialLinksPicker
+          socialLinks={socialLinks}
+          saving={profileSaving}
+          onCommit={handleCommitSocialLinks}
+        />
 
         <Button
           id="save-profile-btn"

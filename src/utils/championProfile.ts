@@ -7,7 +7,7 @@ export interface SocialPlatformMeta {
   placeholder: string;
 }
 
-export const SOCIAL_PLATFORM_LIST: readonly SocialPlatformMeta[] = [
+export const FEATURED_SOCIAL_PLATFORMS: readonly SocialPlatformMeta[] = [
   {
     id: 'instagram',
     label: 'Instagram',
@@ -15,20 +15,8 @@ export const SOCIAL_PLATFORM_LIST: readonly SocialPlatformMeta[] = [
     placeholder: '@handle or instagram.com/...',
   },
   {
-    id: 'tiktok',
-    label: 'TikTok',
-    shortLabel: 'TT',
-    placeholder: '@handle or tiktok.com/@...',
-  },
-  {
-    id: 'youtube',
-    label: 'YouTube',
-    shortLabel: 'YT',
-    placeholder: '@channel or youtube.com/@...',
-  },
-  {
     id: 'x',
-    label: 'X / Twitter',
+    label: 'X',
     shortLabel: 'X',
     placeholder: '@handle or x.com/...',
   },
@@ -39,16 +27,32 @@ export const SOCIAL_PLATFORM_LIST: readonly SocialPlatformMeta[] = [
     placeholder: 'username or facebook.com/...',
   },
   {
-    id: 'strava',
-    label: 'Strava',
-    shortLabel: 'STR',
-    placeholder: 'athlete ID or strava.com/...',
+    id: 'tiktok',
+    label: 'TikTok',
+    shortLabel: 'TikTok',
+    placeholder: '@handle or tiktok.com/@...',
   },
   {
     id: 'website',
     label: 'Website',
-    shortLabel: 'WEB',
+    shortLabel: 'Web',
     placeholder: 'https://yourdomain.com',
+  },
+] as const;
+
+export const SOCIAL_PLATFORM_LIST: readonly SocialPlatformMeta[] = [
+  ...FEATURED_SOCIAL_PLATFORMS,
+  {
+    id: 'youtube',
+    label: 'YouTube',
+    shortLabel: 'YT',
+    placeholder: '@channel or youtube.com/@...',
+  },
+  {
+    id: 'strava',
+    label: 'Strava',
+    shortLabel: 'Strava',
+    placeholder: 'athlete ID or strava.com/...',
   },
 ] as const;
 
