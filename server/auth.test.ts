@@ -1674,6 +1674,47 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       });
       assert.equal(byHobby.status, 200);
       assert.equal((byHobby.json.users as unknown[]).length, 1);
+
+      // Regression: dotted TikTok handle without @ stays a TikTok handle (not a domain)
+      // and pasted mobile TikTok share text strips tracking params while preserving IG
+      const dottedTikTok = await app.request('/api/auth/me', {
+        method: 'PATCH',
+        cookie: reg.cookiePair,
+        body: {
+          socialLinks: {
+            instagram: 'https://instagram.com/leonidas_lifts',
+            tiktok: 'geo.nalbi',
+          },
+        },
+      });
+      assert.equal(dottedTikTok.status, 200);
+      const dottedSocials = (dottedTikTok.json.user as Record<string, unknown>)
+        .socialLinks as Record<string, string>;
+      assert.equal(
+        dottedSocials.instagram,
+        'https://instagram.com/leonidas_lifts',
+      );
+      assert.equal(dottedSocials.tiktok, 'https://tiktok.com/@geo.nalbi');
+
+      const shareTextTikTok = await app.request('/api/auth/me', {
+        method: 'PATCH',
+        cookie: reg.cookiePair,
+        body: {
+          socialLinks: {
+            instagram: 'https://instagram.com/leonidas_lifts',
+            tiktok:
+              'Check out my profile! https://www.tiktok.com/@geo.nalbi?_t=ZN-8xyz123&_r=1&is_from_webapp=1',
+          },
+        },
+      });
+      assert.equal(shareTextTikTok.status, 200);
+      const shareSocials = (shareTextTikTok.json.user as Record<string, unknown>)
+        .socialLinks as Record<string, string>;
+      assert.equal(
+        shareSocials.instagram,
+        'https://instagram.com/leonidas_lifts',
+      );
+      assert.equal(shareSocials.tiktok, 'https://www.tiktok.com/@geo.nalbi');
     } finally {
       await app.close();
     }

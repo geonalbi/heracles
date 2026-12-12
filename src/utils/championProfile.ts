@@ -100,9 +100,13 @@ export function formatSocialDisplay(
 ): string {
   try {
     const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, '');
     const segments = parsed.pathname.split('/').filter(Boolean);
-    if (platform === 'website') {
-      const host = parsed.hostname.replace(/^www\./, '');
+    if (
+      platform === 'website' ||
+      host.startsWith('vm.tiktok.') ||
+      host.startsWith('vt.tiktok.')
+    ) {
       const tail = segments.length > 0 ? `/${segments[0]}` : '';
       return `${host}${tail}`;
     }
@@ -110,7 +114,7 @@ export function formatSocialDisplay(
     if (last) {
       return last.startsWith('@') ? last : `@${last}`;
     }
-    return parsed.hostname.replace(/^www\./, '');
+    return host;
   } catch {
     return url;
   }

@@ -29,7 +29,11 @@ import {
   HeraclesSelect,
   type SelectOption,
 } from '../../components/HeraclesSelect';
-import { SocialLinksPicker } from '../../components/SocialLinksPicker';
+import {
+  SocialLinksPicker,
+  type PendingSocialDraft,
+  type SocialCommitResult,
+} from '../../components/SocialLinksPicker';
 import { UserAvatar } from '../../components/UserAvatar';
 import {
   formatChampionRole,
@@ -123,10 +127,10 @@ export function MyAccountView({
   );
   const [address, setAddress] = useState(user.address ?? '');
   const [hobbies, setHobbies] = useState(user.hobbies ?? '');
-  const [socialLinks, setSocialLinks] = useState<SocialLinks>(
-    user.socialLinks ?? {},
-  );
   const [bio, setBio] = useState(user.bio);
+  const currentSocialLinks: SocialLinks = user.socialLinks ?? {};
+  const pendingSocialDraftRef = useRef<PendingSocialDraft | null>(null);
+  const [socialPickerResetKey, setSocialPickerResetKey] = useState(0);
 
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
@@ -154,16 +158,19 @@ export function MyAccountView({
 
   const handleCommitSocialLinks = async (
     next: SocialLinks,
-  ): Promise<string | null> => {
+  ): Promise<SocialCommitResult> => {
     try {
       const res = await heraclesApi.updateMe({ socialLinks: next });
-      setSocialLinks(res.user.socialLinks ?? {});
+      const savedLinks = res.user.socialLinks ?? {};
       onUserUpdated(res.user);
-      return null;
+      return { error: null, socialLinks: savedLinks };
     } catch (err) {
-      return err instanceof ApiRequestError
-        ? err.message
-        : 'Could not save social link.';
+      return {
+        error:
+          err instanceof ApiRequestError
+            ? err.message
+            : 'Could not save social link.',
+      };
     }
   };
 
@@ -180,6 +187,19 @@ export function MyAccountView({
         age.trim() === '' ? null : Number.parseInt(age.trim(), 10);
       const parsedHeight =
         heightCm.trim() === '' ? null : Number.parseFloat(heightCm.trim());
+
+      // Flush any unsaved social handle/URL typed inside the Link Socials dropdown
+      const mergedSocials: SocialLinks = { ...currentSocialLinks };
+      const pendingDraft = pendingSocialDraftRef.current;
+      if (pendingDraft) {
+        const trimmedDraft = pendingDraft.value.trim();
+        if (trimmedDraft) {
+          mergedSocials[pendingDraft.platform] = trimmedDraft;
+        } else {
+          delete mergedSocials[pendingDraft.platform];
+        }
+      }
+
       const res = await heraclesApi.updateMe({
         displayName: displayName.trim(),
         username: username.trim().toLowerCase(),
@@ -192,11 +212,14 @@ export function MyAccountView({
         heightCm: parsedHeight,
         address: address.trim(),
         hobbies: hobbies.trim(),
-        socialLinks,
+        socialLinks: mergedSocials,
         bio: bio.trim(),
       });
-      setSocialLinks(res.user.socialLinks ?? {});
       onUserUpdated(res.user);
+      if (pendingDraft) {
+        pendingSocialDraftRef.current = null;
+        setSocialPickerResetKey((k) => k + 1);
+      }
       setProfileMessage('Champion dossier inscribed.');
     } catch (err) {
       setProfileError(
@@ -966,9 +989,13 @@ export function MyAccountView({
 
         {/* Linked Socials Dropdown Picker */}
         <SocialLinksPicker
-          socialLinks={socialLinks}
+          key={socialPickerResetKey}
+          socialLinks={currentSocialLinks}
           saving={profileSaving}
           onCommit={handleCommitSocialLinks}
+          onPendingDraftChange={(draft) => {
+            pendingSocialDraftRef.current = draft;
+          }}
         />
 
         <Button

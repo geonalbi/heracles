@@ -347,6 +347,36 @@ const VALID_SOCIAL_KEYS = new Set([
   'website',
 ]);
 
+const KNOWN_SOCIAL_HOST_RE =
+  /^(?:www\.|m\.|vm\.|vt\.)?(?:instagram\.com|instagr\.am|tiktok\.com|x\.com|twitter\.com|facebook\.com|fb\.com|youtube\.com|youtu\.be|strava\.com)(?:[/?#].*)?$/i;
+
+const TRACKING_QUERY_KEYS = new Set([
+  '_t',
+  '_r',
+  'is_from_webapp',
+  'sender_device',
+  'sender_web_id',
+  'igsh',
+  'igshid',
+  'fbclid',
+  'mibextid',
+  's',
+  't',
+  'si',
+]);
+
+function stripTrackingParams(parsed: URL): string {
+  for (const key of Array.from(parsed.searchParams.keys())) {
+    if (
+      TRACKING_QUERY_KEYS.has(key.toLowerCase()) ||
+      key.toLowerCase().startsWith('utm_')
+    ) {
+      parsed.searchParams.delete(key);
+    }
+  }
+  return parsed.toString();
+}
+
 export function validateSocialLinks(raw: unknown): {
   value: Record<string, string>;
   error: string | null;
@@ -367,10 +397,10 @@ export function validateSocialLinks(raw: unknown): {
     }
     const trimmed = rawVal.trim();
     if (!trimmed) continue;
-    if (trimmed.length > 200) {
+    if (trimmed.length > 400) {
       return {
         value: {},
-        error: `Social link for ${key} must be 200 characters or fewer.`,
+        error: `Social link for ${key} must be 400 characters or fewer.`,
       };
     }
 
@@ -382,18 +412,28 @@ export function validateSocialLinks(raw: unknown): {
       };
     }
 
-    let candidate = trimmed;
+    // If user pasted mobile share text containing an http(s) URL (common on TikTok/IG), extract the URL
+    const embeddedUrlMatch = trimmed.match(/https?:\/\/[^\s]+/i);
+    let candidate = embeddedUrlMatch ? embeddedUrlMatch[0] : trimmed;
+
     const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(candidate);
-    const looksLikeDomain =
+    const looksLikeWebsiteDomain =
       !hasScheme &&
       !candidate.startsWith('@') &&
       /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(candidate);
+    const looksLikeSocialUrl =
+      !hasScheme &&
+      !candidate.startsWith('@') &&
+      (KNOWN_SOCIAL_HOST_RE.test(candidate) ||
+        (candidate.includes('/') && looksLikeWebsiteDomain));
 
     if (hasScheme) {
       if (candidate.toLowerCase().startsWith('http://')) {
         candidate = `https://${candidate.slice(7)}`;
       }
-    } else if (looksLikeDomain) {
+    } else if (key === 'website' && looksLikeWebsiteDomain) {
+      candidate = `https://${candidate}`;
+    } else if (key !== 'website' && looksLikeSocialUrl) {
       candidate = `https://${candidate}`;
     } else if (key !== 'website' && SOCIAL_HANDLE_BASE[key]) {
       const cleanHandle = candidate.replace(/^@+/, '').replace(/^\/+/, '');
@@ -419,7 +459,7 @@ export function validateSocialLinks(raw: unknown): {
           error: `Social link for ${key} must be a valid HTTPS link.`,
         };
       }
-      out[key] = parsed.toString();
+      out[key] = stripTrackingParams(parsed);
     } catch {
       return {
         value: {},

@@ -7,16 +7,28 @@ import {
 } from '../utils/championProfile';
 import { SocialBrandIcon } from './SocialBrandIcon';
 
+export interface SocialCommitResult {
+  error: string | null;
+  socialLinks?: SocialLinks;
+}
+
+export interface PendingSocialDraft {
+  platform: SocialPlatform;
+  value: string;
+}
+
 interface SocialLinksPickerProps {
   socialLinks: SocialLinks;
   saving?: boolean;
-  onCommit: (next: SocialLinks) => Promise<string | null>;
+  onCommit: (next: SocialLinks) => Promise<SocialCommitResult>;
+  onPendingDraftChange?: (draft: PendingSocialDraft | null) => void;
 }
 
 export function SocialLinksPicker({
   socialLinks,
   saving = false,
   onCommit,
+  onPendingDraftChange,
 }: SocialLinksPickerProps) {
   const [open, setOpen] = useState(false);
   const [activePlatform, setActivePlatform] = useState<SocialPlatform | null>(
@@ -43,12 +55,23 @@ export function SocialLinksPicker({
     return undefined;
   }, [open, activePlatform]);
 
+  const updateDraft = (
+    platform: SocialPlatform | null,
+    value: string,
+  ) => {
+    setActivePlatform(platform);
+    setDraftValue(value);
+    onPendingDraftChange?.(
+      platform ? { platform, value } : null,
+    );
+  };
+
   const handleToggleDropdown = () => {
     setError(null);
     setFeedback(null);
     setOpen((prev) => {
       if (prev) {
-        setActivePlatform(null);
+        updateDraft(null, '');
       }
       return !prev;
     });
@@ -59,11 +82,10 @@ export function SocialLinksPicker({
     setFeedback(null);
     if (!open) setOpen(true);
     if (activePlatform === platform) {
-      setActivePlatform(null);
+      updateDraft(null, '');
       return;
     }
-    setActivePlatform(platform);
-    setDraftValue(socialLinks[platform] ?? '');
+    updateDraft(platform, socialLinks[platform] ?? '');
   };
 
   const handleSavePlatform = async () => {
@@ -79,15 +101,18 @@ export function SocialLinksPicker({
       } else {
         delete next[activePlatform];
       }
-      const errMsg = await onCommit(next);
-      if (errMsg) {
-        setError(errMsg);
+      const result = await onCommit(next);
+      if (result.error) {
+        setError(result.error);
         return;
       }
       const label = activeMeta?.label ?? activePlatform;
+      if (trimmed && !result.socialLinks?.[activePlatform]) {
+        setError(`Could not save ${label} link. Please check the URL or handle and try again.`);
+        return;
+      }
       setFeedback(trimmed ? `${label} linked.` : `${label} removed.`);
-      setActivePlatform(null);
-      setDraftValue('');
+      updateDraft(null, '');
     } finally {
       setBusy(false);
     }
@@ -101,16 +126,15 @@ export function SocialLinksPicker({
     try {
       const next: SocialLinks = { ...socialLinks };
       delete next[platform];
-      const errMsg = await onCommit(next);
-      if (errMsg) {
-        setError(errMsg);
+      const result = await onCommit(next);
+      if (result.error) {
+        setError(result.error);
         return;
       }
       const meta = FEATURED_SOCIAL_PLATFORMS.find((p) => p.id === platform);
       setFeedback(`${meta?.label ?? platform} removed.`);
       if (activePlatform === platform) {
-        setActivePlatform(null);
-        setDraftValue('');
+        updateDraft(null, '');
       }
     } finally {
       setBusy(false);
@@ -294,7 +318,7 @@ export function SocialLinksPicker({
                       <button
                         type="button"
                         onClick={() => {
-                          setActivePlatform(null);
+                          updateDraft(null, '');
                           setError(null);
                         }}
                         aria-label="Close platform input"
@@ -309,9 +333,11 @@ export function SocialLinksPicker({
                         ref={inputRef}
                         id="social-link-editor-input"
                         type="text"
-                        maxLength={200}
+                        maxLength={400}
                         value={draftValue}
-                        onChange={(e) => setDraftValue(e.target.value)}
+                        onChange={(e) =>
+                          updateDraft(activeMeta.id, e.target.value)
+                        }
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
