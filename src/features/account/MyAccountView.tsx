@@ -2,6 +2,8 @@ import {
   Camera,
   Check,
   Copy,
+  Crown,
+  Dices,
   Eye,
   EyeOff,
   Globe,
@@ -21,7 +23,14 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { AvatarCropModal } from '../../components/AvatarCropModal';
 import { Button } from '../../components/Button';
@@ -53,6 +62,11 @@ import {
   setForgeSoundEnabled,
   useForgeSoundEnabled,
 } from '../../utils/forgeAudio';
+import {
+  bumpChampionTitleOffset,
+  generateChampionTitle,
+  useChampionTitleOffset,
+} from '../../utils/mythicTitles';
 import type {
   ExperienceLevel,
   OAuthProviderMeta,
@@ -63,6 +77,7 @@ import type {
   UnitPreference,
   UserAccount,
 } from '../../types/auth';
+import type { WorkoutSession } from '../../types/fitness';
 import { OAuthSetupModal, ProviderGlyph } from '../auth/OAuthBrandIcons';
 import { PasswordStrengthMeter } from '../auth/PasswordStrengthMeter';
 
@@ -86,6 +101,7 @@ const PROFILE_GOAL_OPTIONS: readonly SelectOption<PrimaryGoal>[] = [
 
 interface MyAccountViewProps {
   user: UserAccount;
+  completedWorkouts: WorkoutSession[];
   sessions: SessionItem[];
   providers: OAuthProviderMeta[];
   mythicAiConfigured?: boolean;
@@ -107,6 +123,7 @@ function formatDate(iso: string): string {
 
 export function MyAccountView({
   user,
+  completedWorkouts,
   sessions,
   providers,
   mythicAiConfigured = false,
@@ -394,6 +411,11 @@ export function MyAccountView({
   const activePaletteMeta = getCrestPaletteMeta(activeCrest.palette);
   const [crestPickerOpen, setCrestPickerOpen] = useState(false);
   const forgeSoundEnabled = useForgeSoundEnabled();
+  const titleOffset = useChampionTitleOffset();
+  const championTitle = useMemo(
+    () => generateChampionTitle(completedWorkouts, titleOffset),
+    [completedWorkouts, titleOffset],
+  );
 
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -526,6 +548,40 @@ export function MyAccountView({
             <LogOut className="w-3.5 h-3.5" />
             Sign Out
           </Button>
+        </div>
+
+        {/* Atlas-Forged Funny Champion Epithet Ribbon */}
+        <div
+          id="profile-champion-title"
+          className="px-3 py-2 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] flex items-center justify-between gap-2"
+        >
+          <div className="flex items-start gap-2 min-w-0 flex-1">
+            <Crown className="w-4 h-4 text-[var(--h-gold)] shrink-0 mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <span className="font-mono text-[8.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)] block">
+                ATLAS EPITHET // {championTitle.badge}
+              </span>
+              <p className="font-display text-sm font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug break-words">
+                &ldquo;{championTitle.title}&rdquo;
+              </p>
+              <p className="font-mono text-[9.5px] text-[var(--h-muted)] leading-snug break-words mt-0.5">
+                {championTitle.subtitle}
+              </p>
+            </div>
+          </div>
+          <button
+            id="profile-reroll-title-btn"
+            type="button"
+            onClick={() => {
+              playForgeSound('ironTap');
+              bumpChampionTitleOffset();
+            }}
+            title="Reroll Champion title"
+            aria-label="Reroll Champion title"
+            className="h-9 w-9 border border-[var(--h-gold-border)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all flex items-center justify-center text-[var(--h-ink)] cursor-pointer shrink-0"
+          >
+            <Dices className="w-4 h-4 text-[var(--h-accent)]" />
+          </button>
         </div>
 
         {/* Photo Source Actions (Gallery / Camera + Crop) */}

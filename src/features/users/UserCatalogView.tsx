@@ -1,5 +1,6 @@
 import {
   ChevronRight,
+  Crown,
   ExternalLink,
   Globe,
   KeyRound,
@@ -47,6 +48,7 @@ import {
   getPopulatedSocials,
   parseHobbiesList,
 } from '../../utils/championProfile';
+import { getQuickChampionTitleFromMuscle } from '../../utils/mythicTitles';
 import { formatVolume, formatWorkoutDate } from '../../utils/workoutMath';
 
 const ROLE_FILTER_OPTIONS: readonly SelectOption<string>[] = [
@@ -815,6 +817,24 @@ export function UserCatalogView({
                       </span>
                       <span className="font-bold text-[var(--h-gold)]">
                         {selectedProgress.totalSets}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="px-2.5 py-2 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] flex items-center gap-2">
+                    <Crown className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
+                    <div className="min-w-0">
+                      <span className="font-mono text-[8.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-gold)] block">
+                        EARNED EPITHET
+                      </span>
+                      <span className="font-display text-xs font-extrabold uppercase text-[var(--h-ink)] leading-snug break-words block">
+                        &ldquo;
+                        {getQuickChampionTitleFromMuscle(
+                          selectedProgress.dominantMuscle,
+                          selectedProgress.totalLabours,
+                          selectedProgress.userId,
+                        )}
+                        &rdquo;
                       </span>
                     </div>
                   </div>

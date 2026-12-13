@@ -1,8 +1,10 @@
 import {
   CheckCircle2,
+  Dices,
   Dumbbell,
   Play,
   Plus,
+  Sparkles,
   Timer,
   X,
 } from 'lucide-react';
@@ -29,12 +31,17 @@ import {
   isSetValidForCompletion,
 } from '../../utils/workoutMath';
 import { playForgeSound } from '../../utils/forgeAudio';
+import {
+  generateWorkoutTitle,
+  isDefaultWorkoutTitle,
+} from '../../utils/mythicTitles';
 import { ExercisePickerModal } from '../exercises/ExercisePickerModal';
 import { WorkoutExerciseCard } from './WorkoutExerciseCard';
 
 interface ActiveWorkoutViewProps {
   currentUser: UserAccount | null;
   activeWorkout: WorkoutSession | null;
+  completedWorkouts: WorkoutSession[];
   completedWorkoutsCount: number;
   latestCompletedWorkout: WorkoutSession | null;
   exercises: ExerciseItem[];
@@ -43,7 +50,7 @@ interface ActiveWorkoutViewProps {
   onStartWorkout: () => void;
   onUpdateWorkout: (updater: (prev: WorkoutSession) => WorkoutSession) => void;
   onAddExercises: (selected: ExerciseItem[]) => void;
-  onFinishWorkout: () => Promise<boolean>;
+  onFinishWorkout: (overrideTitle?: string) => Promise<boolean>;
   onDiscardWorkout: () => Promise<void>;
   onCreateExercise: (exercise: ExerciseItem) => Promise<boolean>;
   onOpenRestTimer: () => void;
@@ -56,6 +63,7 @@ interface ActiveWorkoutViewProps {
 export function ActiveWorkoutView({
   currentUser,
   activeWorkout,
+  completedWorkouts,
   completedWorkoutsCount,
   latestCompletedWorkout,
   exercises,
@@ -77,6 +85,8 @@ export function ActiveWorkoutView({
   const [finishModalOpen, setFinishModalOpen] = useState(false);
   const [discardModalOpen, setDiscardModalOpen] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [titleRollCount, setTitleRollCount] = useState(0);
+  const [sealTitleDraft, setSealTitleDraft] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const startedAt = activeWorkout?.startedAt ?? null;
 
@@ -332,9 +342,48 @@ export function ActiveWorkoutView({
     }));
   };
 
+  const suggestedTitleInfo = generateWorkoutTitle(
+    activeWorkout,
+    completedWorkouts,
+    titleRollCount,
+  );
+
+  const handleRerollActiveTitle = () => {
+    const nextRoll = titleRollCount + 1;
+    setTitleRollCount(nextRoll);
+    const nextSuggestion = generateWorkoutTitle(
+      activeWorkout,
+      completedWorkouts,
+      nextRoll,
+    );
+    playForgeSound('ironTap');
+    onUpdateWorkout((prev) => ({ ...prev, title: nextSuggestion.title }));
+  };
+
+  const handleOpenFinishModal = () => {
+    const initialTitle = isDefaultWorkoutTitle(activeWorkout.title)
+      ? suggestedTitleInfo.title
+      : activeWorkout.title;
+    setSealTitleDraft(initialTitle);
+    setFinishModalOpen(true);
+  };
+
+  const handleRerollSealTitle = () => {
+    const nextRoll = titleRollCount + 1;
+    setTitleRollCount(nextRoll);
+    const nextSuggestion = generateWorkoutTitle(
+      activeWorkout,
+      completedWorkouts,
+      nextRoll,
+    );
+    playForgeSound('ironTap');
+    setSealTitleDraft(nextSuggestion.title);
+  };
+
   const handleConfirmFinish = async () => {
     setFinishing(true);
-    const saved = await onFinishWorkout();
+    const finalTitle = sealTitleDraft.trim() || suggestedTitleInfo.title;
+    const saved = await onFinishWorkout(finalTitle);
     setFinishing(false);
     if (saved) {
       playForgeSound('seal');
@@ -408,7 +457,7 @@ export function ActiveWorkoutView({
               id="finish-workout-btn"
               variant="success"
               size="md"
-              onClick={() => setFinishModalOpen(true)}
+              onClick={handleOpenFinishModal}
             >
               Finish
             </Button>
@@ -449,20 +498,33 @@ export function ActiveWorkoutView({
 
       {/* Editable Session Title & Rest Presets */}
       <div className="safe-x pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-canvas)] space-y-2.5">
-        <label className="block">
-          <span className="sr-only">Workout title</span>
-          <input
-            id="workout-title-input"
-            type="text"
-            maxLength={60}
-            value={activeWorkout.title}
-            onChange={(e) =>
-              onUpdateWorkout((prev) => ({ ...prev, title: e.target.value }))
-            }
-            placeholder="SESSION TITLE..."
-            className="w-full min-h-11 bg-transparent font-display text-2xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none border-b border-transparent focus:border-[var(--h-accent)] pb-1 transition-colors"
-          />
-        </label>
+        <div className="flex items-center gap-2">
+          <label className="block flex-1 min-w-0">
+            <span className="sr-only">Workout title</span>
+            <input
+              id="workout-title-input"
+              type="text"
+              maxLength={60}
+              value={activeWorkout.title}
+              onChange={(e) =>
+                onUpdateWorkout((prev) => ({ ...prev, title: e.target.value }))
+              }
+              placeholder="SESSION TITLE..."
+              className="w-full min-h-11 bg-transparent font-display text-xl sm:text-2xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none border-b border-transparent focus:border-[var(--h-accent)] pb-1 transition-colors"
+            />
+          </label>
+          <button
+            id="reroll-workout-title-btn"
+            type="button"
+            onClick={handleRerollActiveTitle}
+            title="Generate a funny session name from your lifts"
+            aria-label="Generate funny workout name"
+            className="h-10 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            <Dices className="w-3.5 h-3.5 text-[var(--h-gold)]" />
+            Name
+          </button>
+        </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <span className="font-mono text-[10px] font-bold text-[var(--h-muted)] uppercase tracking-widest mr-1 shrink-0">
@@ -595,7 +657,7 @@ export function ActiveWorkoutView({
         open={finishModalOpen}
         onClose={() => setFinishModalOpen(false)}
         title="Seal This Labour?"
-        subtitle={`INSCRIBE "${(activeWorkout.title || 'LABOUR').toUpperCase()}" INTO THE STELE`}
+        subtitle="INSCRIBE YOUR DEED INTO THE STELE"
         footer={
           <div className="flex items-center gap-2.5">
             <Button
@@ -629,6 +691,42 @@ export function ActiveWorkoutView({
           </p>
         ) : (
           <div className="space-y-4">
+            {/* Auto-Forged Funny Stele Title Editor */}
+            <div className="p-3 border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-gold)] bg-[var(--h-surface)] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="seal-workout-title-input"
+                  className="inline-flex items-center gap-1 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)]"
+                >
+                  <Sparkles className="w-3 h-3 shrink-0" />
+                  ORACLE STELE TITLE
+                </label>
+                <button
+                  id="seal-reroll-title-btn"
+                  type="button"
+                  onClick={handleRerollSealTitle}
+                  className="min-h-8 px-2 py-1 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Dices className="w-3 h-3 text-[var(--h-accent)]" />
+                  Reroll
+                </button>
+              </div>
+              <input
+                id="seal-workout-title-input"
+                type="text"
+                maxLength={60}
+                value={sealTitleDraft}
+                onChange={(e) => setSealTitleDraft(e.target.value)}
+                placeholder={suggestedTitleInfo.title}
+                className="w-full h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-display text-base font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+              />
+              {suggestedTitleInfo.reason && (
+                <p className="font-mono text-[9.5px] uppercase tracking-wider text-[var(--h-muted)] leading-snug break-words">
+                  BASED ON: {suggestedTitleInfo.reason}
+                </p>
+              )}
+            </div>
+
             <div className="grid grid-cols-3 border border-[var(--h-rule)] divide-x divide-[var(--h-rule)] bg-[var(--h-surface)]">
               <div className="p-3 text-center">
                 <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">

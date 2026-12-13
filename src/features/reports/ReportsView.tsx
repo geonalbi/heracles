@@ -1,7 +1,12 @@
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Crown, Dices } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { WorkoutSession } from '../../types/fitness';
 import { playForgeSound } from '../../utils/forgeAudio';
+import {
+  bumpChampionTitleOffset,
+  generateChampionTitle,
+  useChampionTitleOffset,
+} from '../../utils/mythicTitles';
 import type { ThemeMode } from '../../utils/theme';
 import { AnnualReportSection } from './AnnualReportSection';
 import { MonthlyReportSection } from './MonthlyReportSection';
@@ -29,6 +34,12 @@ export function ReportsView({ workouts, themeMode }: ReportsViewProps) {
   const [selectedYear, setSelectedYear] = useState<number>(() => today.year);
   const [selectedMonth, setSelectedMonth] = useState<number>(() => today.month);
   const [copied, setCopied] = useState(false);
+  const titleOffset = useChampionTitleOffset();
+
+  const championTitle = useMemo(
+    () => generateChampionTitle(workouts, titleOffset),
+    [workouts, titleOffset],
+  );
 
   const availableYears = useMemo(() => getAvailableYears(workouts), [workouts]);
 
@@ -125,6 +136,49 @@ export function ReportsView({ workouts, themeMode }: ReportsViewProps) {
           </button>
         </div>
       </header>
+
+      {/* Dynamic Atlas-Forged Champion Epithet Banner */}
+      <section
+        id="atlas-champion-title-card"
+        className="safe-x pb-3 bg-[var(--h-canvas)]"
+      >
+        <div className="border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-gold)] bg-[var(--h-surface)] p-3 flex items-start justify-between gap-2.5">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center flex-wrap gap-1.5">
+              <span className="inline-flex items-center gap-1 font-mono text-[9px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)]">
+                <Crown className="w-3 h-3 shrink-0" />
+                CHAMPION EPITHET
+              </span>
+              <span className="px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] font-mono text-[8.5px] font-extrabold uppercase tracking-wider text-[var(--h-gold)]">
+                {championTitle.badge}
+              </span>
+            </div>
+            <p
+              id="atlas-champion-title-text"
+              className="font-display text-base sm:text-lg font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug break-words"
+            >
+              &ldquo;{championTitle.title}&rdquo;
+            </p>
+            <p className="font-mono text-[10px] text-[var(--h-muted)] leading-snug break-words">
+              {championTitle.subtitle}
+            </p>
+          </div>
+          <button
+            id="atlas-reroll-title-btn"
+            type="button"
+            onClick={() => {
+              playForgeSound('ironTap');
+              bumpChampionTitleOffset();
+            }}
+            title="Reroll another earned Champion title"
+            aria-label="Reroll Champion title"
+            className="min-h-9 px-2.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            <Dices className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+            Reroll
+          </button>
+        </div>
+      </section>
 
       {/* Architectural Inset Mode Switcher (safe from curved-edge gesture zones) */}
       <div className="safe-x py-2 border-t border-[var(--h-rule)] bg-[var(--h-canvas)]">

@@ -6,6 +6,7 @@ import type {
   SystemStats,
   UserAccount,
 } from '../../types/auth';
+import type { WorkoutSession } from '../../types/fitness';
 import { playForgeSound } from '../../utils/forgeAudio';
 import { MyAccountView } from '../account/MyAccountView';
 import { AuthView } from '../auth/AuthView';
@@ -16,6 +17,7 @@ interface AgoraHubViewProps {
   subTab: AgoraSubTab;
   onSubTabChange: (next: AgoraSubTab) => void;
   currentUser: UserAccount | null;
+  completedWorkouts: WorkoutSession[];
   sessions: SessionItem[];
   providers: OAuthProviderMeta[];
   systemStats: SystemStats | null;
@@ -32,6 +34,7 @@ export function AgoraHubView({
   subTab,
   onSubTabChange,
   currentUser,
+  completedWorkouts,
   sessions,
   providers,
   systemStats,
@@ -130,6 +133,7 @@ export function AgoraHubView({
         <MyAccountView
           key={currentUser.id}
           user={currentUser}
+          completedWorkouts={completedWorkouts}
           sessions={sessions}
           providers={providers}
           mythicAiConfigured={mythicAiConfigured}

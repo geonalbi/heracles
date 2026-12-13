@@ -47,6 +47,10 @@ import {
   useForgeSoundEnabled,
 } from './utils/forgeAudio';
 import {
+  generateWorkoutTitle,
+  isDefaultWorkoutTitle,
+} from './utils/mythicTitles';
+import {
   applyThemeToDocument,
   loadSavedTheme,
   saveTheme,
@@ -454,52 +458,71 @@ export default function App() {
     [handleAddExercisesToWorkout],
   );
 
-  const handleFinishWorkout = useCallback(async (): Promise<boolean> => {
-    if (!activeWorkout) return false;
+  const handleFinishWorkout = useCallback(
+    async (overrideTitle?: string): Promise<boolean> => {
+      if (!activeWorkout) return false;
 
-    const sanitized = sanitizeWorkoutForFinish(activeWorkout, Date.now());
-    if (sanitized.exercises.length === 0) {
-      setBanner({
-        text: 'Complete at least one valid set before saving the workout.',
-        tone: 'warning',
-      });
-      return false;
-    }
-
-    if (currentUserRef.current) {
-      try {
-        await heraclesApi.saveCompletedWorkout(sanitized);
-        await heraclesApi.saveActiveWorkout(null);
-      } catch (err) {
-        reportError(
-          err,
-          'Could not save completed labour to database. Please try again.',
-        );
+      const sanitized = sanitizeWorkoutForFinish(activeWorkout, Date.now());
+      if (sanitized.exercises.length === 0) {
+        setBanner({
+          text: 'Complete at least one valid set before saving the workout.',
+          tone: 'warning',
+        });
         return false;
       }
-    } else {
-      const repo = repoRef.current;
-      if (repo) {
+
+      const trimmedOverride = overrideTitle?.trim() ?? '';
+      if (trimmedOverride) {
+        sanitized.title = trimmedOverride.slice(0, 60);
+      } else if (isDefaultWorkoutTitle(sanitized.title)) {
+        sanitized.title = generateWorkoutTitle(
+          sanitized,
+          completedWorkouts,
+        ).title.slice(0, 60);
+      }
+
+      if (currentUserRef.current) {
         try {
-          await repo.saveCompletedWorkout(sanitized);
-          await repo.saveActiveWorkout(null);
+          await heraclesApi.saveCompletedWorkout(sanitized);
+          await heraclesApi.saveActiveWorkout(null);
         } catch (err) {
           reportError(
             err,
-            'Could not save completed workout to storage. Please try again.',
+            'Could not save completed labour to database. Please try again.',
           );
           return false;
         }
+      } else {
+        const repo = repoRef.current;
+        if (repo) {
+          try {
+            await repo.saveCompletedWorkout(sanitized);
+            await repo.saveActiveWorkout(null);
+          } catch (err) {
+            reportError(
+              err,
+              'Could not save completed workout to storage. Please try again.',
+            );
+            return false;
+          }
+        }
       }
-    }
 
-    setCompletedWorkouts((prev) => [sanitized, ...prev]);
-    setActiveWorkout(null);
-    skipRestTimer(true);
-    setTab('history');
-    void refreshSystemStats();
-    return true;
-  }, [activeWorkout, refreshSystemStats, reportError, skipRestTimer]);
+      setCompletedWorkouts((prev) => [sanitized, ...prev]);
+      setActiveWorkout(null);
+      skipRestTimer(true);
+      setTab('history');
+      void refreshSystemStats();
+      return true;
+    },
+    [
+      activeWorkout,
+      completedWorkouts,
+      refreshSystemStats,
+      reportError,
+      skipRestTimer,
+    ],
+  );
 
   const handleDiscardWorkout = useCallback(async (): Promise<void> => {
     if (currentUserRef.current) {
@@ -871,6 +894,7 @@ export default function App() {
             <ActiveWorkoutView
               currentUser={currentUser}
               activeWorkout={activeWorkout}
+              completedWorkouts={completedWorkouts}
               completedWorkoutsCount={completedWorkouts.length}
               latestCompletedWorkout={completedWorkouts[0] ?? null}
               exercises={exercises}
@@ -919,6 +943,7 @@ export default function App() {
               subTab={agoraSubTab}
               onSubTabChange={setAgoraSubTab}
               currentUser={currentUser}
+              completedWorkouts={completedWorkouts}
               sessions={sessions}
               providers={oauthProviders}
               systemStats={systemStats}
