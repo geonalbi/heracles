@@ -36,7 +36,9 @@ import type {
 import type {
   AppTab,
   ExerciseItem,
+  MuscleGroup,
   RestTimerState,
+  WarScroll,
   WorkoutExercise,
   WorkoutSession,
 } from './types/fitness';
@@ -47,8 +49,10 @@ import {
   useForgeSoundEnabled,
 } from './utils/forgeAudio';
 import {
+  generateChampionTitle,
   generateWorkoutTitle,
   isDefaultWorkoutTitle,
+  useChampionTitleOffset,
 } from './utils/mythicTitles';
 import {
   applyThemeToDocument,
@@ -393,6 +397,12 @@ export default function App() {
     [reportError],
   );
 
+  const titleOffset = useChampionTitleOffset();
+  const championEpithet = useMemo(
+    () => generateChampionTitle(completedWorkouts, titleOffset).title,
+    [completedWorkouts, titleOffset],
+  );
+
   const handleStartWorkout = useCallback(
     (initialExercises: ExerciseItem[] = []) => {
       const newSession: WorkoutSession = {
@@ -407,6 +417,75 @@ export default function App() {
       setTab('workout');
     },
     [persistActiveWorkout],
+  );
+
+  const handleStartFromScroll = useCallback(
+    (scroll: WarScroll) => {
+      const workoutExercises: WorkoutExercise[] = scroll.exercises.map((item) => ({
+        id: createId('wex'),
+        exerciseId: item.exerciseId,
+        exerciseName: item.exerciseName,
+        primaryMuscle: item.primaryMuscle,
+        equipment: item.equipment,
+        sets: Array.from({ length: Math.max(1, Math.min(8, item.targetSets)) }, () => ({
+          id: createId('set'),
+          weightKg: null,
+          reps: null,
+          setType: 'normal' as const,
+          completed: false,
+        })),
+      }));
+
+      const newSession: WorkoutSession = {
+        id: createId('workout'),
+        title: scroll.name,
+        startedAt: Date.now(),
+        finishedAt: null,
+        exercises: workoutExercises,
+      };
+      setActiveWorkout(newSession);
+      persistActiveWorkout(newSession);
+      setTab('workout');
+    },
+    [persistActiveWorkout],
+  );
+
+  const handleStartMuscleLabour = useCallback(
+    (muscle: MuscleGroup) => {
+      const matching = exercises.filter((ex) => ex.primaryMuscle === muscle);
+      const preferred = [...matching].sort((a, b) => {
+        const aDone = lastPerformanceMap.has(a.id) ? 1 : 0;
+        const bDone = lastPerformanceMap.has(b.id) ? 1 : 0;
+        return bDone - aDone;
+      });
+      const picked = preferred.slice(0, 4);
+      const workoutExercises: WorkoutExercise[] = picked.map((ex) => ({
+        id: createId('wex'),
+        exerciseId: ex.id,
+        exerciseName: ex.name,
+        primaryMuscle: ex.primaryMuscle,
+        equipment: ex.equipment,
+        sets: Array.from({ length: 3 }, () => ({
+          id: createId('set'),
+          weightKg: null,
+          reps: null,
+          setType: 'normal' as const,
+          completed: false,
+        })),
+      }));
+
+      const newSession: WorkoutSession = {
+        id: createId('workout'),
+        title: createDefaultWorkoutTitle(),
+        startedAt: Date.now(),
+        finishedAt: null,
+        exercises: workoutExercises,
+      };
+      setActiveWorkout(newSession);
+      persistActiveWorkout(newSession);
+      setTab('workout');
+    },
+    [exercises, lastPerformanceMap, persistActiveWorkout],
   );
 
   const handleUpdateWorkout = useCallback(
@@ -901,6 +980,8 @@ export default function App() {
               lastPerformanceMap={lastPerformanceMap}
               restTimer={restTimer}
               onStartWorkout={() => handleStartWorkout([])}
+              onStartFromScroll={handleStartFromScroll}
+              onStartMuscleLabour={handleStartMuscleLabour}
               onUpdateWorkout={handleUpdateWorkout}
               onAddExercises={handleAddExercisesToWorkout}
               onFinishWorkout={handleFinishWorkout}
@@ -924,6 +1005,9 @@ export default function App() {
           ) : tab === 'history' ? (
             <WorkoutHistoryView
               workouts={completedWorkouts}
+              scopeId={currentUser?.id ?? 'guest'}
+              championName={currentUser?.displayName}
+              championEpithet={championEpithet}
               onDeleteWorkout={handleDeleteCompletedWorkout}
               onStartNewWorkout={() => {
                 if (activeWorkout) {
@@ -937,6 +1021,7 @@ export default function App() {
             <ReportsView
               workouts={completedWorkouts}
               themeMode={themeMode}
+              onStartMuscleLabour={handleStartMuscleLabour}
             />
           ) : (
             <AgoraHubView

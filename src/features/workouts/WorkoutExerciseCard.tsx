@@ -1,4 +1,5 @@
-import { History, Medal, Plus, X } from 'lucide-react';
+import { Crosshair, Disc3, Flame, History, Medal, Plus, X } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '../../components/Button';
 import type {
   LastExercisePerformance,
@@ -7,22 +8,30 @@ import type {
 } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { playForgeSound } from '../../utils/forgeAudio';
-import type { SetPersonalRecordBadge } from '../../utils/personalRecords';
+import type {
+  ExerciseHistoricalBest,
+  SetPersonalRecordBadge,
+} from '../../utils/personalRecords';
+import { computePRHunterTarget } from '../../utils/prHunter';
 import {
   calculateExerciseVolume,
   formatVolume,
   formatWeight,
   formatWorkoutDate,
 } from '../../utils/workoutMath';
+import { PlateCalculatorModal } from './PlateCalculatorModal';
 import { SetRow } from './SetRow';
 
 interface WorkoutExerciseCardProps {
   index: number;
   exercise: WorkoutExercise;
   lastPerformance?: LastExercisePerformance;
+  priorBest?: ExerciseHistoricalBest;
   prBadgesBySetId?: Map<string, SetPersonalRecordBadge>;
   willSetEarnPR?: (setId: string) => boolean;
   onAddSet: () => void;
+  onAddWarmupRamp?: () => void;
+  onApplyPRTarget?: (weightKg: number, reps: number) => void;
   onUpdateSet: (setId: string, patch: Partial<SetEntry>) => void;
   onToggleSetComplete: (setId: string) => void;
   onDeleteSet: (setId: string) => void;
@@ -33,19 +42,37 @@ export function WorkoutExerciseCard({
   index,
   exercise,
   lastPerformance,
+  priorBest,
   prBadgesBySetId,
   willSetEarnPR,
   onAddSet,
+  onAddWarmupRamp,
+  onApplyPRTarget,
   onUpdateSet,
   onToggleSetComplete,
   onDeleteSet,
   onRemoveExercise,
 }: WorkoutExerciseCardProps) {
+  const [plateCalcOpen, setPlateCalcOpen] = useState(false);
+
   const exerciseVolume = calculateExerciseVolume(exercise);
   const completedCount = exercise.sets.filter((s) => s.completed).length;
   const exercisePRCount = prBadgesBySetId
     ? exercise.sets.filter((s) => s.completed && prBadgesBySetId.has(s.id)).length
     : 0;
+
+  const prTarget = computePRHunterTarget(
+    exercise,
+    priorBest,
+    lastPerformance,
+    exercisePRCount > 0,
+  );
+
+  const suggestedPlateWeight =
+    exercise.sets.reduce((max, s) => Math.max(max, s.weightKg ?? 0), 0) ||
+    lastPerformance?.sets[0]?.weightKg ||
+    priorBest?.bestWeightKg ||
+    60;
 
   const setNumbers = exercise.sets.reduce<number[]>((acc, set) => {
     const prevCount = acc.length > 0 ? acc[acc.length - 1] : 0;
@@ -103,7 +130,7 @@ export function WorkoutExerciseCard({
 
       {/* Previous Session Reference Bar */}
       {lastPerformance && (
-        <div className="mx-5 mb-2.5 px-2.5 py-1.5 border-l-2 border-l-[var(--h-gold)] bg-[var(--h-band)] flex items-center gap-2 font-mono text-[10px] text-[var(--h-muted)]">
+        <div className="mx-5 mb-2 px-2.5 py-1.5 border-l-2 border-l-[var(--h-gold)] bg-[var(--h-band)] flex items-center gap-2 font-mono text-[10px] text-[var(--h-muted)]">
           <History className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
           <span className="truncate">
             PREV ({formatWorkoutDate(lastPerformance.workoutDate)}):{' '}
@@ -115,6 +142,42 @@ export function WorkoutExerciseCard({
               {lastPerformance.sets.length > 3 ? '…' : ''}
             </strong>
           </span>
+        </div>
+      )}
+
+      {/* Live PR Hunter Target Nudge */}
+      {prTarget && !prTarget.alreadyCrushedToday && (
+        <div
+          data-pr-hunter-strip="true"
+          className="mx-5 mb-2.5 px-2.5 py-2 border border-dashed border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] flex items-center justify-between gap-2"
+        >
+          <div className="flex items-start gap-1.5 min-w-0 flex-1">
+            <Crosshair className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <span className="font-mono text-[8.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--h-gold)] block leading-tight">
+                PR HUNTER → {prTarget.unlocksLabel}
+              </span>
+              <span className="font-mono text-[10.5px] font-extrabold text-[var(--h-ink)] tabular-nums leading-snug block break-words">
+                {prTarget.headline}
+              </span>
+            </div>
+          </div>
+          {onApplyPRTarget && (
+            <button
+              type="button"
+              data-pr-hunter-load-btn="true"
+              onClick={() => {
+                playForgeSound('addPlate');
+                onApplyPRTarget(
+                  prTarget.suggestedWeightKg,
+                  prTarget.suggestedReps,
+                );
+              }}
+              className="min-h-8 px-2 py-1 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[9px] font-extrabold uppercase tracking-wider active:scale-95 transition-all cursor-pointer shrink-0"
+            >
+              Load
+            </button>
+          )}
         </div>
       )}
 
@@ -148,19 +211,60 @@ export function WorkoutExerciseCard({
         })}
       </div>
 
-      {/* Add Set Strip */}
-      <div className="safe-x">
+      {/* Tactical Set Controls: Add Set + Plate Loader + Warmup Ramp */}
+      <div className="safe-x flex items-center gap-1.5">
         <Button
           variant="secondary"
           size="md"
           sound="addPlate"
-          fullWidth
+          className="flex-1"
           onClick={onAddSet}
         >
           <Plus className="w-3.5 h-3.5" />
           Add Set
         </Button>
+
+        <button
+          type="button"
+          data-plate-calc-btn="true"
+          onClick={() => {
+            playForgeSound('click');
+            setPlateCalcOpen(true);
+          }}
+          title="Olympic barbell plate loader"
+          aria-label={`Open plate calculator for ${exercise.exerciseName}`}
+          className="min-h-11 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[10px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+        >
+          <Disc3 className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+          Plates
+        </button>
+
+        {onAddWarmupRamp && (
+          <button
+            type="button"
+            data-warmup-ramp-btn="true"
+            onClick={() => {
+              playForgeSound('addPlate');
+              onAddWarmupRamp();
+            }}
+            title="Prepend 3 progressive warmup sets (50%, 70%, 85%)"
+            aria-label={`Add warmup ramp for ${exercise.exerciseName}`}
+            className="min-h-11 px-2.5 border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] hover:border-[var(--h-gold)] text-[var(--h-gold)] active:scale-95 transition-all font-mono text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            <Flame className="w-3.5 h-3.5" />
+            Ramp
+          </button>
+        )}
       </div>
+
+      {plateCalcOpen && (
+        <PlateCalculatorModal
+          open
+          onClose={() => setPlateCalcOpen(false)}
+          initialWeightKg={suggestedPlateWeight}
+          exerciseName={exercise.exerciseName}
+        />
+      )}
     </section>
   );
 }

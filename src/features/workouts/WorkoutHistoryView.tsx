@@ -17,12 +17,18 @@ import { WorkoutDetailModal } from './WorkoutDetailModal';
 
 interface WorkoutHistoryViewProps {
   workouts: WorkoutSession[];
+  scopeId?: string;
+  championName?: string;
+  championEpithet?: string;
   onDeleteWorkout: (workoutId: string) => Promise<void>;
   onStartNewWorkout: () => void;
 }
 
 export function WorkoutHistoryView({
   workouts,
+  scopeId = 'guest',
+  championName,
+  championEpithet,
   onDeleteWorkout,
   onStartNewWorkout,
 }: WorkoutHistoryViewProps) {
@@ -228,6 +234,9 @@ export function WorkoutHistoryView({
         prSummary={
           selectedWorkout ? prSummaryMap.get(selectedWorkout.id) : undefined
         }
+        scopeId={scopeId}
+        championName={championName}
+        championEpithet={championEpithet}
         onClose={() => setSelectedWorkout(null)}
         onDelete={onDeleteWorkout}
       />

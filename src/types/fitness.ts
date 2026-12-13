@@ -107,4 +107,23 @@ export interface RestTimerState {
   muted: boolean;
 }
 
+export interface WarScrollExercise {
+  exerciseId: string;
+  exerciseName: string;
+  primaryMuscle: MuscleGroup;
+  equipment: EquipmentType;
+  targetSets: number;
+  targetReps?: string;
+}
+
+export interface WarScroll {
+  id: string;
+  name: string;
+  tag: string;
+  description?: string;
+  exercises: WarScrollExercise[];
+  isPreset?: boolean;
+  createdAt: number;
+}
+
 export type AppTab = 'workout' | 'exercises' | 'history' | 'reports' | 'agora';

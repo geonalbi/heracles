@@ -1,10 +1,16 @@
-import { Medal, Trash2 } from 'lucide-react';
+import { Check, Medal, ScrollText, Share2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
+import {
+  buildWarScrollFromWorkout,
+  saveCustomWarScroll,
+} from '../../data/warScrollPresets';
 import type { WorkoutSession } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
+import { playForgeSound } from '../../utils/forgeAudio';
 import type { SessionPRSummary } from '../../utils/personalRecords';
+import { getTonnageComparison } from '../../utils/stelePoster';
 import {
   calculateExerciseVolume,
   calculateWorkoutVolume,
@@ -15,10 +21,14 @@ import {
   formatWorkoutDuration,
   formatWorkoutTime,
 } from '../../utils/workoutMath';
+import { StelePosterModal } from './StelePosterModal';
 
 interface WorkoutDetailModalProps {
   workout: WorkoutSession | null;
   prSummary?: SessionPRSummary;
+  scopeId?: string;
+  championName?: string;
+  championEpithet?: string;
   onClose: () => void;
   onDelete: (workoutId: string) => Promise<void>;
 }
@@ -26,21 +36,36 @@ interface WorkoutDetailModalProps {
 export function WorkoutDetailModal({
   workout,
   prSummary,
+  scopeId = 'guest',
+  championName,
+  championEpithet,
   onClose,
   onDelete,
 }: WorkoutDetailModalProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [posterOpen, setPosterOpen] = useState(false);
+  const [savedAsScroll, setSavedAsScroll] = useState(false);
 
   if (!workout) return null;
 
   const totalVolume = calculateWorkoutVolume(workout);
   const totalSets = countCompletedSets(workout);
   const timestamp = workout.finishedAt ?? workout.startedAt;
+  const tonnageComp = getTonnageComparison(totalVolume);
 
   const handleClose = () => {
     setConfirmingDelete(false);
+    setSavedAsScroll(false);
     onClose();
+  };
+
+  const handleSaveAsScroll = () => {
+    const scroll = buildWarScrollFromWorkout(workout);
+    saveCustomWarScroll(scopeId, scroll);
+    playForgeSound('seal');
+    setSavedAsScroll(true);
+    window.setTimeout(() => setSavedAsScroll(false), 2600);
   };
 
   const handleConfirmDelete = async () => {
@@ -52,82 +77,120 @@ export function WorkoutDetailModal({
   };
 
   return (
-    <Modal
-      id="workout-detail-modal"
-      open={Boolean(workout)}
-      onClose={handleClose}
-      title={workout.title}
-      subtitle={`${formatWorkoutDate(timestamp)} // ${formatWorkoutTime(timestamp)}`}
-      footer={
-        confirmingDelete ? (
-          <div className="space-y-2">
-            <p className="font-mono text-[11px] uppercase text-[var(--h-danger-ink)] text-center">
-              SHATTER THIS STELE INSCRIPTION PERMANENTLY?
-            </p>
-            <div className="flex items-center gap-2.5">
+    <>
+      <Modal
+        id="workout-detail-modal"
+        open={Boolean(workout)}
+        onClose={handleClose}
+        title={workout.title}
+        subtitle={`${formatWorkoutDate(timestamp)} // ${formatWorkoutTime(timestamp)}`}
+        footer={
+          confirmingDelete ? (
+            <div className="space-y-2">
+              <p className="font-mono text-[11px] uppercase text-[var(--h-danger-ink)] text-center">
+                SHATTER THIS STELE INSCRIPTION PERMANENTLY?
+              </p>
+              <div className="flex items-center gap-2.5">
+                <Button
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => setConfirmingDelete(false)}
+                >
+                  Preserve
+                </Button>
+                <Button
+                  id="confirm-delete-history-btn"
+                  variant="primary"
+                  className="flex-1"
+                  disabled={deleting}
+                  onClick={handleConfirmDelete}
+                >
+                  {deleting ? 'Shattering...' : 'Shatter Record'}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
               <Button
-                variant="secondary"
-                className="flex-1"
-                onClick={() => setConfirmingDelete(false)}
+                id="delete-history-workout-btn"
+                variant="danger"
+                size="md"
+                onClick={() => setConfirmingDelete(true)}
+                aria-label="Shatter workout record"
               >
-                Preserve
+                <Trash2 className="w-4 h-4" />
               </Button>
               <Button
-                id="confirm-delete-history-btn"
+                id="open-stele-poster-btn"
                 variant="primary"
+                size="md"
                 className="flex-1"
-                disabled={deleting}
-                onClick={handleConfirmDelete}
+                onClick={() => setPosterOpen(true)}
               >
-                {deleting ? 'Shattering...' : 'Shatter Record'}
+                <Share2 className="w-4 h-4" />
+                Carve Poster
+              </Button>
+              <Button
+                id="save-workout-as-scroll-btn"
+                variant="secondary"
+                size="md"
+                sound="none"
+                onClick={handleSaveAsScroll}
+              >
+                {savedAsScroll ? (
+                  <>
+                    <Check className="w-4 h-4 text-[var(--h-done-accent)]" />
+                    Saved
+                  </>
+                ) : (
+                  <>
+                    <ScrollText className="w-4 h-4 text-[var(--h-gold)]" />
+                    Scroll
+                  </>
+                )}
               </Button>
             </div>
+          )
+        }
+      >
+        <div className="space-y-4">
+          {/* Summary Telemetry Strip */}
+          <div className="grid grid-cols-3 border border-[var(--h-rule)] divide-x divide-[var(--h-rule)] bg-[var(--h-surface)]">
+            <div className="p-3">
+              <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)] block">
+                FORGE TIME
+              </span>
+              <p className="font-condensed text-2xl font-extrabold text-[var(--h-ink)] tabular-nums leading-tight mt-0.5">
+                {formatWorkoutDuration(workout.startedAt, workout.finishedAt)}
+              </p>
+            </div>
+            <div className="p-3">
+              <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)] block">
+                TONNAGE
+              </span>
+              <p className="font-condensed text-2xl font-extrabold text-[var(--h-accent)] tabular-nums leading-tight mt-0.5">
+                {formatVolume(totalVolume)}
+              </p>
+            </div>
+            <div className="p-3">
+              <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)] block">
+                SETS
+              </span>
+              <p className="font-condensed text-2xl font-extrabold text-[var(--h-gold)] tabular-nums leading-tight mt-0.5">
+                {totalSets}
+              </p>
+            </div>
           </div>
-        ) : (
-          <div className="flex items-center gap-2.5">
-            <Button
-              id="delete-history-workout-btn"
-              variant="danger"
-              onClick={() => setConfirmingDelete(true)}
-            >
-              <Trash2 className="w-4 h-4" />
-              Shatter
-            </Button>
-            <Button variant="secondary" fullWidth onClick={handleClose}>
-              Close
-            </Button>
-          </div>
-        )
-      }
-    >
-      <div className="space-y-4">
-        {/* Summary Telemetry Strip */}
-        <div className="grid grid-cols-3 border border-[var(--h-rule)] divide-x divide-[var(--h-rule)] bg-[var(--h-surface)]">
-          <div className="p-3">
-            <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)] block">
-              FORGE TIME
+
+          {/* Absurd Tonnage Equivalent Stamp */}
+          <div className="px-3 py-2 border-l-2 border-l-[var(--h-accent)] bg-[var(--h-band)] border-y border-r border-[var(--h-rule)]">
+            <span className="font-mono text-[9px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-accent)] block">
+              TONNAGE EQUIVALENT // {tonnageComp.headline}
             </span>
-            <p className="font-condensed text-2xl font-extrabold text-[var(--h-ink)] tabular-nums leading-tight mt-0.5">
-              {formatWorkoutDuration(workout.startedAt, workout.finishedAt)}
+            <p className="font-mono text-[10px] text-[var(--h-muted)] mt-0.5">
+              {tonnageComp.detail}
             </p>
           </div>
-          <div className="p-3">
-            <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)] block">
-              TONNAGE
-            </span>
-            <p className="font-condensed text-2xl font-extrabold text-[var(--h-accent)] tabular-nums leading-tight mt-0.5">
-              {formatVolume(totalVolume)}
-            </p>
-          </div>
-          <div className="p-3">
-            <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)] block">
-              SETS
-            </span>
-            <p className="font-condensed text-2xl font-extrabold text-[var(--h-gold)] tabular-nums leading-tight mt-0.5">
-              {totalSets}
-            </p>
-          </div>
-        </div>
 
         {/* Personal Records Achieved in This Session */}
         {prSummary && prSummary.totalMedals > 0 && (
@@ -264,8 +327,18 @@ export function WorkoutDetailModal({
               </div>
             );
           })}
+          </div>
         </div>
-      </div>
-    </Modal>
+      </Modal>
+
+      <StelePosterModal
+        open={posterOpen}
+        onClose={() => setPosterOpen(false)}
+        workout={workout}
+        prSummary={prSummary}
+        championName={championName}
+        championEpithet={championEpithet}
+      />
+    </>
   );
 }

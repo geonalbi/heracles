@@ -5,6 +5,7 @@ import {
   Medal,
   Play,
   Plus,
+  Share2,
   Sparkles,
   Timer,
   X,
@@ -13,14 +14,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { HeraclesLogo } from '../../components/HeraclesLogo';
+import { MarbleIntegrityMap } from '../../components/MarbleIntegrityMap';
 import { Modal } from '../../components/Modal';
 import { UserAvatar } from '../../components/UserAvatar';
 import type { UserAccount } from '../../types/auth';
 import type {
   ExerciseItem,
   LastExercisePerformance,
+  MuscleGroup,
   RestTimerState,
   SetEntry,
+  WarScroll,
   WorkoutSession,
 } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
@@ -31,17 +35,24 @@ import {
   formatVolume,
   formatWorkoutDate,
   isSetValidForCompletion,
+  sanitizeWorkoutForFinish,
 } from '../../utils/workoutMath';
 import { playForgeSound } from '../../utils/forgeAudio';
 import {
+  generateChampionTitle,
   generateWorkoutTitle,
   isDefaultWorkoutTitle,
+  useChampionTitleOffset,
 } from '../../utils/mythicTitles';
 import {
+  buildExerciseBestMap,
   evaluateSessionPRs,
   willCompletingSetEarnPR,
 } from '../../utils/personalRecords';
+import { generateWarmupRampSets } from '../../utils/prHunter';
 import { ExercisePickerModal } from '../exercises/ExercisePickerModal';
+import { StelePosterModal } from './StelePosterModal';
+import { WarScrollsSection } from './WarScrollsSection';
 import { WorkoutExerciseCard } from './WorkoutExerciseCard';
 
 interface ActiveWorkoutViewProps {
@@ -54,6 +65,8 @@ interface ActiveWorkoutViewProps {
   lastPerformanceMap: Map<string, LastExercisePerformance>;
   restTimer: RestTimerState;
   onStartWorkout: () => void;
+  onStartFromScroll: (scroll: WarScroll) => void;
+  onStartMuscleLabour: (muscle: MuscleGroup) => void;
   onUpdateWorkout: (updater: (prev: WorkoutSession) => WorkoutSession) => void;
   onAddExercises: (selected: ExerciseItem[]) => void;
   onFinishWorkout: (overrideTitle?: string) => Promise<boolean>;
@@ -76,6 +89,8 @@ export function ActiveWorkoutView({
   lastPerformanceMap,
   restTimer,
   onStartWorkout,
+  onStartFromScroll,
+  onStartMuscleLabour,
   onUpdateWorkout,
   onAddExercises,
   onFinishWorkout,
@@ -90,10 +105,16 @@ export function ActiveWorkoutView({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [finishModalOpen, setFinishModalOpen] = useState(false);
   const [discardModalOpen, setDiscardModalOpen] = useState(false);
+  const [posterPreviewOpen, setPosterPreviewOpen] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [titleRollCount, setTitleRollCount] = useState(0);
   const [sealTitleDraft, setSealTitleDraft] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const titleOffset = useChampionTitleOffset();
+  const championEpithet = useMemo(
+    () => generateChampionTitle(completedWorkouts, titleOffset).title,
+    [completedWorkouts, titleOffset],
+  );
   const startedAt = activeWorkout?.startedAt ?? null;
 
   useEffect(() => {
@@ -201,6 +222,20 @@ export function ActiveWorkoutView({
             </p>
           </button>
         </div>
+
+        {/* Saved Templates ("War Scrolls") + Curated Pro Presets */}
+        <WarScrollsSection
+          scopeId={currentUser?.id ?? 'guest'}
+          exercises={exercises}
+          onStartFromScroll={onStartFromScroll}
+          onCreateExercise={onCreateExercise}
+        />
+
+        {/* 72-Hour Marble Integrity Muscle Recovery Statue Map */}
+        <MarbleIntegrityMap
+          completedWorkouts={completedWorkouts}
+          onStartMuscleLabour={onStartMuscleLabour}
+        />
 
         {/* Most Recent Carved Labour Band */}
         {latestCompletedWorkout && (
@@ -345,6 +380,65 @@ export function ActiveWorkoutView({
     onUpdateWorkout((prev) => ({
       ...prev,
       exercises: prev.exercises.filter((ex) => ex.id !== workoutExerciseId),
+    }));
+  };
+
+  const exerciseBestMap = buildExerciseBestMap(
+    completedWorkouts,
+    activeWorkout.id,
+  );
+
+  const handleAddWarmupRamp = (workoutExerciseId: string) => {
+    onUpdateWorkout((prev) => ({
+      ...prev,
+      exercises: prev.exercises.map((ex) => {
+        if (ex.id !== workoutExerciseId) return ex;
+        const workingWeight =
+          ex.sets.reduce((max, s) => Math.max(max, s.weightKg ?? 0), 0) ||
+          lastPerformanceMap.get(ex.exerciseId)?.sets[0]?.weightKg ||
+          exerciseBestMap.get(ex.exerciseId)?.bestWeightKg ||
+          40;
+        const rampSets = generateWarmupRampSets(workingWeight, ex.equipment);
+        return {
+          ...ex,
+          sets: [...rampSets, ...ex.sets],
+        };
+      }),
+    }));
+  };
+
+  const handleApplyPRTarget = (
+    workoutExerciseId: string,
+    weightKg: number,
+    reps: number,
+  ) => {
+    onUpdateWorkout((prev) => ({
+      ...prev,
+      exercises: prev.exercises.map((ex) => {
+        if (ex.id !== workoutExerciseId) return ex;
+        const firstUncheckedIdx = ex.sets.findIndex((s) => !s.completed);
+        if (firstUncheckedIdx >= 0) {
+          return {
+            ...ex,
+            sets: ex.sets.map((s, idx) =>
+              idx === firstUncheckedIdx ? { ...s, weightKg, reps } : s,
+            ),
+          };
+        }
+        return {
+          ...ex,
+          sets: [
+            ...ex.sets,
+            {
+              id: `set-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+              weightKg,
+              reps,
+              setType: 'normal',
+              completed: false,
+            },
+          ],
+        };
+      }),
     }));
   };
 
@@ -598,6 +692,7 @@ export function ActiveWorkoutView({
               index={idx + 1}
               exercise={ex}
               lastPerformance={lastPerformanceMap.get(ex.exerciseId)}
+              priorBest={exerciseBestMap.get(ex.exerciseId)}
               prBadgesBySetId={sessionPRs.bySetId}
               willSetEarnPR={(setId) =>
                 willCompletingSetEarnPR(
@@ -608,6 +703,8 @@ export function ActiveWorkoutView({
                 )
               }
               onAddSet={() => handleAddSet(ex.id)}
+              onAddWarmupRamp={() => handleAddWarmupRamp(ex.id)}
+              onApplyPRTarget={(w, r) => handleApplyPRTarget(ex.id, w, r)}
               onUpdateSet={(setId, patch) =>
                 handleUpdateSet(ex.id, setId, patch)
               }
@@ -845,9 +942,38 @@ export function ActiveWorkoutView({
                 be left uncarved from the Stele.
               </p>
             )}
+
+            <button
+              id="seal-preview-poster-btn"
+              type="button"
+              onClick={() => {
+                playForgeSound('click');
+                setPosterPreviewOpen(true);
+              }}
+              className="w-full min-h-10 px-3 py-2 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-[0.99] transition-all font-mono text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--h-ink)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+              Preview 9:16 Stele Story Poster
+            </button>
           </div>
         )}
       </Modal>
+
+      <StelePosterModal
+        open={posterPreviewOpen}
+        onClose={() => setPosterPreviewOpen(false)}
+        workout={
+          posterPreviewOpen
+            ? {
+                ...sanitizeWorkoutForFinish(activeWorkout, nowMs),
+                title: sealTitleDraft.trim() || suggestedTitleInfo.title,
+              }
+            : null
+        }
+        prSummary={sessionPRs}
+        championName={currentUser?.displayName}
+        championEpithet={championEpithet}
+      />
 
       {/* Abandon Labour Modal */}
       <Modal

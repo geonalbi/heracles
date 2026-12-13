@@ -1,6 +1,7 @@
 import { Check, Copy, Crown, Dices } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { WorkoutSession } from '../../types/fitness';
+import { MarbleIntegrityMap } from '../../components/MarbleIntegrityMap';
+import type { MuscleGroup, WorkoutSession } from '../../types/fitness';
 import { playForgeSound } from '../../utils/forgeAudio';
 import {
   bumpChampionTitleOffset,
@@ -23,9 +24,14 @@ type ReportMode = 'monthly' | 'annual';
 interface ReportsViewProps {
   workouts: WorkoutSession[];
   themeMode: ThemeMode;
+  onStartMuscleLabour?: (muscle: MuscleGroup) => void;
 }
 
-export function ReportsView({ workouts, themeMode }: ReportsViewProps) {
+export function ReportsView({
+  workouts,
+  themeMode,
+  onStartMuscleLabour,
+}: ReportsViewProps) {
   const [today] = useState(() => {
     const d = new Date();
     return { year: d.getFullYear(), month: d.getMonth() };
@@ -248,6 +254,15 @@ export function ReportsView({ workouts, themeMode }: ReportsViewProps) {
           onDrillDownMonth={handleDrillDownMonth}
         />
       )}
+
+      {/* 72-Hour Marble Integrity Muscle Recovery Statue Map */}
+      <div className="border-t border-[var(--h-rule)]">
+        <MarbleIntegrityMap
+          completedWorkouts={workouts}
+          onStartMuscleLabour={onStartMuscleLabour}
+          compact
+        />
+      </div>
     </div>
   );
 }
