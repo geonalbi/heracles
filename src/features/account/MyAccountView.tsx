@@ -20,8 +20,6 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import {
   useEffect,
@@ -56,12 +54,7 @@ import {
   getCrestShapeMeta,
   useActiveCrest,
 } from '../../utils/crest';
-import {
-  playForgeSound,
-  primeHourglassChime,
-  setForgeSoundEnabled,
-  useForgeSoundEnabled,
-} from '../../utils/forgeAudio';
+import { playForgeSound } from '../../utils/forgeAudio';
 import {
   bumpChampionTitleOffset,
   generateChampionTitle,
@@ -410,7 +403,6 @@ export function MyAccountView({
   const activeShapeMeta = getCrestShapeMeta(activeCrest.shape);
   const activePaletteMeta = getCrestPaletteMeta(activeCrest.palette);
   const [crestPickerOpen, setCrestPickerOpen] = useState(false);
-  const forgeSoundEnabled = useForgeSoundEnabled();
   const titleOffset = useChampionTitleOffset();
   const championTitle = useMemo(
     () => generateChampionTitle(completedWorkouts, titleOffset),
@@ -682,94 +674,6 @@ export function MyAccountView({
         open={crestPickerOpen}
         onClose={() => setCrestPickerOpen(false)}
       />
-
-      {/* Forge Acoustics: Global Sound Toggle & Sound Preview Strip */}
-      <section
-        id="forge-acoustics-card"
-        className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
-              FORGE ACOUSTICS // SOUND FX
-            </span>
-            <h3 className="font-display text-sm sm:text-base font-extrabold uppercase text-[var(--h-ink)] truncate">
-              Anvil, Bronze &amp; Seal Audio
-            </h3>
-            <p className="font-mono text-[10px] text-[var(--h-muted)]">
-              Forged metal strikes, wax seals &amp; temple bell chime
-            </p>
-          </div>
-          <button
-            id="forge-sound-toggle-btn"
-            type="button"
-            aria-pressed={forgeSoundEnabled}
-            onClick={() => {
-              const next = !forgeSoundEnabled;
-              setForgeSoundEnabled(next);
-              if (next) {
-                playForgeSound('ironTap', { force: true });
-              }
-            }}
-            className={[
-              'min-h-10 px-3 border font-mono text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0',
-              forgeSoundEnabled
-                ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
-                : 'bg-[var(--h-band)] border-[var(--h-rule-strong)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
-            ].join(' ')}
-          >
-            {forgeSoundEnabled ? (
-              <>
-                <Volume2 className="w-3.5 h-3.5" />
-                ON
-              </>
-            ) : (
-              <>
-                <VolumeX className="w-3.5 h-3.5" />
-                OFF
-              </>
-            )}
-          </button>
-        </div>
-
-        <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-[var(--h-rule-soft)]">
-          <button
-            id="preview-sound-anvil-btn"
-            type="button"
-            onClick={() => playForgeSound('setComplete', { force: true })}
-            className="min-h-9 px-1.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] cursor-pointer"
-          >
-            Anvil
-          </button>
-          <button
-            id="preview-sound-seal-btn"
-            type="button"
-            onClick={() => playForgeSound('seal', { force: true })}
-            className="min-h-9 px-1.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] cursor-pointer"
-          >
-            Seal
-          </button>
-          <button
-            id="preview-sound-plates-btn"
-            type="button"
-            onClick={() => playForgeSound('addPlate', { force: true })}
-            className="min-h-9 px-1.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] cursor-pointer"
-          >
-            Plates
-          </button>
-          <button
-            id="preview-sound-bell-btn"
-            type="button"
-            onClick={() => {
-              primeHourglassChime();
-              playForgeSound('hourglassChime', { force: true });
-            }}
-            className="min-h-9 px-1.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] cursor-pointer"
-          >
-            Bell
-          </button>
-        </div>
-      </section>
 
       {/* Section 1: Privacy Visibility & Secret Champion ID-Code */}
       <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3.5">
