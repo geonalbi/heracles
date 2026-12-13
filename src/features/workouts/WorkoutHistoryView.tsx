@@ -1,9 +1,10 @@
-import { ChevronRight, History, Play } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronRight, History, Medal, Play } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import type { WorkoutSession } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
+import { buildHistoricalPRSummaryMap } from '../../utils/personalRecords';
 import {
   calculateWorkoutVolume,
   countCompletedSets,
@@ -29,6 +30,11 @@ export function WorkoutHistoryView({
     null,
   );
   const [visibleCount, setVisibleCount] = useState(25);
+
+  const prSummaryMap = useMemo(
+    () => buildHistoricalPRSummaryMap(workouts),
+    [workouts],
+  );
 
   const lifetimeVolume = workouts.reduce(
     (sum, w) => sum + calculateWorkoutVolume(w),
@@ -87,6 +93,7 @@ export function WorkoutHistoryView({
               const volume = calculateWorkoutVolume(workout);
               const completedSets = countCompletedSets(workout);
               const timestamp = workout.finishedAt ?? workout.startedAt;
+              const prSummary = prSummaryMap.get(workout.id);
 
               return (
                 <article
@@ -108,10 +115,25 @@ export function WorkoutHistoryView({
                           <h2 className="font-display text-base font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug break-words [overflow-wrap:anywhere]">
                             {workout.title}
                           </h2>
-                          <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)] mt-0.5">
-                            {formatWorkoutDate(timestamp)} //{' '}
-                            {formatWorkoutTime(timestamp)}
-                          </p>
+                          <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-0.5">
+                            <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
+                              {formatWorkoutDate(timestamp)} //{' '}
+                              {formatWorkoutTime(timestamp)}
+                            </p>
+                            {prSummary && prSummary.totalMedals > 0 && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] font-mono text-[9px] font-extrabold uppercase text-[var(--h-gold)] tabular-nums">
+                                <Medal className="w-3 h-3 shrink-0" />
+                                {prSummary.totalMedals}{' '}
+                                {prSummary.brokenCount > 0
+                                  ? prSummary.totalMedals === 1
+                                    ? 'PR'
+                                    : 'PRs'
+                                  : prSummary.totalMedals === 1
+                                    ? 'PB'
+                                    : 'PBs'}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                       <ChevronRight className="w-4 h-4 text-[var(--h-muted)] mt-1 shrink-0" />
@@ -203,6 +225,9 @@ export function WorkoutHistoryView({
 
       <WorkoutDetailModal
         workout={selectedWorkout}
+        prSummary={
+          selectedWorkout ? prSummaryMap.get(selectedWorkout.id) : undefined
+        }
         onClose={() => setSelectedWorkout(null)}
         onDelete={onDeleteWorkout}
       />

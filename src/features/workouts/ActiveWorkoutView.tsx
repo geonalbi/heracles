@@ -2,6 +2,7 @@ import {
   CheckCircle2,
   Dices,
   Dumbbell,
+  Medal,
   Play,
   Plus,
   Sparkles,
@@ -22,6 +23,7 @@ import type {
   SetEntry,
   WorkoutSession,
 } from '../../types/fitness';
+import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import {
   calculateWorkoutVolume,
   countCompletedSets,
@@ -35,6 +37,10 @@ import {
   generateWorkoutTitle,
   isDefaultWorkoutTitle,
 } from '../../utils/mythicTitles';
+import {
+  evaluateSessionPRs,
+  willCompletingSetEarnPR,
+} from '../../utils/personalRecords';
 import { ExercisePickerModal } from '../exercises/ExercisePickerModal';
 import { WorkoutExerciseCard } from './WorkoutExerciseCard';
 
@@ -342,6 +348,8 @@ export function ActiveWorkoutView({
     }));
   };
 
+  const sessionPRs = evaluateSessionPRs(activeWorkout, completedWorkouts);
+
   const suggestedTitleInfo = generateWorkoutTitle(
     activeWorkout,
     completedWorkouts,
@@ -398,7 +406,7 @@ export function ActiveWorkoutView({
       {/* Sticky Bone Telemetry Header */}
       <div className="sticky top-0 z-20 bg-[var(--h-surface)] sm:bg-[var(--h-surface)]/95 sm:backdrop-blur-md border-b-2 border-[var(--h-accent)]">
         <div className="safe-x py-2.5 flex items-center justify-between gap-2 border-b border-[var(--h-rule)]">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0">
             {currentUser && (
               <button
                 id="workout-header-avatar-btn"
@@ -422,10 +430,20 @@ export function ActiveWorkoutView({
             )}
             <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-[var(--h-accent-soft)] border border-[var(--h-accent-border)] shrink-0">
               <span className="h-2 w-2 bg-[var(--h-accent)] animate-pulse shrink-0" />
-              <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-accent)] whitespace-nowrap">
+              <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--h-accent)] whitespace-nowrap">
                 LIVE<span className="hidden sm:inline"> LABOUR</span>
               </span>
             </div>
+            {sessionPRs.totalMedals > 0 && (
+              <span
+                id="live-pr-counter-badge"
+                className="inline-flex items-center gap-1 px-2 py-1 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[10px] font-extrabold uppercase tracking-wider shrink-0 animate-pop-check"
+              >
+                <Medal className="w-3 h-3 shrink-0" />
+                {sessionPRs.totalMedals}{' '}
+                {sessionPRs.brokenCount > 0 ? 'PR' : 'PB'}
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -580,6 +598,15 @@ export function ActiveWorkoutView({
               index={idx + 1}
               exercise={ex}
               lastPerformance={lastPerformanceMap.get(ex.exerciseId)}
+              prBadgesBySetId={sessionPRs.bySetId}
+              willSetEarnPR={(setId) =>
+                willCompletingSetEarnPR(
+                  activeWorkout,
+                  ex.id,
+                  setId,
+                  completedWorkouts,
+                )
+              }
               onAddSet={() => handleAddSet(ex.id)}
               onUpdateSet={(setId, patch) =>
                 handleUpdateSet(ex.id, setId, patch)
@@ -753,6 +780,61 @@ export function ActiveWorkoutView({
                 </span>
               </div>
             </div>
+
+            {/* Session Personal Records & Personal Bests Summary */}
+            {sessionPRs.totalMedals > 0 && (
+              <div
+                id="seal-pr-summary-card"
+                className="border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] p-3 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)]">
+                    <Medal className="w-3.5 h-3.5 shrink-0" />
+                    {sessionPRs.brokenCount > 0
+                      ? 'PERSONAL RECORDS SHATTERED'
+                      : 'NEW PERSONAL BESTS SET'}
+                  </span>
+                  <span className="px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[9px] font-extrabold uppercase tabular-nums shrink-0">
+                    {sessionPRs.totalMedals}{' '}
+                    {sessionPRs.totalMedals === 1 ? 'MEDAL' : 'MEDALS'}
+                  </span>
+                </div>
+
+                <ul className="space-y-1.5">
+                  {sessionPRs.records.map((rec) => (
+                    <li
+                      key={rec.setId}
+                      className="px-2.5 py-2 bg-[var(--h-surface)] border border-[var(--h-gold-border)] flex items-start justify-between gap-2"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[8.5px] font-extrabold uppercase tracking-wider shrink-0">
+                            <Medal className="w-2.5 h-2.5 shrink-0" />
+                            {rec.shortLabel}
+                          </span>
+                          <span
+                            className={getExerciseNameClass(
+                              rec.exerciseName,
+                              'compact',
+                            )}
+                          >
+                            {rec.exerciseName}
+                          </span>
+                        </div>
+                        <p className="font-mono text-[10.5px] font-bold text-[var(--h-ink)] tabular-nums">
+                          {rec.detailText}
+                          {rec.previousText && (
+                            <span className="text-[var(--h-muted)] font-normal ml-1.5">
+                              · {rec.previousText}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {uncheckedSetsCount > 0 && (
               <p className="font-mono text-[11px] text-[var(--h-gold)] border-l-2 border-l-[var(--h-gold)] bg-[var(--h-gold-bg)] px-3 py-2 leading-relaxed">

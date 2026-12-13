@@ -1,9 +1,10 @@
-import { Trash2 } from 'lucide-react';
+import { Medal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
 import type { WorkoutSession } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
+import type { SessionPRSummary } from '../../utils/personalRecords';
 import {
   calculateExerciseVolume,
   calculateWorkoutVolume,
@@ -17,12 +18,14 @@ import {
 
 interface WorkoutDetailModalProps {
   workout: WorkoutSession | null;
+  prSummary?: SessionPRSummary;
   onClose: () => void;
   onDelete: (workoutId: string) => Promise<void>;
 }
 
 export function WorkoutDetailModal({
   workout,
+  prSummary,
   onClose,
   onDelete,
 }: WorkoutDetailModalProps) {
@@ -126,6 +129,45 @@ export function WorkoutDetailModal({
           </div>
         </div>
 
+        {/* Personal Records Achieved in This Session */}
+        {prSummary && prSummary.totalMedals > 0 && (
+          <div className="border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)]">
+                <Medal className="w-3.5 h-3.5 shrink-0" />
+                {prSummary.brokenCount > 0
+                  ? 'PERSONAL RECORDS SHATTERED'
+                  : 'PERSONAL BEST BENCHMARKS'}
+              </span>
+              <span className="px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[8.5px] font-extrabold uppercase tabular-nums shrink-0">
+                {prSummary.totalMedals}{' '}
+                {prSummary.totalMedals === 1 ? 'MEDAL' : 'MEDALS'}
+              </span>
+            </div>
+            <ul className="space-y-1.5">
+              {prSummary.records.map((rec) => (
+                <li
+                  key={rec.setId}
+                  className="px-2.5 py-1.5 bg-[var(--h-surface)] border border-[var(--h-gold-border)] flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[8px] font-extrabold uppercase tracking-wider mr-1.5">
+                      {rec.shortLabel}
+                    </span>
+                    <span className="font-condensed text-xs font-extrabold uppercase text-[var(--h-ink)] break-words">
+                      {rec.exerciseName}
+                    </span>
+                    <span className="block font-mono text-[10px] font-bold text-[var(--h-muted)] tabular-nums mt-0.5">
+                      {rec.detailText}
+                      {rec.previousText ? ` · ${rec.previousText}` : ''}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Notes */}
         {workout.notes && (
           <div className="border-l-2 border-l-[var(--h-gold)] bg-[var(--h-band)] px-3 py-2.5">
@@ -186,23 +228,33 @@ export function WorkoutDetailModal({
                         : set.setType === 'drop'
                           ? 'text-[var(--h-accent)] bg-[var(--h-danger-bg)] border-[var(--h-accent)]'
                           : 'text-[var(--h-ink)] bg-[var(--h-surface)] border-[var(--h-rule-strong)]';
+                    const setPR = prSummary?.bySetId.get(set.id);
 
                     return (
                       <div
                         key={set.id}
-                        className="flex items-center justify-between px-3 py-2 font-mono text-xs tabular-nums"
+                        className={[
+                          'flex items-center justify-between gap-2 px-3 py-2 font-mono text-xs tabular-nums',
+                          setPR ? 'bg-[var(--h-gold-bg)]' : '',
+                        ].join(' ')}
                       >
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-2 min-w-0 flex-wrap">
                           <span
-                            className={`h-6 w-6 border flex items-center justify-center text-[10px] font-extrabold ${badgeColor}`}
+                            className={`h-6 w-6 border flex items-center justify-center text-[10px] font-extrabold shrink-0 ${badgeColor}`}
                           >
                             {label}
                           </span>
                           <span className="text-[var(--h-ink)] font-bold">
                             {formatWeight(set.weightKg)} KG × {set.reps ?? 0}
                           </span>
+                          {setPR && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] text-[8.5px] font-extrabold uppercase tracking-wider shrink-0">
+                              <Medal className="w-2.5 h-2.5 shrink-0" />
+                              {setPR.shortLabel}
+                            </span>
+                          )}
                         </div>
-                        <span className="text-[var(--h-muted)]">
+                        <span className="text-[var(--h-muted)] shrink-0">
                           {formatVolume((set.weightKg ?? 0) * (set.reps ?? 0))}
                         </span>
                       </div>

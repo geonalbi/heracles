@@ -1,8 +1,9 @@
-import { Check, X } from 'lucide-react';
+import { Check, Medal, X } from 'lucide-react';
 import { useState } from 'react';
 import { NumericInput } from '../../components/NumericInput';
 import type { PreviousSetSummary, SetEntry, SetType } from '../../types/fitness';
 import { playForgeSound } from '../../utils/forgeAudio';
+import type { SetPersonalRecordBadge } from '../../utils/personalRecords';
 import { formatWeight, isSetValidForCompletion } from '../../utils/workoutMath';
 
 interface SetRowProps {
@@ -10,6 +11,8 @@ interface SetRowProps {
   normalSetNumber: number;
   previousSet?: PreviousSetSummary;
   canDelete: boolean;
+  prBadge?: SetPersonalRecordBadge;
+  willEarnPR?: boolean;
   onUpdate: (patch: Partial<SetEntry>) => void;
   onToggleComplete: () => void;
   onDelete: () => void;
@@ -37,11 +40,20 @@ const SET_TYPE_META: Record<
   },
 };
 
+const EXTRA_KIND_LABEL: Record<string, string> = {
+  weight: 'WEIGHT',
+  est1rm: '1RM',
+  volume: 'VOL',
+  reps: 'REPS',
+};
+
 export function SetRow({
   set,
   normalSetNumber,
   previousSet,
   canDelete,
+  prBadge,
+  willEarnPR = false,
   onUpdate,
   onToggleComplete,
   onDelete,
@@ -54,6 +66,8 @@ export function SetRow({
       ? String(normalSetNumber)
       : SET_TYPE_META[set.setType].short;
 
+  const hasPRMedal = Boolean(set.completed && prBadge);
+
   const handleCheckClick = () => {
     if (!set.completed && !isSetValidForCompletion(set)) {
       playForgeSound('error');
@@ -62,7 +76,11 @@ export function SetRow({
       return;
     }
     setValidationHint(null);
-    playForgeSound(set.completed ? 'setUncheck' : 'setComplete');
+    if (set.completed) {
+      playForgeSound('setUncheck');
+    } else {
+      playForgeSound(willEarnPR ? 'prMedal' : 'setComplete');
+    }
     onToggleComplete();
   };
 
@@ -79,80 +97,133 @@ export function SetRow({
     <div className="relative">
       <div
         className={[
-          'grid grid-cols-[44px_minmax(48px,1fr)_68px_60px_44px] items-center gap-1.5 px-2 py-1.5 transition-colors border-l-2',
-          set.completed
-            ? 'bg-[var(--h-done-bg)] border-l-[var(--h-done-accent)]'
-            : 'bg-transparent border-l-transparent',
+          'transition-colors border-l-2',
+          hasPRMedal
+            ? 'bg-[var(--h-gold-bg)] border-l-[var(--h-gold)]'
+            : set.completed
+              ? 'bg-[var(--h-done-bg)] border-l-[var(--h-done-accent)]'
+              : 'bg-transparent border-l-transparent',
         ].join(' ')}
       >
-        <button
-          type="button"
-          onClick={() => {
-            playForgeSound('click');
-            setMenuOpen((prev) => !prev);
-          }}
-          aria-label={`Change set type (currently ${set.setType})`}
-          aria-expanded={menuOpen}
-          className={[
-            'h-11 w-11 border font-mono text-xs font-extrabold flex items-center justify-center transition-colors cursor-pointer',
-            SET_TYPE_META[set.setType].badgeClass,
-          ].join(' ')}
-        >
-          {badgeLabel}
-        </button>
+        <div className="grid grid-cols-[44px_minmax(48px,1fr)_68px_60px_44px] items-center gap-1.5 px-2 py-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              playForgeSound('click');
+              setMenuOpen((prev) => !prev);
+            }}
+            aria-label={`Change set type (currently ${set.setType})`}
+            aria-expanded={menuOpen}
+            className={[
+              'h-11 w-11 border font-mono text-xs font-extrabold flex items-center justify-center transition-colors cursor-pointer',
+              SET_TYPE_META[set.setType].badgeClass,
+            ].join(' ')}
+          >
+            {badgeLabel}
+          </button>
 
-        <div className="min-w-0 text-center">
-          {previousSet ? (
-            <button
-              type="button"
-              onClick={handleApplyPrevious}
-              title="Tap to copy previous weight & reps"
-              className="w-full py-1.5 px-1 font-mono text-xs text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-band)] tabular-nums transition-colors cursor-pointer truncate"
-            >
-              {formatWeight(previousSet.weightKg)}×{previousSet.reps}
-            </button>
-          ) : (
-            <span className="font-mono text-xs text-[var(--h-faint)]">—</span>
-          )}
+          <div className="min-w-0 text-center">
+            {previousSet ? (
+              <button
+                type="button"
+                onClick={handleApplyPrevious}
+                title="Tap to copy previous weight & reps"
+                className="w-full py-1.5 px-1 font-mono text-xs text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-band)] tabular-nums transition-colors cursor-pointer truncate"
+              >
+                {formatWeight(previousSet.weightKg)}×{previousSet.reps}
+              </button>
+            ) : (
+              <span className="font-mono text-xs text-[var(--h-faint)]">—</span>
+            )}
+          </div>
+
+          <NumericInput
+            value={set.weightKg}
+            allowDecimal
+            max={1500}
+            placeholder={previousSet ? formatWeight(previousSet.weightKg) : '0'}
+            ariaLabel={`Weight in kilograms for set ${badgeLabel}`}
+            onChange={(weightKg) => onUpdate({ weightKg })}
+            className={
+              hasPRMedal
+                ? 'border-[var(--h-gold-border)] bg-[var(--h-surface)]'
+                : set.completed
+                  ? 'border-[var(--h-done-border)] bg-[var(--h-done-input)]'
+                  : ''
+            }
+          />
+
+          <NumericInput
+            value={set.reps}
+            allowDecimal={false}
+            max={500}
+            placeholder={previousSet ? String(previousSet.reps) : '0'}
+            ariaLabel={`Reps for set ${badgeLabel}`}
+            onChange={(reps) => {
+              setValidationHint(null);
+              onUpdate({ reps });
+            }}
+            className={
+              hasPRMedal
+                ? 'border-[var(--h-gold-border)] bg-[var(--h-surface)]'
+                : set.completed
+                  ? 'border-[var(--h-done-border)] bg-[var(--h-done-input)]'
+                  : ''
+            }
+          />
+
+          <button
+            type="button"
+            onClick={handleCheckClick}
+            aria-pressed={set.completed}
+            aria-label={set.completed ? 'Mark set incomplete' : 'Complete set'}
+            className={[
+              'relative h-11 w-11 flex items-center justify-center transition-colors cursor-pointer border',
+              hasPRMedal
+                ? 'bg-[var(--h-gold)] border-[var(--h-gold)] text-[#1a1308]'
+                : set.completed
+                  ? 'bg-[var(--h-done-accent)] border-[var(--h-done-accent)] text-[var(--h-accent-ink)]'
+                  : 'bg-[var(--h-surface)] text-[var(--h-muted)] border-[var(--h-rule-strong)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)]',
+            ].join(' ')}
+          >
+            {hasPRMedal ? (
+              <Medal className="w-5 h-5 stroke-[2.5] animate-pop-check" />
+            ) : (
+              <Check className="w-5 h-5 stroke-[3]" />
+            )}
+          </button>
         </div>
 
-        <NumericInput
-          value={set.weightKg}
-          allowDecimal
-          max={1500}
-          placeholder={previousSet ? formatWeight(previousSet.weightKg) : '0'}
-          ariaLabel={`Weight in kilograms for set ${badgeLabel}`}
-          onChange={(weightKg) => onUpdate({ weightKg })}
-          className={set.completed ? 'border-[var(--h-done-border)] bg-[var(--h-done-input)]' : ''}
-        />
-
-        <NumericInput
-          value={set.reps}
-          allowDecimal={false}
-          max={500}
-          placeholder={previousSet ? String(previousSet.reps) : '0'}
-          ariaLabel={`Reps for set ${badgeLabel}`}
-          onChange={(reps) => {
-            setValidationHint(null);
-            onUpdate({ reps });
-          }}
-          className={set.completed ? 'border-[var(--h-done-border)] bg-[var(--h-done-input)]' : ''}
-        />
-
-        <button
-          type="button"
-          onClick={handleCheckClick}
-          aria-pressed={set.completed}
-          aria-label={set.completed ? 'Mark set incomplete' : 'Complete set'}
-          className={[
-            'h-11 w-11 flex items-center justify-center transition-colors cursor-pointer border',
-            set.completed
-              ? 'bg-[var(--h-done-accent)] border-[var(--h-done-accent)] text-[var(--h-accent-ink)]'
-              : 'bg-[var(--h-surface)] text-[var(--h-muted)] border-[var(--h-rule-strong)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)]',
-          ].join(' ')}
-        >
-          <Check className="w-5 h-5 stroke-[3]" />
-        </button>
+        {/* Gleaming Personal Best / PR Medal Strip */}
+        {hasPRMedal && prBadge && (
+          <div
+            data-pr-medal-badge="true"
+            className="px-2.5 pb-2 pt-0.5 flex items-center justify-between gap-2 animate-fade-in"
+          >
+            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[9px] font-extrabold uppercase tracking-wider shrink-0">
+                <Medal className="w-3 h-3 shrink-0" />
+                {prBadge.shortLabel}
+              </span>
+              {prBadge.kinds.slice(1).map((extra) => (
+                <span
+                  key={extra}
+                  className="px-1.5 py-0.5 border border-[var(--h-gold-border)] bg-[var(--h-surface)] font-mono text-[8.5px] font-extrabold uppercase tracking-wider text-[var(--h-gold)] shrink-0"
+                >
+                  +{EXTRA_KIND_LABEL[extra] ?? extra}
+                </span>
+              ))}
+              <span className="font-mono text-[10px] font-bold text-[var(--h-ink)] tabular-nums truncate">
+                {prBadge.detailText}
+              </span>
+            </div>
+            {prBadge.previousText && (
+              <span className="font-mono text-[9px] uppercase text-[var(--h-muted)] tabular-nums shrink-0 hidden xs:inline sm:inline">
+                {prBadge.previousText}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {validationHint && (

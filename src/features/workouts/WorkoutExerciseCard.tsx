@@ -1,4 +1,4 @@
-import { History, Plus, X } from 'lucide-react';
+import { History, Medal, Plus, X } from 'lucide-react';
 import { Button } from '../../components/Button';
 import type {
   LastExercisePerformance,
@@ -7,6 +7,7 @@ import type {
 } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { playForgeSound } from '../../utils/forgeAudio';
+import type { SetPersonalRecordBadge } from '../../utils/personalRecords';
 import {
   calculateExerciseVolume,
   formatVolume,
@@ -19,6 +20,8 @@ interface WorkoutExerciseCardProps {
   index: number;
   exercise: WorkoutExercise;
   lastPerformance?: LastExercisePerformance;
+  prBadgesBySetId?: Map<string, SetPersonalRecordBadge>;
+  willSetEarnPR?: (setId: string) => boolean;
   onAddSet: () => void;
   onUpdateSet: (setId: string, patch: Partial<SetEntry>) => void;
   onToggleSetComplete: (setId: string) => void;
@@ -30,6 +33,8 @@ export function WorkoutExerciseCard({
   index,
   exercise,
   lastPerformance,
+  prBadgesBySetId,
+  willSetEarnPR,
   onAddSet,
   onUpdateSet,
   onToggleSetComplete,
@@ -38,6 +43,9 @@ export function WorkoutExerciseCard({
 }: WorkoutExerciseCardProps) {
   const exerciseVolume = calculateExerciseVolume(exercise);
   const completedCount = exercise.sets.filter((s) => s.completed).length;
+  const exercisePRCount = prBadgesBySetId
+    ? exercise.sets.filter((s) => s.completed && prBadgesBySetId.has(s.id)).length
+    : 0;
 
   const setNumbers = exercise.sets.reduce<number[]>((acc, set) => {
     const prevCount = acc.length > 0 ? acc[acc.length - 1] : 0;
@@ -57,7 +65,7 @@ export function WorkoutExerciseCard({
             <h2 className={getExerciseNameClass(exercise.exerciseName, 'hero')}>
               {exercise.exerciseName}
             </h2>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
               <span>{exercise.primaryMuscle}</span>
               <span className="text-[var(--h-faint)]">/</span>
               <span>{exercise.equipment}</span>
@@ -68,6 +76,12 @@ export function WorkoutExerciseCard({
                     {formatVolume(exerciseVolume)}
                   </span>
                 </>
+              )}
+              {exercisePRCount > 0 && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] text-[9px] font-extrabold">
+                  <Medal className="w-3 h-3 shrink-0" />
+                  {exercisePRCount === 1 ? 'PB' : `${exercisePRCount} PBs`}
+                </span>
               )}
             </div>
           </div>
@@ -124,6 +138,8 @@ export function WorkoutExerciseCard({
               normalSetNumber={setNumbers[idx] ?? 1}
               previousSet={previousSet}
               canDelete={exercise.sets.length > 1}
+              prBadge={prBadgesBySetId?.get(set.id)}
+              willEarnPR={willSetEarnPR ? willSetEarnPR(set.id) : false}
               onUpdate={(patch) => onUpdateSet(set.id, patch)}
               onToggleComplete={() => onToggleSetComplete(set.id)}
               onDelete={() => onDeleteSet(set.id)}

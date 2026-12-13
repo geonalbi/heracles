@@ -8,6 +8,7 @@ export type ForgeSound =
   | 'dismiss'
   | 'addPlate'
   | 'setComplete'
+  | 'prMedal'
   | 'setUncheck'
   | 'remove'
   | 'forgeStart'
@@ -581,6 +582,31 @@ function synthesizeSound(ctx: AudioContext, sound: ForgeSound): void {
         });
       }
       triggerHaptic(26);
+      break;
+    }
+
+    case 'prMedal': {
+      // Triumphant blacksmith anvil strike + gleaming golden Olympic arpeggio
+      playTone(ctx, now, 0.12, {
+        type: 'sine',
+        freqStart: 150,
+        freqEnd: 58,
+        gainPeak: 0.24,
+        attack: 0.002,
+      });
+      playFilteredNoise(ctx, now, 0.022, {
+        filterType: 'bandpass',
+        freqStart: 3100,
+        q: 2.5,
+        gainPeak: 0.15,
+        attack: 0.002,
+      });
+      // Ascending golden bronze bell strikes (A5 -> C#6 -> E6 -> A6)
+      playMetallicBellStrike(ctx, now + 0.015, 880.0, 0.16, 0.42);
+      playMetallicBellStrike(ctx, now + 0.095, 1108.73, 0.17, 0.46);
+      playMetallicBellStrike(ctx, now + 0.175, 1318.51, 0.18, 0.56);
+      playMetallicBellStrike(ctx, now + 0.265, 1760.0, 0.2, 0.72);
+      triggerHaptic([32, 35, 65]);
       break;
     }
 
