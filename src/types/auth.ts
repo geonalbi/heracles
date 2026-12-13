@@ -4,6 +4,7 @@ export type ProfileVisibility = 'public' | 'private';
 export type UnitPreference = 'lb' | 'kg';
 export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
 export type PrimaryGoal = 'hypertrophy' | 'strength' | 'powerlifting' | 'general';
+export type ChampionGender = 'male' | 'female' | 'neutral';
 export type OAuthProvider = 'apple' | 'google' | 'meta';
 
 export type SocialPlatform =
@@ -40,6 +41,7 @@ export interface UserAccount {
   unitPreference: UnitPreference;
   experienceLevel: ExperienceLevel;
   primaryGoal: PrimaryGoal;
+  gender: ChampionGender;
   bodyweight: number | null;
   age: number | null;
   heightCm: number | null;

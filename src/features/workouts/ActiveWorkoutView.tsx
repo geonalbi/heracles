@@ -111,9 +111,12 @@ export function ActiveWorkoutView({
   const [sealTitleDraft, setSealTitleDraft] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const titleOffset = useChampionTitleOffset();
+  const championGender = currentUser?.gender ?? 'neutral';
   const championEpithet = useMemo(
-    () => generateChampionTitle(completedWorkouts, titleOffset).title,
-    [completedWorkouts, titleOffset],
+    () =>
+      generateChampionTitle(completedWorkouts, titleOffset, championGender)
+        .title,
+    [completedWorkouts, titleOffset, championGender],
   );
   const startedAt = activeWorkout?.startedAt ?? null;
 
@@ -448,6 +451,7 @@ export function ActiveWorkoutView({
     activeWorkout,
     completedWorkouts,
     titleRollCount,
+    championGender,
   );
 
   const handleRerollActiveTitle = () => {
@@ -457,6 +461,7 @@ export function ActiveWorkoutView({
       activeWorkout,
       completedWorkouts,
       nextRoll,
+      championGender,
     );
     playForgeSound('ironTap');
     onUpdateWorkout((prev) => ({ ...prev, title: nextSuggestion.title }));
@@ -477,6 +482,7 @@ export function ActiveWorkoutView({
       activeWorkout,
       completedWorkouts,
       nextRoll,
+      championGender,
     );
     playForgeSound('ironTap');
     setSealTitleDraft(nextSuggestion.title);

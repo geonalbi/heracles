@@ -1,4 +1,5 @@
 import type {
+  ChampionGender,
   ExperienceLevel,
   LifterProgressSummary,
   OAuthProviderMeta,
@@ -120,6 +121,7 @@ export const heraclesApi = {
     unitPreference?: UnitPreference;
     experienceLevel?: ExperienceLevel;
     primaryGoal?: PrimaryGoal;
+    gender?: ChampionGender;
     bodyweight?: number | null;
     bio?: string;
   }): Promise<AuthResponse> {
@@ -163,6 +165,7 @@ export const heraclesApi = {
     unitPreference?: UnitPreference;
     experienceLevel?: ExperienceLevel;
     primaryGoal?: PrimaryGoal;
+    gender?: ChampionGender;
     bodyweight?: number | null;
     age?: number | null;
     heightCm?: number | null;

@@ -398,9 +398,12 @@ export default function App() {
   );
 
   const titleOffset = useChampionTitleOffset();
+  const championGender = currentUser?.gender ?? 'neutral';
   const championEpithet = useMemo(
-    () => generateChampionTitle(completedWorkouts, titleOffset).title,
-    [completedWorkouts, titleOffset],
+    () =>
+      generateChampionTitle(completedWorkouts, titleOffset, championGender)
+        .title,
+    [completedWorkouts, titleOffset, championGender],
   );
 
   const handleStartWorkout = useCallback(
@@ -557,6 +560,8 @@ export default function App() {
         sanitized.title = generateWorkoutTitle(
           sanitized,
           completedWorkouts,
+          0,
+          currentUserRef.current?.gender ?? 'neutral',
         ).title.slice(0, 60);
       }
 
@@ -1021,6 +1026,7 @@ export default function App() {
             <ReportsView
               workouts={completedWorkouts}
               themeMode={themeMode}
+              gender={championGender}
               onStartMuscleLabour={handleStartMuscleLabour}
             />
           ) : (

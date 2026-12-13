@@ -5,12 +5,14 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import {
+  CHAMPION_GENDERS,
   EXPERIENCE_LEVELS,
   PRIMARY_GOALS,
   PROFILE_VISIBILITIES,
   UNIT_PREFERENCES,
   USER_ROLES,
   USER_STATUSES,
+  type ChampionGender,
   type ExperienceLevel,
   type PrimaryGoal,
   type ProfileVisibility,
@@ -232,6 +234,13 @@ export function isValidExperienceLevel(value: unknown): value is ExperienceLevel
 export function isValidPrimaryGoal(value: unknown): value is PrimaryGoal {
   return (
     typeof value === 'string' && (PRIMARY_GOALS as readonly string[]).includes(value)
+  );
+}
+
+export function isValidChampionGender(value: unknown): value is ChampionGender {
+  return (
+    typeof value === 'string' &&
+    (CHAMPION_GENDERS as readonly string[]).includes(value)
   );
 }
 

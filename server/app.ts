@@ -30,6 +30,7 @@ import {
   buildClearSessionCookie,
   buildSessionCookie,
   hashPassword,
+  isValidChampionGender,
   isValidExperienceLevel,
   isValidPrimaryGoal,
   isValidProfileVisibility,
@@ -469,6 +470,11 @@ export function createHeraclesServer(options: CreateAppOptions) {
           ? visibilityCandidate
           : 'public';
 
+        const genderCandidate = body.gender ?? 'neutral';
+        const gender = isValidChampionGender(genderCandidate)
+          ? genderCandidate
+          : 'neutral';
+
         const userId = randomUUID();
         const nowIso = new Date().toISOString();
         const passwordHash = hashPassword(password);
@@ -483,8 +489,8 @@ export function createHeraclesServer(options: CreateAppOptions) {
           `INSERT INTO users (
             id, email, email_verified, username, display_name, password_hash,
             role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
-            bodyweight, bio, last_login_at, created_at, updated_at
-          ) VALUES (?, ?, 0, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            gender, bodyweight, bio, last_login_at, created_at, updated_at
+          ) VALUES (?, ?, 0, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           userId,
           email,
           username,
@@ -496,6 +502,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
           unitPref as string,
           expLevel as string,
           goal as string,
+          gender,
           bwCheck.value,
           bioCheck.value,
           nowIso,
@@ -1011,6 +1018,17 @@ export function createHeraclesServer(options: CreateAppOptions) {
           }
         }
 
+        let nextGender = isValidChampionGender(ctx.viewer.gender)
+          ? ctx.viewer.gender
+          : 'neutral';
+        if (body.gender !== undefined) {
+          if (!isValidChampionGender(body.gender)) {
+            fieldErrors.gender = 'Gender must be male, female, or neutral.';
+          } else {
+            nextGender = body.gender;
+          }
+        }
+
         let nextBodyweight = ctx.viewer.bodyweight;
         if (body.bodyweight !== undefined) {
           const check = validateBodyweight(body.bodyweight);
@@ -1118,7 +1136,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
         await db.run(
           `UPDATE users
           SET display_name = ?, username = ?, avatar_url = ?, profile_visibility = ?, unit_preference = ?,
-              experience_level = ?, primary_goal = ?, bodyweight = ?, age = ?, height_cm = ?,
+              experience_level = ?, primary_goal = ?, gender = ?, bodyweight = ?, age = ?, height_cm = ?,
               address = ?, hobbies = ?, social_links_json = ?, bio = ?,
               updated_at = ?
           WHERE id = ?`,
@@ -1129,6 +1147,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
           nextUnit,
           nextExp,
           nextGoal,
+          nextGender,
           nextBodyweight,
           nextAge,
           nextHeightCm,

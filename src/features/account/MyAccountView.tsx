@@ -61,6 +61,7 @@ import {
   useChampionTitleOffset,
 } from '../../utils/mythicTitles';
 import type {
+  ChampionGender,
   ExperienceLevel,
   OAuthProviderMeta,
   PrimaryGoal,
@@ -73,6 +74,16 @@ import type {
 import type { WorkoutSession } from '../../types/fitness';
 import { OAuthSetupModal, ProviderGlyph } from '../auth/OAuthBrandIcons';
 import { PasswordStrengthMeter } from '../auth/PasswordStrengthMeter';
+
+const PROFILE_GENDER_OPTIONS: readonly {
+  value: ChampionGender;
+  label: string;
+  hint: string;
+}[] = [
+  { value: 'male', label: 'Male', hint: 'Lord / Warlord / King' },
+  { value: 'female', label: 'Female', hint: 'Goddess / Valkyrie / Queen' },
+  { value: 'neutral', label: 'Neutral', hint: 'Titan / Sovereign / Legend' },
+];
 
 const PROFILE_UNIT_OPTIONS: readonly SelectOption<UnitPreference>[] = [
   { value: 'kg', label: 'Kilograms (KG)' },
@@ -136,6 +147,9 @@ export function MyAccountView({
     user.experienceLevel,
   );
   const [primaryGoal, setPrimaryGoal] = useState<PrimaryGoal>(user.primaryGoal);
+  const [gender, setGender] = useState<ChampionGender>(
+    user.gender ?? 'neutral',
+  );
   const [bodyweight, setBodyweight] = useState(
     user.bodyweight !== null ? String(user.bodyweight) : '',
   );
@@ -225,6 +239,7 @@ export function MyAccountView({
         unitPreference,
         experienceLevel,
         primaryGoal,
+        gender,
         bodyweight: parsedBw,
         age: parsedAge,
         heightCm: parsedHeight,
@@ -405,8 +420,8 @@ export function MyAccountView({
   const [crestPickerOpen, setCrestPickerOpen] = useState(false);
   const titleOffset = useChampionTitleOffset();
   const championTitle = useMemo(
-    () => generateChampionTitle(completedWorkouts, titleOffset),
-    [completedWorkouts, titleOffset],
+    () => generateChampionTitle(completedWorkouts, titleOffset, gender),
+    [completedWorkouts, titleOffset, gender],
   );
 
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
@@ -553,7 +568,7 @@ export function MyAccountView({
               <span className="font-mono text-[8.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)] block">
                 ATLAS EPITHET // {championTitle.badge}
               </span>
-              <p className="font-display text-sm font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug break-words">
+              <p className="font-display text-[12.5px] sm:text-sm font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug break-words">
                 &ldquo;{championTitle.title}&rdquo;
               </p>
               <p className="font-mono text-[9.5px] text-[var(--h-muted)] leading-snug break-words mt-0.5">
@@ -851,6 +866,51 @@ export function MyAccountView({
               className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
             />
           </div>
+        </div>
+
+        {/* Gender // Mythic Title Style */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]">
+              GENDER // TITLE STYLE
+            </span>
+            <span className="font-mono text-[9px] text-[var(--h-gold)] truncate">
+              {PROFILE_GENDER_OPTIONS.find((o) => o.value === gender)?.hint}
+            </span>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label="Gender and mythic title style"
+            className="grid grid-cols-3 gap-1.5 bg-[var(--h-band)] border border-[var(--h-rule-strong)] p-1"
+          >
+            {PROFILE_GENDER_OPTIONS.map((opt) => {
+              const active = gender === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  id={`profile-gender-${opt.value}`}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    playForgeSound('ironTap');
+                    setGender(opt.value);
+                  }}
+                  className={[
+                    'min-h-10 px-2 py-1.5 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] transition-all active:scale-95 cursor-pointer',
+                    active
+                      ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
+                      : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                  ].join(' ')}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="font-mono text-[9.5px] text-[var(--h-faint)] leading-snug">
+            Tailors your Champion Epithet &amp; auto-generated Stele workout titles. Neutral = prefer not to say.
+          </p>
         </div>
 
         {/* Physical Vitals: Age, Height, Weight */}

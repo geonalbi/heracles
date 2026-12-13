@@ -833,6 +833,7 @@ export function UserCatalogView({
                           selectedProgress.dominantMuscle,
                           selectedProgress.totalLabours,
                           selectedProgress.userId,
+                          selectedUser.gender,
                         )}
                         &rdquo;
                       </span>

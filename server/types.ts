@@ -4,6 +4,7 @@ export type ProfileVisibility = 'public' | 'private';
 export type UnitPreference = 'lb' | 'kg';
 export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
 export type PrimaryGoal = 'hypertrophy' | 'strength' | 'powerlifting' | 'general';
+export type ChampionGender = 'male' | 'female' | 'neutral';
 export type OAuthProvider = 'apple' | 'google' | 'meta';
 
 export type AuditEvent =
@@ -33,6 +34,11 @@ export const PRIMARY_GOALS: readonly PrimaryGoal[] = [
   'strength',
   'powerlifting',
   'general',
+] as const;
+export const CHAMPION_GENDERS: readonly ChampionGender[] = [
+  'male',
+  'female',
+  'neutral',
 ] as const;
 export const OAUTH_PROVIDERS: readonly OAuthProvider[] = [
   'apple',
@@ -76,6 +82,7 @@ export interface UserRow {
   unit_preference: UnitPreference;
   experience_level: ExperienceLevel;
   primary_goal: PrimaryGoal;
+  gender: ChampionGender;
   bodyweight: number | null;
   age: number | null;
   height_cm: number | null;
@@ -148,6 +155,7 @@ export interface PublicUser {
   unitPreference: UnitPreference;
   experienceLevel: ExperienceLevel;
   primaryGoal: PrimaryGoal;
+  gender: ChampionGender;
   bodyweight: number | null;
   age: number | null;
   heightCm: number | null;

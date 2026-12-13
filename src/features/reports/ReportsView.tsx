@@ -1,6 +1,7 @@
 import { Check, Copy, Crown, Dices } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MarbleIntegrityMap } from '../../components/MarbleIntegrityMap';
+import type { ChampionGender } from '../../types/auth';
 import type { MuscleGroup, WorkoutSession } from '../../types/fitness';
 import { playForgeSound } from '../../utils/forgeAudio';
 import {
@@ -24,12 +25,14 @@ type ReportMode = 'monthly' | 'annual';
 interface ReportsViewProps {
   workouts: WorkoutSession[];
   themeMode: ThemeMode;
+  gender?: ChampionGender;
   onStartMuscleLabour?: (muscle: MuscleGroup) => void;
 }
 
 export function ReportsView({
   workouts,
   themeMode,
+  gender = 'neutral',
   onStartMuscleLabour,
 }: ReportsViewProps) {
   const [today] = useState(() => {
@@ -43,8 +46,8 @@ export function ReportsView({
   const titleOffset = useChampionTitleOffset();
 
   const championTitle = useMemo(
-    () => generateChampionTitle(workouts, titleOffset),
-    [workouts, titleOffset],
+    () => generateChampionTitle(workouts, titleOffset, gender),
+    [workouts, titleOffset, gender],
   );
 
   const availableYears = useMemo(() => getAvailableYears(workouts), [workouts]);
@@ -148,9 +151,9 @@ export function ReportsView({
         id="atlas-champion-title-card"
         className="safe-x pb-3 bg-[var(--h-canvas)]"
       >
-        <div className="border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-gold)] bg-[var(--h-surface)] p-3 flex items-start justify-between gap-2.5">
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center flex-wrap gap-1.5">
+        <div className="border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-gold)] bg-[var(--h-surface)] p-3 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center flex-wrap gap-1.5 min-w-0">
               <span className="inline-flex items-center gap-1 font-mono text-[9px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)]">
                 <Crown className="w-3 h-3 shrink-0" />
                 CHAMPION EPITHET
@@ -159,30 +162,30 @@ export function ReportsView({
                 {championTitle.badge}
               </span>
             </div>
-            <p
-              id="atlas-champion-title-text"
-              className="font-display text-base sm:text-lg font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug break-words"
+            <button
+              id="atlas-reroll-title-btn"
+              type="button"
+              onClick={() => {
+                playForgeSound('ironTap');
+                bumpChampionTitleOffset();
+              }}
+              title="Reroll another earned Champion title"
+              aria-label="Reroll Champion title"
+              className="min-h-8 px-2 py-1 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
             >
-              &ldquo;{championTitle.title}&rdquo;
-            </p>
-            <p className="font-mono text-[10px] text-[var(--h-muted)] leading-snug break-words">
-              {championTitle.subtitle}
-            </p>
+              <Dices className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+              Reroll
+            </button>
           </div>
-          <button
-            id="atlas-reroll-title-btn"
-            type="button"
-            onClick={() => {
-              playForgeSound('ironTap');
-              bumpChampionTitleOffset();
-            }}
-            title="Reroll another earned Champion title"
-            aria-label="Reroll Champion title"
-            className="min-h-9 px-2.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+          <p
+            id="atlas-champion-title-text"
+            className="font-display text-[13px] sm:text-base font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug break-words"
           >
-            <Dices className="w-3.5 h-3.5 text-[var(--h-accent)]" />
-            Reroll
-          </button>
+            &ldquo;{championTitle.title}&rdquo;
+          </p>
+          <p className="font-mono text-[10px] text-[var(--h-muted)] leading-snug break-words">
+            {championTitle.subtitle}
+          </p>
         </div>
       </section>
 

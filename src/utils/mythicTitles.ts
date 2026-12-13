@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { ChampionGender } from '../types/auth';
 import type { MuscleGroup, WorkoutSession } from '../types/fitness';
 import {
   calculateExerciseVolume,
@@ -10,6 +11,15 @@ import {
 
 const TITLE_OFFSET_KEY = 'heracles_champion_title_offset';
 const TITLE_OFFSET_EVENT = 'heracles-champion-title-offset-change';
+
+type GenderedPool = Record<ChampionGender, readonly string[]>;
+
+function normalizeGender(gender?: ChampionGender | null): ChampionGender {
+  if (gender === 'male' || gender === 'female' || gender === 'neutral') {
+    return gender;
+  }
+  return 'neutral';
+}
 
 export function getChampionTitleOffset(): number {
   if (typeof window === 'undefined') return 0;
@@ -120,78 +130,263 @@ function uniqueStrings(items: string[]): string[] {
   return out;
 }
 
-const CHAMPION_MUSCLE_TITLES: Record<MuscleGroup, readonly string[]> = {
-  Glutes: [
-    'Boulder Booty Champion',
-    'Peach-of-Olympus Architect',
-    'Rear-Guard Colossus',
-    'CEO of Shelf-Building',
-    'Glute-Bridge Seismograph',
+const STARTER_TITLES: GenderedPool = {
+  male: [
+    'Unforged Spartan Rookie',
+    'Chalk-Free Squire',
+    'Couch-to-Colosseum Gladiator',
+    'Fresh Bronze Recruit',
   ],
-  Chest: [
-    'Armored Chestplate Sovereign',
-    'Pec-Popping Centurion',
-    'Monarch of International Chest Day',
-    'Bronze Boobplate Blacksmith',
-    'Lord of the Upper Shelf',
+  female: [
+    'Unforged Amazon Initiate',
+    'Chalk-Free Shieldmaiden',
+    'Couch-to-Olympus Valkyrie',
+    'Rising Athena of Iron',
   ],
-  Back: [
-    'Human Dorito Architect',
-    'Doorframe-Scraping Titan',
-    'Cobra-Lat Sovereign',
-    'Wingspan of Icarus',
-    'Turtleshell Back Warlord',
+  neutral: [
+    'Unforged Demigod',
+    'Chalk-Free Initiate',
+    'Couch-to-Colosseum Rookie',
+    'Fresh Marble Slab',
   ],
-  Shoulders: [
-    '3D Boulder-Delt Titan',
-    'Cannonball-Shoulder Colossus',
-    'Sideways-Through-Doors Champion',
-    "Atlas's Favorite Apprentice",
-    'Overhead Sky-Pusher',
-  ],
-  Quadriceps: [
-    'Quadzilla of Olympus',
-    'Denim-Destroying Colossus',
-    'Thunder-Thigh Centurion',
-    'Staircase-Dreading Sovereign',
-    'Tree-Trunk Warlord',
-  ],
-  Hamstrings: [
-    'Posterior-Chain Phantom',
-    'Hamstring-Guitar-String Hero',
-    'RDL-Addicted Demigod',
-    'Hinge-Powered Menace',
-  ],
-  Biceps: [
-    'Sleeve-Ripping Menace',
-    'Curl-Rack Landlord',
-    'Peak-Bicep Cartographer',
-    'Sun-Out Guns-Out Oracle',
-  ],
-  Triceps: [
-    'Horseshoe-Arm Architect',
-    'Lockout-Obsessed Warlord',
-    'Two-Thirds-of-the-Arm Sovereign',
-    'Dip-Belt Demigod',
-  ],
-  Calves: [
-    'Mythical Calf Haver',
-    'Diamond-Calf Unicorn',
-    'Tiptoe Titan of Mount Olympus',
-    'High-Insertion Defier',
-  ],
-  Core: [
-    'Marble-Washboard Sculptor',
-    'Six-Pack-in-Stone Architect',
-    'Bracing-Belt Optional Legend',
-    'Crunch-Powered Demigod',
-  ],
-  'Full Body': [
-    'Chaos-Lifting Polymath',
-    'Swiss-Army Demigod',
-    'Equal-Opportunity Iron Menace',
-    'Twelve-Labours Speedrunner',
-  ],
+};
+
+const CHAMPION_MUSCLE_TITLES: Record<MuscleGroup, GenderedPool> = {
+  Glutes: {
+    male: [
+      'Boulder Booty Baron',
+      'King of the Glute Bridge',
+      'Rear-Guard Centurion',
+      'Sir Squats-a-Lot of Olympus',
+      'Glute-Bridge Warlord',
+    ],
+    female: [
+      'Glute Goddess of Olympus',
+      'Empress of the Peach',
+      'Queen of the Hip Thrust',
+      'Valkyrie of the Shelf',
+      'Aphrodite of Heavy Iron',
+    ],
+    neutral: [
+      'Boulder Booty Champion',
+      'Peach-of-Olympus Architect',
+      'Rear-Guard Colossus',
+      'CEO of Shelf-Building',
+      'Glute-Bridge Seismograph',
+    ],
+  },
+  Chest: {
+    male: [
+      'Armored Chestplate Baron',
+      'Lord of the Upper Shelf',
+      'Sir Presses-a-Lot',
+      'Bronze Boobplate Blacksmith',
+      'Pec-Popping Centurion',
+    ],
+    female: [
+      'Shieldmaiden of the Bench',
+      'Queen of International Chest Day',
+      'Amazon Pressing Empress',
+      'Athena of the Barbell',
+      'Lady of the Upper Shelf',
+    ],
+    neutral: [
+      'Armored Chestplate Sovereign',
+      'Monarch of International Chest Day',
+      'Pec-Popping Colossus',
+      'Bench-Pressing Architect',
+      'Bronze Cuirass Forger',
+    ],
+  },
+  Back: {
+    male: [
+      'Doorframe-Scraping Warlord',
+      'Turtleshell Back Baron',
+      'Cobra-Lat King',
+      'Human Dorito Centurion',
+      'Wingspan Lord of Icarus',
+    ],
+    female: [
+      'Lady of the Lat Spread',
+      'Winged Valkyrie of Iron',
+      'Cobra-Back Empress',
+      'Amazon Rowing Queen',
+      'Doorframe-Testing Goddess',
+    ],
+    neutral: [
+      'Human Dorito Architect',
+      'Doorframe-Scraping Titan',
+      'Cobra-Lat Sovereign',
+      'Wingspan of Icarus',
+      'Spinal-Armor Colossus',
+    ],
+  },
+  Shoulders: {
+    male: [
+      '3D Boulder-Delt Warlord',
+      'Cannonball-Shoulder Baron',
+      'Sideways-Through-Doors King',
+      "Atlas's Heaviest Son",
+      'Overhead Sky-Pushing Centurion',
+    ],
+    female: [
+      'Boulder-Delt Goddess',
+      'Amazon of the Overhead Press',
+      'Cannonball-Shoulder Queen',
+      'Valkyrie of 3D Delts',
+      'Athena Holding the Sky',
+    ],
+    neutral: [
+      '3D Boulder-Delt Titan',
+      'Cannonball-Shoulder Colossus',
+      'Sideways-Through-Doors Champion',
+      "Atlas's Favorite Apprentice",
+      'Overhead Sky-Pusher',
+    ],
+  },
+  Quadriceps: {
+    male: [
+      'Quadzilla King of Olympus',
+      'Tree-Trunk Warlord',
+      'Thunder-Thigh Centurion',
+      'Denim-Destroying Baron',
+      'Lord of the Squat Rack',
+    ],
+    female: [
+      'Quadzilla Queen of Olympus',
+      'Valkyrie of the Squat Rack',
+      'Thunder-Thigh Empress',
+      'Amazon Leg-Day Royalty',
+      'Goddess of Heavy Squats',
+    ],
+    neutral: [
+      'Quadzilla of Olympus',
+      'Denim-Destroying Colossus',
+      'Staircase-Dreading Sovereign',
+      'Gravity-Defying Squat Titan',
+      'Tree-Trunk Architect',
+    ],
+  },
+  Hamstrings: {
+    male: [
+      'Posterior-Chain Warlord',
+      'RDL-Addicted Gladiator',
+      'Hamstring-Steel Centurion',
+      'Baron of the Heavy Hinge',
+    ],
+    female: [
+      'Queen of the Heavy RDL',
+      'Posterior-Chain Valkyrie',
+      'Athena of the Hip Hinge',
+      'Empress of Iron Hamstrings',
+    ],
+    neutral: [
+      'Posterior-Chain Phantom',
+      'Hamstring-Guitar-String Hero',
+      'RDL-Addicted Demigod',
+      'Hinge-Powered Menace',
+    ],
+  },
+  Biceps: {
+    male: [
+      'Sleeve-Ripping Centurion',
+      'Curl-Rack Landlord',
+      'King of the Gun Show',
+      'Peak-Bicep Warlord',
+    ],
+    female: [
+      'Bicep Valkyrie of Olympus',
+      'Sleeve-Testing Empress',
+      'Queen of the Curl Rack',
+      'Amazon Arm-Day Icon',
+    ],
+    neutral: [
+      'Sleeve-Ripping Menace',
+      'Curl-Rack Sovereign',
+      'Peak-Bicep Cartographer',
+      'Sun-Out Guns-Out Oracle',
+    ],
+  },
+  Triceps: {
+    male: [
+      'Horseshoe-Arm Warlord',
+      'Lockout-Obsessed Baron',
+      'Dip-Belt Gladiator',
+      'Lord of the Heavy Lockout',
+    ],
+    female: [
+      'Horseshoe-Arm Goddess',
+      'Lockout-Obsessed Valkyrie',
+      'Queen of Heavy Dips',
+      'Shieldmaiden of Tricep Steel',
+    ],
+    neutral: [
+      'Horseshoe-Arm Architect',
+      'Lockout-Obsessed Sovereign',
+      'Two-Thirds-of-the-Arm Legend',
+      'Dip-Belt Demigod',
+    ],
+  },
+  Calves: {
+    male: [
+      'Mythical Calf Baron',
+      'Diamond-Calf Gladiator',
+      'Tiptoe Warlord of Olympus',
+      'Lord of High Insertions',
+    ],
+    female: [
+      'Diamond-Calf Goddess',
+      'Mythical Calf Empress',
+      'Valkyrie of Steel Calves',
+      'Olympian Tiptoe Queen',
+    ],
+    neutral: [
+      'Mythical Calf Haver',
+      'Diamond-Calf Unicorn',
+      'Tiptoe Titan of Mount Olympus',
+      'High-Insertion Defier',
+    ],
+  },
+  Core: {
+    male: [
+      'Marble-Washboard Gladiator',
+      'Six-Pack-in-Stone Baron',
+      'Bracing-Belt Optional King',
+      'Iron-Core Centurion',
+    ],
+    female: [
+      'Marble-Core Goddess',
+      'Sculpted-Steel Valkyrie',
+      'Queen of Unbreakable Bracing',
+      'Athena of the Iron Core',
+    ],
+    neutral: [
+      'Marble-Washboard Sculptor',
+      'Six-Pack-in-Stone Architect',
+      'Bracing-Belt Optional Legend',
+      'Crunch-Powered Demigod',
+    ],
+  },
+  'Full Body': {
+    male: [
+      'All-Iron Gladiator King',
+      'Twelve-Labours Warlord',
+      'Chaos-Lifting Centurion',
+      'Swiss-Army Spartan',
+    ],
+    female: [
+      'All-Iron Amazon Empress',
+      'Twelve-Labours Valkyrie',
+      'Athena of Total Strength',
+      'Chaos-Lifting Goddess',
+    ],
+    neutral: [
+      'Chaos-Lifting Polymath',
+      'Swiss-Army Demigod',
+      'Equal-Opportunity Iron Menace',
+      'Twelve-Labours Speedrunner',
+    ],
+  },
 };
 
 const CHAMPION_MUSCLE_BADGES: Record<MuscleGroup, string> = {
@@ -206,6 +401,93 @@ const CHAMPION_MUSCLE_BADGES: Record<MuscleGroup, string> = {
   Calves: 'CALF UNICORN',
   Core: 'MARBLE CORE',
   'Full Body': 'ALL-IRON POLYMATH',
+};
+
+const SPLIT_LEG_TITLES: GenderedPool = {
+  male: [
+    'Never-Skipped-Leg-Day King',
+    'Wheelchair-Out-of-the-Gym Baron',
+    'Pants-Splitting Warlord',
+    'Lord of Lower-Body Thunder',
+  ],
+  female: [
+    'Leg-Day Goddess of Olympus',
+    'Queen Who Never Skips Legs',
+    'Lower-Body Valkyrie Empress',
+    'Amazon of Heavy Squats',
+  ],
+  neutral: [
+    'Never-Skipped-Leg-Day Legend',
+    'Wheelchair-Out-of-the-Gym VIP',
+    'Pants-Splitting Colossus',
+    'Gravity’s Arch-Nemesis',
+  ],
+};
+
+const SPLIT_PUSH_TITLES: GenderedPool = {
+  male: [
+    'Mirror-Muscle Baron',
+    'Front-Facing Bronze God',
+    'Sir Presses-a-Lot',
+    'Armored Torso Warlord',
+  ],
+  female: [
+    'Push-Day Goddess',
+    'Shieldmaiden of the Press',
+    'Empress of Upper-Body Steel',
+    'Athena of the Bench',
+  ],
+  neutral: [
+    'Mirror-Muscle Monarch',
+    'Pushing-Problems-Away Pro',
+    'Front-Facing Marble Titan',
+    'Armored Torso Sovereign',
+  ],
+};
+
+const SPLIT_PULL_TITLES: GenderedPool = {
+  male: [
+    'Grip-Strength Warlord',
+    'Pull-Up-Bar Landlord',
+    'King of Heavy Rows',
+    'Back-Day Centurion',
+  ],
+  female: [
+    'Pull-Up-Bar Empress',
+    'Valkyrie of Grip Strength',
+    'Queen of Heavy Rows',
+    'Lady of the Lat Spread',
+  ],
+  neutral: [
+    'Grip-Strength Goblin',
+    'Pull-Up-Bar Sovereign',
+    'Human Dorito Blueprint',
+    'Gravity-Defying Pull Titan',
+  ],
+};
+
+const SPLIT_ARM_TITLES: GenderedPool = {
+  male: [
+    'Emergency Gun-Show Baron',
+    'Sleeve-Destroying Warlord',
+    'King of Curls & Lockouts',
+  ],
+  female: [
+    'Arm-Day Valkyrie',
+    'Sleeve-Testing Goddess',
+    'Queen of Biceps & Triceps',
+  ],
+  neutral: [
+    'Emergency Gun-Show Director',
+    'Sleeve-Destroying Demigod',
+    'Biceps & Triceps Tax Collector',
+  ],
+};
+
+const BALANCED_TITLES: GenderedPool = {
+  male: ['Vitruvian Bronze Gladiator', 'Symmetrical Spartan King'],
+  female: ['Athena of Balanced Steel', 'Symmetrical Olympian Goddess'],
+  neutral: ['Symmetrical Marble Statue', 'Vitruvian Iron Sovereign'],
 };
 
 interface MuscleStat {
@@ -308,19 +590,17 @@ function findBestLiftRecords(workouts: WorkoutSession[]): BestLiftRecord[] {
 }
 
 /**
- * Generates a witty, routine- and PR-driven Champion title from Atlas history.
+ * Generates a witty, routine-, PR-, and gender-tailored Champion title from Atlas history.
  */
 export function generateChampionTitle(
   workouts: WorkoutSession[],
   variantOffset = 0,
+  gender: ChampionGender = 'neutral',
 ): ChampionTitleResult {
+  const resolvedGender = normalizeGender(gender);
+
   if (workouts.length === 0) {
-    const starterPool = [
-      'Unforged Demigod',
-      'Chalk-Free Initiate',
-      'Couch-to-Colosseum Rookie',
-      'Fresh Marble Slab',
-    ];
+    const starterPool = STARTER_TITLES[resolvedGender];
     const { chosen, alternates } = pickFromPool(starterPool, 7, variantOffset);
     return {
       title: chosen,
@@ -377,49 +657,39 @@ export function generateChampionTitle(
 
   // 1. Dominant muscle specialization (the hero signal!)
   if (topMuscle && (topMuscle.score >= 0.28 || ranked.length === 1)) {
-    candidatePool.push(...CHAMPION_MUSCLE_TITLES[topMuscle.muscle]);
+    candidatePool.push(...CHAMPION_MUSCLE_TITLES[topMuscle.muscle][resolvedGender]);
     const pct = Math.round(topMuscle.score * 100);
     reasonBits.push(`${pct}% focus on ${topMuscle.muscle}`);
   } else if (legShare >= 0.52) {
     badge = 'LEG DAY ROYALTY';
-    candidatePool.push(
-      'Never-Skipped-Leg-Day Legend',
-      'Wheelchair-Out-of-the-Gym VIP',
-      'Pants-Splitting Colossus',
-      'Gravity’s Arch-Nemesis',
-    );
+    candidatePool.push(...SPLIT_LEG_TITLES[resolvedGender]);
     reasonBits.push(`${Math.round(legShare * 100)}% lower-body dominance`);
   } else if (pushShare >= 0.56) {
-    badge = 'PUSH MONARCH';
-    candidatePool.push(
-      'Mirror-Muscle Monarch',
-      'Pushing-Problems-Away Pro',
-      'Front-Facing Marble God',
-      'Armored Torso Aristocrat',
-    );
+    badge =
+      resolvedGender === 'female'
+        ? 'PUSH EMPRESS'
+        : resolvedGender === 'male'
+          ? 'PUSH WARLORD'
+          : 'PUSH MONARCH';
+    candidatePool.push(...SPLIT_PUSH_TITLES[resolvedGender]);
     reasonBits.push(`${Math.round(pushShare * 100)}% push-day workload`);
   } else if (pullShare >= 0.52) {
-    badge = 'PULL WARLORD';
-    candidatePool.push(
-      'Grip-Strength Goblin',
-      'Pull-Up-Bar Landlord',
-      'Human Dorito Blueprint',
-      'Gravity-Defying Pull Sovereign',
-    );
+    badge =
+      resolvedGender === 'female'
+        ? 'PULL VALKYRIE'
+        : resolvedGender === 'male'
+          ? 'PULL WARLORD'
+          : 'PULL SOVEREIGN';
+    candidatePool.push(...SPLIT_PULL_TITLES[resolvedGender]);
     reasonBits.push(`${Math.round(pullShare * 100)}% pull-day workload`);
   } else if (armShare >= 0.42) {
     badge = 'GUN SHOW VIP';
-    candidatePool.push(
-      'Emergency Gun-Show Director',
-      'Sleeve-Destroying Demigod',
-      'Biceps & Triceps Tax Collector',
-    );
+    candidatePool.push(...SPLIT_ARM_TITLES[resolvedGender]);
     reasonBits.push(`${Math.round(armShare * 100)}% arm specialization`);
   } else if (topMuscle) {
     candidatePool.push(
-      'Symmetrical Marble Statue',
-      'Vitruvian Iron Sovereign',
-      ...CHAMPION_MUSCLE_TITLES[topMuscle.muscle].slice(0, 2),
+      ...BALANCED_TITLES[resolvedGender],
+      ...CHAMPION_MUSCLE_TITLES[topMuscle.muscle][resolvedGender].slice(0, 2),
     );
     reasonBits.push(
       secondMuscle
@@ -436,16 +706,40 @@ export function generateChampionTitle(
       (lname.includes('hip thrust') || lname.includes('glute')) &&
       w >= 80
     ) {
-      candidatePool.unshift('Boulder Booty Champion', 'Glute-Bridge Seismograph');
+      if (resolvedGender === 'female') {
+        candidatePool.unshift('Glute Goddess of Olympus', 'Queen of the Hip Thrust');
+      } else if (resolvedGender === 'male') {
+        candidatePool.unshift('Boulder Booty Baron', 'King of the Glute Bridge');
+      } else {
+        candidatePool.unshift('Boulder Booty Champion', 'Glute-Bridge Seismograph');
+      }
       reasonBits.push(`PR: ${w} kg ${heaviestLift.exerciseName}`);
-    } else if (lname.includes('bench') && w >= 80) {
-      candidatePool.push('Bench-Pressing Warlord', 'Armored Chestplate Sovereign');
+    } else if (lname.includes('bench') && w >= 60) {
+      if (resolvedGender === 'female') {
+        candidatePool.push('Queen of the Bench Press', 'Athena of the Barbell');
+      } else if (resolvedGender === 'male') {
+        candidatePool.push('Bench-Pressing Warlord', 'Sir Presses-a-Lot');
+      } else {
+        candidatePool.push('Bench-Pressing Sovereign', 'Armored Chestplate Titan');
+      }
       reasonBits.push(`PR: ${w} kg ${heaviestLift.exerciseName}`);
-    } else if ((lname.includes('deadlift') || lname.includes('rdl')) && w >= 100) {
-      candidatePool.push('Floor-Peeling Titan', 'Tectonic Plate Lifter');
+    } else if ((lname.includes('deadlift') || lname.includes('rdl')) && w >= 90) {
+      if (resolvedGender === 'female') {
+        candidatePool.push('Queen of the Deadlift', 'Floor-Peeling Valkyrie');
+      } else if (resolvedGender === 'male') {
+        candidatePool.push('Deadlift Warlord', 'Floor-Peeling Gladiator');
+      } else {
+        candidatePool.push('Floor-Peeling Titan', 'Tectonic Plate Lifter');
+      }
       reasonBits.push(`PR: ${w} kg ${heaviestLift.exerciseName}`);
-    } else if (lname.includes('squat') && w >= 90) {
-      candidatePool.push('Quadzilla of Olympus', 'Gravity’s Worst Nightmare');
+    } else if (lname.includes('squat') && w >= 80) {
+      if (resolvedGender === 'female') {
+        candidatePool.push('Quadzilla Queen of Olympus', 'Valkyrie of the Squat Rack');
+      } else if (resolvedGender === 'male') {
+        candidatePool.push('Quadzilla King of Olympus', 'Lord of the Squat Rack');
+      } else {
+        candidatePool.push('Quadzilla of Olympus', 'Gravity’s Worst Nightmare');
+      }
       reasonBits.push(`PR: ${w} kg ${heaviestLift.exerciseName}`);
     } else if (w >= 60) {
       reasonBits.push(`Top PR: ${w} kg ${heaviestLift.exerciseName}`);
@@ -454,10 +748,22 @@ export function generateChampionTitle(
 
   // 3. Quirky training habit flavor titles
   if (workouts.length >= 2 && nightRatio >= 0.45) {
-    candidatePool.push('Midnight Iron Goblin', 'Vampire of the Squat Rack');
+    if (resolvedGender === 'female') {
+      candidatePool.push('Midnight Iron Siren', 'Moonlit Valkyrie of the Rack');
+    } else if (resolvedGender === 'male') {
+      candidatePool.push('Midnight Iron Warlord', 'Nocturnal Gladiator of the Rack');
+    } else {
+      candidatePool.push('Midnight Iron Goblin', 'Vampire of the Squat Rack');
+    }
     reasonBits.push('Night-owl lifter');
   } else if (workouts.length >= 2 && dawnRatio >= 0.45) {
-    candidatePool.push('5AM Rooster of Olympus', 'Pre-Sunrise Iron Menace');
+    if (resolvedGender === 'female') {
+      candidatePool.push('5AM Dawn Valkyrie', 'Pre-Sunrise Iron Goddess');
+    } else if (resolvedGender === 'male') {
+      candidatePool.push('5AM Rooster of Olympus', 'Pre-Sunrise Iron Baron');
+    } else {
+      candidatePool.push('5AM Dawn Grinder', 'Pre-Sunrise Iron Menace');
+    }
     reasonBits.push('Early-dawn grinder');
   }
 
@@ -467,17 +773,35 @@ export function generateChampionTitle(
 
   if (repSetCount >= 10 && avgReps >= 13) {
     candidatePool.push('Eternal Pump Sommelier', 'Lactate-Threshold Enjoyer');
-  } else if (repSetCount >= 10 && avgReps <= 5.5 && heaviestLift && heaviestLift.weightKg >= 60) {
-    candidatePool.push('Chalk-Cloud Conjurer', 'Low-Rep Heavy-Metal Sovereign');
+  } else if (
+    repSetCount >= 10 &&
+    avgReps <= 5.5 &&
+    heaviestLift &&
+    heaviestLift.weightKg >= 60
+  ) {
+    candidatePool.push(
+      resolvedGender === 'female'
+        ? 'Heavy-Metal Iron Empress'
+        : resolvedGender === 'male'
+          ? 'Heavy-Metal Iron Warlord'
+          : 'Low-Rep Heavy-Metal Sovereign',
+      'Chalk-Cloud Conjurer',
+    );
   }
 
   if (totalVolume >= 50000) {
-    candidatePool.push('Forklift-Certified Demigod');
+    candidatePool.push(
+      resolvedGender === 'female'
+        ? 'Forklift-Certified Goddess'
+        : resolvedGender === 'male'
+          ? 'Forklift-Certified Gladiator'
+          : 'Forklift-Certified Demigod',
+    );
   }
 
   const deduped = uniqueStrings(candidatePool);
   const seed = hashString(
-    `${workouts.length}-${totalSets}-${topMuscle?.muscle ?? 'none'}-${heaviestLift?.weightKg ?? 0}`,
+    `${workouts.length}-${totalSets}-${topMuscle?.muscle ?? 'none'}-${heaviestLift?.weightKg ?? 0}-${resolvedGender}`,
   );
   const { chosen, alternates } = pickFromPool(deduped, seed, variantOffset);
 
@@ -494,88 +818,270 @@ export function generateChampionTitle(
   };
 }
 
-const WORKOUT_MUSCLE_TITLES: Record<MuscleGroup, readonly string[]> = {
-  Chest: [
-    'Armored Chesticles',
-    'Bronze Boobplate Forging',
-    'Pec-Popping Symposium',
-    'Operation: Shelf Life',
-    'Tectonic Pec-Tonics',
-    'Bench Press Therapy',
-    'Bouncing Quarters Off Bronze',
-    'Upper-Chest Propaganda',
-  ],
-  Glutes: [
-    'Boulder Booty Blueprint',
-    'Operation: Break the Jeans',
-    'Seismic Glute Awakening',
-    'Peach of Olympus Forge',
-    'Strictly Cheeky Business',
-    'Glute-Bridge Earthquake',
-    'Rear-Guard Reinforcement',
-    'Building a Shelf for Zeus',
-  ],
-  Quadriceps: [
-    'Stairs Are Cancelled Tomorrow',
-    'Quadzilla Summoning Ritual',
-    'Waddling Out of Olympus',
-    'Goodbye, Walking Normally',
-    'Tree-Trunk Cultivation',
-    'Knee-Sleeve War Crimes',
-  ],
-  Hamstrings: [
-    'Hamstring Guitar Strings',
-    'RDL & Emotional Damage',
-    'Hinge-Powered Destruction',
-    'Posterior Chain Meltdown',
-    'Sitting Down Will Hurt',
-  ],
-  Back: [
-    'Human Dorito Construction',
-    'Doorframe Clearance Hazard',
-    'Rowing Back to Ancient Greece',
-    'Wingspan Expansion Project',
-    'Lat-Spread Aviation Test',
-    'Spinal Armor Foundry',
-  ],
-  Shoulders: [
-    'Boulder-Shoulder Smelting',
-    'Cannonball Delt Delivery',
-    'Overhead-Pressing the Sky',
-    'Lateral-Raise Purgatory',
-    '3D-Delt Propaganda',
-  ],
-  Biceps: [
-    'Sleeve-Ripping Ceremony',
-    'Strictly Vanity & Curls',
-    'Curl-Rack Squatting Rights',
-    'Bicep Peak Expedition',
-    'Emergency Gun-Show Prep',
-  ],
-  Triceps: [
-    'Horseshoe Blacksmithing',
-    'Lockout & Loaded',
-    'Tricep-Dip Diplomacy',
-    'Two-Thirds-of-the-Arm Riot',
-  ],
-  Calves: [
-    'Operation: Finally Grow Calves',
-    'The Mythical Calf Hunt',
-    'Tiptoeing Through Valhalla',
-    'Diamond-Calf Manifestation',
-  ],
-  Core: [
-    'Laughing Will Hurt Tomorrow',
-    'Washboard Masonry',
-    'Ab-Sculpting & Coughing Pain',
-    'Six-Pack-in-Stone Session',
-  ],
-  'Full Body': [
-    'Full-Body Buffet of Pain',
-    'All-Muscles-Invited Chaos',
-    'Twelve Labours Speedrun',
-    'Zero-Mercy Olympian Rampage',
-  ],
+const WORKOUT_MUSCLE_TITLES: Record<MuscleGroup, GenderedPool> = {
+  Chest: {
+    male: [
+      'Armored Chesticles',
+      'Bronze Boobplate Forging',
+      'Bouncing Quarters Off Bronze',
+      "Sir Presses-a-Lot's Decree",
+      'Pec-Popping Symposium',
+      'Bench Press Therapy',
+      'Upper-Chest Propaganda',
+      'Operation: Shelf Life',
+    ],
+    female: [
+      'Shieldmaiden Chestplate Forge',
+      'Amazon Pressing Ritual',
+      'Bench Press Royalty',
+      'Upper-Body Goddess Blitz',
+      'Valkyrie Chest Day',
+      'Pushing Gravity Aside',
+      'Athena Pressing Protocol',
+      'Iron Cuirass Session',
+    ],
+    neutral: [
+      'Armored Chestplate Forging',
+      'Pec-Popping Symposium',
+      'Bench Press Therapy',
+      'Operation: Shelf Life',
+      'Tectonic Pec-Tonics',
+      'Upper-Chest Propaganda',
+      'Pushing Gravity Aside',
+      'Iron Cuirass Session',
+    ],
+  },
+  Glutes: {
+    male: [
+      'Boulder Booty Blueprint',
+      'Rear-Guard Reinforcement',
+      'Operation: Break the Jeans',
+      'Glute-Bridge Earthquake',
+      'Strictly Cheeky Business',
+      'Building a Shelf for Zeus',
+      'Seismic Glute Awakening',
+    ],
+    female: [
+      'Goddess-Tier Glute Blueprint',
+      'Empress of the Peach Forge',
+      'Operation: Break the Leggings',
+      'Seismic Glute Awakening',
+      'Glute-Bridge Earthquake',
+      'Crown of the Shelf',
+      'Aphrodite Hip-Thrust Riot',
+      'Peach of Olympus Forge',
+    ],
+    neutral: [
+      'Boulder Booty Blueprint',
+      'Peach of Olympus Forge',
+      'Seismic Glute Awakening',
+      'Glute-Bridge Earthquake',
+      'Strictly Cheeky Business',
+      'Rear-Guard Reinforcement',
+      'Building a Shelf for Zeus',
+    ],
+  },
+  Quadriceps: {
+    male: [
+      'Stairs Are Cancelled Tomorrow',
+      'Quadzilla King Summoning',
+      'Waddling Out of Olympus',
+      'Tree-Trunk Cultivation',
+      'Knee-Sleeve War Crimes',
+      'Goodbye, Walking Normally',
+    ],
+    female: [
+      'Quadzilla Queen Summoning',
+      'Stairs Are Cancelled Tomorrow',
+      'Valkyrie Squat-Rack Domination',
+      'Leg-Day Goddess Ritual',
+      'Goodbye, Walking Normally',
+      'Waddling Out of Olympus',
+    ],
+    neutral: [
+      'Stairs Are Cancelled Tomorrow',
+      'Quadzilla Summoning Ritual',
+      'Waddling Out of Olympus',
+      'Goodbye, Walking Normally',
+      'Tree-Trunk Cultivation',
+      'Knee-Sleeve War Crimes',
+    ],
+  },
+  Hamstrings: {
+    male: [
+      'Hamstring Guitar Strings',
+      'RDL & Emotional Damage',
+      'Hinge-Powered Destruction',
+      'Posterior Chain Meltdown',
+      'Sitting Down Will Hurt',
+    ],
+    female: [
+      'Empress RDL Masterclass',
+      'Hamstring Guitar Strings',
+      'Hinge-Powered Goddess Shift',
+      'Posterior Chain Meltdown',
+      'Sitting Down Will Hurt',
+    ],
+    neutral: [
+      'Hamstring Guitar Strings',
+      'RDL & Emotional Damage',
+      'Hinge-Powered Destruction',
+      'Posterior Chain Meltdown',
+      'Sitting Down Will Hurt',
+    ],
+  },
+  Back: {
+    male: [
+      'Human Dorito Construction',
+      'Doorframe Clearance Hazard',
+      'Rowing Back to Ancient Greece',
+      'Wingspan Expansion Project',
+      'Lat-Spread Aviation Test',
+      'Spinal Armor Foundry',
+    ],
+    female: [
+      'Valkyrie Wingspan Expansion',
+      'Sculpted-Back Goddess Shift',
+      'Rowing Back to Ancient Greece',
+      'Lat-Spread Aviation Test',
+      'Amazon Pull-Day Foundry',
+      'Doorframe Clearance Hazard',
+    ],
+    neutral: [
+      'Human Dorito Construction',
+      'Doorframe Clearance Hazard',
+      'Rowing Back to Ancient Greece',
+      'Wingspan Expansion Project',
+      'Lat-Spread Aviation Test',
+      'Spinal Armor Foundry',
+    ],
+  },
+  Shoulders: {
+    male: [
+      'Boulder-Shoulder Smelting',
+      'Cannonball Delt Delivery',
+      'Overhead-Pressing the Sky',
+      'Lateral-Raise Purgatory',
+      '3D-Delt Propaganda',
+    ],
+    female: [
+      'Goddess-Delt Sculpting',
+      'Boulder-Shoulder Smelting',
+      'Athena Overhead Blitz',
+      'Lateral-Raise Purgatory',
+      '3D-Delt Royalty',
+    ],
+    neutral: [
+      'Boulder-Shoulder Smelting',
+      'Cannonball Delt Delivery',
+      'Overhead-Pressing the Sky',
+      'Lateral-Raise Purgatory',
+      '3D-Delt Propaganda',
+    ],
+  },
+  Biceps: {
+    male: [
+      'Sleeve-Ripping Ceremony',
+      'Strictly Vanity & Curls',
+      'Curl-Rack Squatting Rights',
+      'Bicep Peak Expedition',
+      'Emergency Gun-Show Prep',
+    ],
+    female: [
+      'Valkyrie Curl-Rack Session',
+      'Sleeve-Testing Arm Ritual',
+      'Bicep Peak Expedition',
+      'Strictly Vanity & Curls',
+      'Amazon Arm-Day Glow',
+    ],
+    neutral: [
+      'Sleeve-Ripping Ceremony',
+      'Strictly Vanity & Curls',
+      'Curl-Rack Squatting Rights',
+      'Bicep Peak Expedition',
+      'Emergency Gun-Show Prep',
+    ],
+  },
+  Triceps: {
+    male: [
+      'Horseshoe Blacksmithing',
+      'Lockout & Loaded',
+      'Tricep-Dip Diplomacy',
+      'Two-Thirds-of-the-Arm Riot',
+    ],
+    female: [
+      'Horseshoe Goddess Forging',
+      'Lockout & Loaded',
+      'Valkyrie Tricep-Dip Blitz',
+      'Sculpted-Arm Lockout Shift',
+    ],
+    neutral: [
+      'Horseshoe Blacksmithing',
+      'Lockout & Loaded',
+      'Tricep-Dip Diplomacy',
+      'Two-Thirds-of-the-Arm Riot',
+    ],
+  },
+  Calves: {
+    male: [
+      'Operation: Finally Grow Calves',
+      'The Mythical Calf Hunt',
+      'Tiptoeing Through Valhalla',
+      'Diamond-Calf Manifestation',
+    ],
+    female: [
+      'Diamond-Calf Goddess Shift',
+      'Operation: Finally Grow Calves',
+      'Olympian Tiptoe Ritual',
+      'The Mythical Calf Hunt',
+    ],
+    neutral: [
+      'Operation: Finally Grow Calves',
+      'The Mythical Calf Hunt',
+      'Tiptoeing Through Valhalla',
+      'Diamond-Calf Manifestation',
+    ],
+  },
+  Core: {
+    male: [
+      'Laughing Will Hurt Tomorrow',
+      'Washboard Masonry',
+      'Ab-Sculpting & Coughing Pain',
+      'Six-Pack-in-Stone Session',
+    ],
+    female: [
+      'Marble-Core Goddess Session',
+      'Laughing Will Hurt Tomorrow',
+      'Ab-Sculpting & Coughing Pain',
+      'Athena Bracing Ritual',
+    ],
+    neutral: [
+      'Laughing Will Hurt Tomorrow',
+      'Washboard Masonry',
+      'Ab-Sculpting & Coughing Pain',
+      'Six-Pack-in-Stone Session',
+    ],
+  },
+  'Full Body': {
+    male: [
+      'Full-Body Buffet of Pain',
+      'Twelve Labours Speedrun',
+      'All-Muscles-Invited Chaos',
+      'Zero-Mercy Spartan Rampage',
+    ],
+    female: [
+      'Amazon Total-Body Conquest',
+      'Twelve Labours Speedrun',
+      'Full-Body Goddess Blitz',
+      'Zero-Mercy Valkyrie Rampage',
+    ],
+    neutral: [
+      'Full-Body Buffet of Pain',
+      'All-Muscles-Invited Chaos',
+      'Twelve Labours Speedrun',
+      'Zero-Mercy Olympian Rampage',
+    ],
+  },
 };
 
 function detectSessionPRs(
@@ -614,14 +1120,16 @@ function detectSessionPRs(
 }
 
 /**
- * Generates a funny, cheeky (non-explicit) workout name tailored to the exact
- * muscles trained, load/tonnage moved, drop sets, time of day, and PRs broken.
+ * Generates a funny, cheeky (non-explicit), gender-aware workout name tailored to
+ * the exact muscles trained, load/tonnage moved, drop sets, time of day, and PRs broken.
  */
 export function generateWorkoutTitle(
   session: WorkoutSession,
   previousWorkouts: WorkoutSession[] = [],
   variantOffset = 0,
+  gender: ChampionGender = 'neutral',
 ): WorkoutTitleResult {
+  const resolvedGender = normalizeGender(gender);
   const { ranked } = tallyMuscles([session]);
   const totalVolume = calculateWorkoutVolume(session);
   const completedSets = countCompletedSets(session);
@@ -679,7 +1187,7 @@ export function generateWorkoutTitle(
       (a, b) => b[1] - a[1],
     )[0]?.[0];
     if (topAssigned) {
-      pool.push(...WORKOUT_MUSCLE_TITLES[topAssigned]);
+      pool.push(...WORKOUT_MUSCLE_TITLES[topAssigned][resolvedGender]);
       reasons.push(`${topAssigned} session`);
     } else {
       pool.push(
@@ -690,48 +1198,102 @@ export function generateWorkoutTitle(
       reasons.push('Add trials to personalize');
     }
   } else if (top.score >= 0.48 || ranked.length === 1) {
-    // Clear single-muscle domination! (e.g. heavy Chest -> "Armored Chesticles", Glutes -> "Boulder Booty Blueprint")
-    pool.push(...WORKOUT_MUSCLE_TITLES[top.muscle]);
+    // Clear single-muscle domination!
+    pool.push(...WORKOUT_MUSCLE_TITLES[top.muscle][resolvedGender]);
     reasons.push(`${top.muscle}-dominant`);
   } else if (has('Chest') && has('Triceps') && pushShare >= 0.72) {
-    pool.push(
-      'Armored Chesticles & Horseshoes',
-      'Push-Day Propaganda',
-      'Pushing Heavy Things Away',
-      'Bronze Chestplate & Lockouts',
-      'Front-Mirror Dominance',
-    );
+    if (resolvedGender === 'male') {
+      pool.push(
+        'Armored Chesticles & Horseshoes',
+        'Bronze Chestplate & Lockouts',
+        'Push-Day Propaganda',
+        'Pushing Heavy Things Away',
+        'Front-Mirror Dominance',
+      );
+    } else if (resolvedGender === 'female') {
+      pool.push(
+        'Shieldmaiden Push & Lockouts',
+        'Amazon Upper-Body Blitz',
+        'Bench & Tricep Royalty',
+        'Pushing Heavy Things Away',
+        'Valkyrie Push Protocol',
+      );
+    } else {
+      pool.push(
+        'Bronze Chestplate & Lockouts',
+        'Push-Day Propaganda',
+        'Pushing Heavy Things Away',
+        'Armored Upper-Body Blitz',
+        'Front-Mirror Dominance',
+      );
+    }
     reasons.push('Push blitz');
   } else if (has('Back') && has('Biceps') && pullShare >= 0.72) {
-    pool.push(
-      'Dorito-Torso & Gun Show',
-      'Back & Bi’s Blood Oath',
-      'Grip-Failed-Before-Ego Session',
-      'Wingspan & Sleeve-Ripping',
-      'Pulling Weight & Taking Names',
-    );
+    if (resolvedGender === 'female') {
+      pool.push(
+        'Valkyrie Wingspan & Curls',
+        'Back & Bi’s Goddess Oath',
+        'Pulling Weight & Taking Names',
+        'Amazon Pull-Day Blitz',
+        'Grip-Failed-Before-Ego Session',
+      );
+    } else {
+      pool.push(
+        'Dorito-Torso & Gun Show',
+        'Back & Bi’s Blood Oath',
+        'Grip-Failed-Before-Ego Session',
+        'Wingspan & Sleeve-Ripping',
+        'Pulling Weight & Taking Names',
+      );
+    }
     reasons.push('Pull blitz');
   } else if (armShare >= 0.68) {
-    pool.push(
-      'Sleeve-Ripping Ceremony',
-      'Horseshoes & Mountain Peaks',
-      'Strictly Vanity & Curls',
-      'The Arm-Day Alibi',
-      'Emergency Gun-Show Prep',
-    );
+    if (resolvedGender === 'female') {
+      pool.push(
+        'Valkyrie Arm-Day Ritual',
+        'Horseshoes & Mountain Peaks',
+        'Strictly Vanity & Curls',
+        'Sleeve-Testing Arm Blitz',
+        'The Arm-Day Alibi',
+      );
+    } else {
+      pool.push(
+        'Sleeve-Ripping Ceremony',
+        'Horseshoes & Mountain Peaks',
+        'Strictly Vanity & Curls',
+        'The Arm-Day Alibi',
+        'Emergency Gun-Show Prep',
+      );
+    }
     reasons.push('Pure arm pump');
-  } else if (has('Glutes') && (has('Quadriceps') || has('Hamstrings')) && legShare >= 0.7) {
-    pool.push(
-      'Boulder Booty & Tree-Trunks',
-      'Wheelchair-Ready Leg Day',
-      'Stairs Are Cancelled Tomorrow',
-      'Lower-Body Extinction Event',
-      'Squat-Rack Confessional',
-    );
+  } else if (
+    has('Glutes') &&
+    (has('Quadriceps') || has('Hamstrings')) &&
+    legShare >= 0.7
+  ) {
+    if (resolvedGender === 'female') {
+      pool.push(
+        'Goddess Glutes & Quadzilla Day',
+        'Empress Lower-Body Conquest',
+        'Stairs Are Cancelled Tomorrow',
+        'Operation: Break the Leggings',
+        'Squat-Rack Royalty',
+      );
+    } else {
+      pool.push(
+        'Boulder Booty & Tree-Trunks',
+        'Wheelchair-Ready Leg Day',
+        'Stairs Are Cancelled Tomorrow',
+        'Lower-Body Extinction Event',
+        'Squat-Rack Confessional',
+      );
+    }
     reasons.push('Heavy leg & glute day');
   } else if (legShare >= 0.7) {
     pool.push(
-      'Wheelchair-Ready Leg Day',
+      resolvedGender === 'female'
+        ? 'Valkyrie Leg-Day Conquest'
+        : 'Wheelchair-Ready Leg Day',
       'Lower-Body Extinction Event',
       'Goodbye, Walking Normally',
       'Gravity Got Humbled Today',
@@ -739,7 +1301,9 @@ export function generateWorkoutTitle(
     reasons.push('Leg day');
   } else if (pushShare >= 0.7) {
     pool.push(
-      'Push-Day Propaganda',
+      resolvedGender === 'female'
+        ? 'Amazon Push-Day Royalty'
+        : 'Push-Day Propaganda',
       'Armored Upper-Body Blitz',
       'Pushing Heavy Things Away',
       'Front-Mirror Dominance',
@@ -748,16 +1312,16 @@ export function generateWorkoutTitle(
   } else if (pullShare >= 0.7) {
     pool.push(
       'Pulling Weight & Taking Names',
-      'Human Dorito Construction',
+      resolvedGender === 'female'
+        ? 'Valkyrie Wingspan Foundry'
+        : 'Human Dorito Construction',
       'Grip-Strength Goblin Shift',
     );
     reasons.push('Upper pull');
   } else {
     pool.push(
-      ...WORKOUT_MUSCLE_TITLES[top.muscle].slice(0, 3),
-      'Full-Body Buffet of Pain',
-      'All-Muscles-Invited Chaos',
-      'Twelve Labours Speedrun',
+      ...WORKOUT_MUSCLE_TITLES[top.muscle][resolvedGender].slice(0, 3),
+      ...WORKOUT_MUSCLE_TITLES['Full Body'][resolvedGender].slice(0, 3),
     );
     reasons.push(
       second ? `${top.muscle} + ${second.muscle}` : `${top.muscle} focus`,
@@ -766,20 +1330,23 @@ export function generateWorkoutTitle(
 
   // 2. PR celebration overrides!
   if (prHighlights.length > 0) {
-    pool.unshift(
+    const musclePrTitle =
       top === undefined
         ? 'New PR & Unreasonable Confidence'
         : top.muscle === 'Chest'
-          ? 'PR-Forged Bronze Chestplate'
+          ? resolvedGender === 'female'
+            ? 'PR-Forged Shieldmaiden Press'
+            : 'PR-Forged Bronze Chestplate'
           : top.muscle === 'Glutes'
-            ? 'Earthquake-Grade Booty PR'
+            ? resolvedGender === 'female'
+              ? 'Goddess-Grade Glute PR'
+              : 'Earthquake-Grade Booty PR'
             : top.muscle === 'Quadriceps' || top.muscle === 'Hamstrings'
               ? 'Gravity Filed a Restraining Order'
               : top.muscle === 'Back'
                 ? 'Doorframe-Shattering Back PR'
-                : 'New PR & Unreasonable Confidence',
-      'Stele-Breaking PR Rampage',
-    );
+                : 'New PR & Unreasonable Confidence';
+    pool.unshift(musclePrTitle, 'Stele-Breaking PR Rampage');
     reasons.push(
       prHighlights.length === 1
         ? `NEW PR: ${prHighlights[0]}`
@@ -801,17 +1368,29 @@ export function generateWorkoutTitle(
   }
 
   if (hour >= 21 || hour < 4) {
-    pool.push(
+    const midnightTitle =
       top?.muscle === 'Chest'
-        ? 'Midnight Armored Chesticles'
+        ? resolvedGender === 'male'
+          ? 'Midnight Armored Chesticles'
+          : resolvedGender === 'female'
+            ? 'Midnight Shieldmaiden Press'
+            : 'Midnight Armored Chestplate'
         : top?.muscle === 'Glutes'
-          ? 'After-Hours Boulder Booty'
-          : 'Midnight Iron Goblin Shift',
-      'After-Hours Pump Conspiracy',
-    );
+          ? resolvedGender === 'female'
+            ? 'Moonlit Glute Goddess Shift'
+            : 'After-Hours Boulder Booty'
+          : resolvedGender === 'female'
+            ? 'Midnight Valkyrie Iron Shift'
+            : 'Midnight Iron Goblin Shift';
+    pool.push(midnightTitle, 'After-Hours Pump Conspiracy');
     reasons.push('Late-night grind');
   } else if (hour >= 4 && hour < 7) {
-    pool.push('5AM Rooster Raid', 'Pre-Sunrise Menace Session');
+    pool.push(
+      resolvedGender === 'female'
+        ? '5AM Dawn Valkyrie Raid'
+        : '5AM Rooster Raid',
+      'Pre-Sunrise Menace Session',
+    );
     reasons.push('Dawn raid');
   }
 
@@ -829,7 +1408,7 @@ export function generateWorkoutTitle(
 
   const deduped = uniqueStrings(pool);
   const seed = hashString(
-    `${session.id}-${top?.muscle ?? 'none'}-${completedSets}-${Math.round(totalVolume)}-${prHighlights.length}`,
+    `${session.id}-${top?.muscle ?? 'none'}-${completedSets}-${Math.round(totalVolume)}-${prHighlights.length}-${resolvedGender}`,
   );
   const { chosen, alternates } = pickFromPool(deduped, seed, variantOffset);
 
@@ -849,13 +1428,17 @@ export function getQuickChampionTitleFromMuscle(
   dominantMuscle: string | null,
   totalLabours: number,
   seedKey: string,
+  gender: ChampionGender = 'neutral',
 ): string {
-  if (totalLabours === 0) return 'Unforged Demigod';
-  if (dominantMuscle && dominantMuscle in CHAMPION_MUSCLE_TITLES) {
-    const pool = CHAMPION_MUSCLE_TITLES[dominantMuscle as MuscleGroup];
-    return pool[hashString(seedKey) % pool.length];
+  const resolvedGender = normalizeGender(gender);
+  if (totalLabours === 0) {
+    return STARTER_TITLES[resolvedGender][0];
   }
-  return 'Vitruvian Iron Sovereign';
+  if (dominantMuscle && dominantMuscle in CHAMPION_MUSCLE_TITLES) {
+    const pool = CHAMPION_MUSCLE_TITLES[dominantMuscle as MuscleGroup][resolvedGender];
+    return pool[hashString(`${seedKey}-${resolvedGender}`) % pool.length];
+  }
+  return BALANCED_TITLES[resolvedGender][0];
 }
 
 export function getDominantExerciseName(session: WorkoutSession): string | null {

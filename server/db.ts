@@ -7,6 +7,7 @@ import {
   generateFriendCode,
   generateOpaqueToken,
   hashSessionToken,
+  isValidChampionGender,
   maskEmail,
   slugifyUsernameCandidate,
 } from './security.ts';
@@ -261,6 +262,7 @@ const SCHEMA_STATEMENTS: string[] = [
     unit_preference TEXT NOT NULL DEFAULT 'kg' CHECK (unit_preference IN ('lb', 'kg')),
     experience_level TEXT NOT NULL DEFAULT 'intermediate' CHECK (experience_level IN ('beginner', 'intermediate', 'advanced')),
     primary_goal TEXT NOT NULL DEFAULT 'strength' CHECK (primary_goal IN ('hypertrophy', 'strength', 'powerlifting', 'general')),
+    gender TEXT NOT NULL DEFAULT 'neutral' CHECK (gender IN ('male', 'female', 'neutral')),
     bodyweight REAL,
     age INTEGER,
     height_cm REAL,
@@ -398,6 +400,11 @@ export async function applyMigrations(db: DbClient): Promise<void> {
   if (!colNames.has('social_links_json')) {
     alterStmts.push(
       "ALTER TABLE users ADD COLUMN social_links_json TEXT NOT NULL DEFAULT '{}'",
+    );
+  }
+  if (!colNames.has('gender')) {
+    alterStmts.push(
+      "ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT 'neutral'",
     );
   }
   alterStmts.push(
@@ -618,6 +625,7 @@ export function formatPublicUser(
     unitPreference: user.unit_preference,
     experienceLevel: user.experience_level,
     primaryGoal: user.primary_goal,
+    gender: isValidChampionGender(user.gender) ? user.gender : 'neutral',
     bodyweight: user.bodyweight,
     age: user.age ?? null,
     heightCm: user.height_cm ?? null,
