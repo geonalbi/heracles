@@ -223,6 +223,7 @@ const CHAMPION_MUSCLE_TITLES: Record<MuscleGroup, GenderedPool> = {
   },
   Shoulders: {
     male: [
+      'Boulder Shoulder Gladiator',
       '3D Boulder-Delt Warlord',
       'Cannonball-Shoulder Baron',
       'Sideways-Through-Doors King',
@@ -230,6 +231,7 @@ const CHAMPION_MUSCLE_TITLES: Record<MuscleGroup, GenderedPool> = {
       'Overhead Sky-Pushing Centurion',
     ],
     female: [
+      'Boulder Shoulder Valkyrie',
       'Boulder-Delt Goddess',
       'Amazon of the Overhead Press',
       'Cannonball-Shoulder Queen',
@@ -237,6 +239,7 @@ const CHAMPION_MUSCLE_TITLES: Record<MuscleGroup, GenderedPool> = {
       'Athena Holding the Sky',
     ],
     neutral: [
+      'Boulder Shoulder Gladiator',
       '3D Boulder-Delt Titan',
       'Cannonball-Shoulder Colossus',
       'Sideways-Through-Doors Champion',
@@ -1439,6 +1442,139 @@ export function getQuickChampionTitleFromMuscle(
     return pool[hashString(`${seedKey}-${resolvedGender}`) % pool.length];
   }
   return BALANCED_TITLES[resolvedGender][0];
+}
+
+/**
+ * Generates a witty, gender-aware epithet tailored specifically to a SINGLE
+ * workout session (for Instagram Story / Stele Poster sharing) so an upper-body
+ * shoulder-heavy session gets e.g. "Boulder Shoulder Gladiator" even if the
+ * Champion's all-time Atlas history focuses on another muscle group.
+ */
+export function generateSessionStoryEpithet(
+  session: WorkoutSession,
+  variantOffset = 0,
+  gender: ChampionGender = 'neutral',
+): ChampionTitleResult {
+  const resolvedGender = normalizeGender(gender);
+  const { ranked, totalVolume, totalSets } = tallyMuscles([session]);
+
+  if (ranked.length === 0) {
+    return generateChampionTitle([session], variantOffset, resolvedGender);
+  }
+
+  const topMuscle = ranked[0];
+  const secondMuscle = ranked[1];
+
+  const shareOf = (muscles: MuscleGroup[]) =>
+    ranked
+      .filter((m) => muscles.includes(m.muscle))
+      .reduce((sum, m) => sum + m.score, 0);
+
+  const upperShare = shareOf(['Chest', 'Shoulders', 'Back', 'Biceps', 'Triceps']);
+  const lowerShare = shareOf(['Quadriceps', 'Hamstrings', 'Glutes', 'Calves']);
+  const pushShare = shareOf(['Chest', 'Shoulders', 'Triceps']);
+  const pullShare = shareOf(['Back', 'Biceps']);
+  const armShare = shareOf(['Biceps', 'Triceps']);
+
+  const candidatePool: string[] = [];
+  let badge = CHAMPION_MUSCLE_BADGES[topMuscle.muscle];
+  const reasonBits: string[] = [];
+
+  // Highlight upper-body + dominant-muscle emphasis combos first!
+  if (upperShare >= 0.65 && topMuscle.muscle === 'Shoulders') {
+    badge = 'BOULDER DELTS';
+    if (resolvedGender === 'female') {
+      candidatePool.push(
+        'Boulder Shoulder Valkyrie',
+        'Upper-Body Delt Goddess',
+        'Cannonball-Shoulder Queen',
+        'Athena Holding the Sky',
+      );
+    } else if (resolvedGender === 'male') {
+      candidatePool.push(
+        'Boulder Shoulder Gladiator',
+        'Upper-Body Delt Warlord',
+        'Cannonball-Shoulder Baron',
+        'Sideways-Through-Doors King',
+      );
+    } else {
+      candidatePool.push(
+        'Boulder Shoulder Gladiator',
+        '3D Boulder-Delt Titan',
+        'Upper-Body Cannonball Colossus',
+        'Sideways-Through-Doors Champion',
+      );
+    }
+    reasonBits.push(`Upper body · ${Math.round(topMuscle.score * 100)}% Shoulders`);
+  } else if (upperShare >= 0.65 && topMuscle.muscle === 'Chest') {
+    badge = 'CHESTPLATE FORGED';
+    candidatePool.push(...CHAMPION_MUSCLE_TITLES.Chest[resolvedGender]);
+    reasonBits.push(`Upper body · ${Math.round(topMuscle.score * 100)}% Chest`);
+  } else if (upperShare >= 0.65 && topMuscle.muscle === 'Back') {
+    badge = 'WINGS OF ICARUS';
+    candidatePool.push(...CHAMPION_MUSCLE_TITLES.Back[resolvedGender]);
+    reasonBits.push(`Upper body · ${Math.round(topMuscle.score * 100)}% Back`);
+  } else if (armShare >= 0.45) {
+    badge = 'GUN SHOW VIP';
+    candidatePool.push(
+      ...CHAMPION_MUSCLE_TITLES[topMuscle.muscle][resolvedGender].slice(0, 3),
+      ...SPLIT_ARM_TITLES[resolvedGender],
+    );
+    reasonBits.push(`${Math.round(armShare * 100)}% Arms focus`);
+  } else if (lowerShare >= 0.65 && topMuscle.muscle === 'Glutes') {
+    badge = 'GLUTE MONARCH';
+    candidatePool.push(...CHAMPION_MUSCLE_TITLES.Glutes[resolvedGender]);
+    reasonBits.push(`Lower body · ${Math.round(topMuscle.score * 100)}% Glutes`);
+  } else if (topMuscle.score >= 0.25 || ranked.length === 1) {
+    candidatePool.push(...CHAMPION_MUSCLE_TITLES[topMuscle.muscle][resolvedGender]);
+    reasonBits.push(`${Math.round(topMuscle.score * 100)}% ${topMuscle.muscle} focus`);
+  } else if (lowerShare >= 0.55) {
+    badge = 'LEG DAY ROYALTY';
+    candidatePool.push(...SPLIT_LEG_TITLES[resolvedGender]);
+    reasonBits.push(`${Math.round(lowerShare * 100)}% lower-body load`);
+  } else if (pushShare >= 0.55) {
+    candidatePool.push(...SPLIT_PUSH_TITLES[resolvedGender]);
+    reasonBits.push(`${Math.round(pushShare * 100)}% push-day load`);
+  } else if (pullShare >= 0.55) {
+    candidatePool.push(...SPLIT_PULL_TITLES[resolvedGender]);
+    reasonBits.push(`${Math.round(pullShare * 100)}% pull-day load`);
+  } else {
+    candidatePool.push(
+      ...BALANCED_TITLES[resolvedGender],
+      ...CHAMPION_MUSCLE_TITLES[topMuscle.muscle][resolvedGender].slice(0, 2),
+    );
+    reasonBits.push(
+      secondMuscle
+        ? `${topMuscle.muscle} & ${secondMuscle.muscle} session`
+        : `${topMuscle.muscle}-led session`,
+    );
+  }
+
+  // Mix in remaining dominant-muscle epithets so rerolling stays on-theme
+  for (const title of CHAMPION_MUSCLE_TITLES[topMuscle.muscle][resolvedGender]) {
+    if (!candidatePool.includes(title)) {
+      candidatePool.push(title);
+    }
+  }
+  if (secondMuscle && secondMuscle.score >= 0.2) {
+    for (const title of CHAMPION_MUSCLE_TITLES[secondMuscle.muscle][resolvedGender].slice(0, 2)) {
+      if (!candidatePool.includes(title)) {
+        candidatePool.push(title);
+      }
+    }
+  }
+
+  const seed = hashString(
+    `${session.id}-${topMuscle.muscle}-${totalSets}-${Math.round(totalVolume)}-${resolvedGender}`,
+  );
+  const { chosen, alternates } = pickFromPool(candidatePool, seed, variantOffset);
+
+  return {
+    title: chosen,
+    subtitle: reasonBits.join(' · ') || 'Tailored to this session',
+    badge,
+    alternates,
+  };
 }
 
 export function getDominantExerciseName(session: WorkoutSession): string | null {

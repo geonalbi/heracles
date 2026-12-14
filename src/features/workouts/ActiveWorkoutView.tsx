@@ -979,6 +979,7 @@ export function ActiveWorkoutView({
         prSummary={sessionPRs}
         championName={currentUser?.displayName}
         championEpithet={championEpithet}
+        gender={currentUser?.gender ?? 'neutral'}
       />
 
       {/* Abandon Labour Modal */}

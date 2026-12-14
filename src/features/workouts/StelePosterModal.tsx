@@ -1,9 +1,11 @@
-import { Check, Download, Share2 } from 'lucide-react';
+import { Check, Dices, Download, Share2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
+import type { ChampionGender } from '../../types/auth';
 import type { WorkoutSession } from '../../types/fitness';
 import { playForgeSound } from '../../utils/forgeAudio';
+import { generateSessionStoryEpithet } from '../../utils/mythicTitles';
 import type { SessionPRSummary } from '../../utils/personalRecords';
 import {
   getTonnageComparison,
@@ -19,6 +21,7 @@ interface StelePosterModalProps {
   prSummary?: SessionPRSummary;
   championName?: string;
   championEpithet?: string;
+  gender?: ChampionGender;
 }
 
 function slugifyFilename(title: string): string {
@@ -38,10 +41,19 @@ export function StelePosterModal({
   prSummary,
   championName,
   championEpithet,
+  gender = 'neutral',
 }: StelePosterModalProps) {
   const [finish, setFinish] = useState<PosterFinish>('bone');
+  const [epithetOffset, setEpithetOffset] = useState(0);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+
+  const sessionEpithet = useMemo(() => {
+    if (!workout) return null;
+    return generateSessionStoryEpithet(workout, epithetOffset, gender);
+  }, [workout, epithetOffset, gender]);
+
+  const resolvedEpithet = sessionEpithet?.title ?? championEpithet;
 
   const posterDataUrl = useMemo(() => {
     if (!open || !workout) return null;
@@ -49,10 +61,10 @@ export function StelePosterModal({
       workout,
       prSummary,
       championName,
-      championEpithet,
+      championEpithet: resolvedEpithet,
       finish,
     });
-  }, [open, workout, prSummary, championName, championEpithet, finish]);
+  }, [open, workout, prSummary, championName, resolvedEpithet, finish]);
 
   if (!workout) return null;
 
@@ -177,6 +189,38 @@ export function StelePosterModal({
             Obsidian Forge
           </button>
         </div>
+
+        {/* Session-Matched Story Epithet Strip + Reroll */}
+        {sessionEpithet && (
+          <div className="px-3 py-2 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] border-l-4 border-l-[var(--h-gold)] flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <span className="font-mono text-[8.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)] block">
+                STORY EPITHET // {sessionEpithet.badge}
+              </span>
+              <p
+                id="stele-poster-epithet-text"
+                className="font-display text-xs sm:text-sm font-extrabold uppercase text-[var(--h-ink)] leading-snug break-words mt-0.5"
+              >
+                &ldquo;{sessionEpithet.title}&rdquo;
+              </p>
+              <span className="font-mono text-[9px] text-[var(--h-muted)] block mt-0.5">
+                {sessionEpithet.subtitle}
+              </span>
+            </div>
+            <button
+              id="stele-poster-reroll-epithet-btn"
+              type="button"
+              onClick={() => {
+                playForgeSound('ironTap');
+                setEpithetOffset((n) => n + 1);
+              }}
+              className="min-h-9 px-2.5 border border-[var(--h-gold-border)] bg-[var(--h-surface)] hover:border-[var(--h-ink)] font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-transform"
+            >
+              <Dices className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
+              Reroll
+            </button>
+          </div>
+        )}
 
         {/* High-Res 9:16 Poster Preview */}
         <div className="flex justify-center bg-[var(--h-band)] border border-[var(--h-rule)] p-3">

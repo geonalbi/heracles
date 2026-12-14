@@ -342,11 +342,16 @@ export function renderStelePosterDataUrl(
     }
     if (championEpithet) {
       ctx.fillStyle = pal.ink;
-      ctx.font = '800 30px "Syne", "Barlow Condensed", sans-serif';
+      const epithetText = `“${championEpithet.toUpperCase()}”`;
+      ctx.font =
+        epithetText.length > 30
+          ? '800 25px "Syne", "Barlow Condensed", sans-serif'
+          : '800 30px "Syne", "Barlow Condensed", sans-serif';
       ctx.fillText(
-        `“${championEpithet.toUpperCase()}”`,
+        epithetText,
         PAD + 26,
         y + (championName ? 72 : 38),
+        INNER_W - 44,
       );
     }
     y += stripH + 34;

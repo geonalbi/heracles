@@ -6,6 +6,7 @@ import {
   buildWarScrollFromWorkout,
   saveCustomWarScroll,
 } from '../../data/warScrollPresets';
+import type { ChampionGender } from '../../types/auth';
 import type { WorkoutSession } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { playForgeSound } from '../../utils/forgeAudio';
@@ -29,6 +30,7 @@ interface WorkoutDetailModalProps {
   scopeId?: string;
   championName?: string;
   championEpithet?: string;
+  gender?: ChampionGender;
   onClose: () => void;
   onEdit?: () => void;
   onDelete: (workoutId: string) => Promise<void>;
@@ -40,6 +42,7 @@ export function WorkoutDetailModal({
   scopeId = 'guest',
   championName,
   championEpithet,
+  gender = 'neutral',
   onClose,
   onEdit,
   onDelete,
@@ -352,12 +355,14 @@ export function WorkoutDetailModal({
       </Modal>
 
       <StelePosterModal
+        key={workout.id}
         open={posterOpen}
         onClose={() => setPosterOpen(false)}
         workout={workout}
         prSummary={prSummary}
         championName={championName}
         championEpithet={championEpithet}
+        gender={gender}
       />
     </>
   );

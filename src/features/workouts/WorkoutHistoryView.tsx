@@ -264,6 +264,7 @@ export function WorkoutHistoryView({
         scopeId={scopeId}
         championName={championName}
         championEpithet={championEpithet}
+        gender={gender}
         onClose={() => setSelectedWorkoutId(null)}
         onEdit={
           selectedWorkout
