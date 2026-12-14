@@ -8,10 +8,18 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentType, SVGProps } from 'react';
 import { heraclesApi } from './api/heraclesApi';
 import { AppSplashScreen } from './components/AppSplashScreen';
 import { CrestPickerModal } from './components/CrestPickerModal';
 import { ErrorBanner } from './components/ErrorBanner';
+import {
+  AtlasAstrolabeIcon,
+  CarvedSteleIcon,
+  DoricCodexIcon,
+  ForgedAnvilIcon,
+  PantheonHelmIcon,
+} from './components/HeraclesIcons';
 import { HeraclesLogo } from './components/HeraclesLogo';
 import { ThemeModeSwitcher } from './components/ThemeModeSwitcher';
 import { UserAvatar } from './components/UserAvatar';
@@ -107,12 +115,17 @@ interface BannerMessage {
   tone: 'error' | 'warning';
 }
 
-const NAV_STATIONS: Array<{ id: AppTab; code: string; label: string }> = [
-  { id: 'workout', code: '01', label: 'LABOUR' },
-  { id: 'exercises', code: '02', label: 'CODEX' },
-  { id: 'history', code: '03', label: 'STELE' },
-  { id: 'reports', code: '04', label: 'ATLAS' },
-  { id: 'agora', code: '05', label: 'AGORA' },
+const NAV_STATIONS: Array<{
+  id: AppTab;
+  code: string;
+  label: string;
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
+}> = [
+  { id: 'workout', code: '01', label: 'LABOUR', Icon: ForgedAnvilIcon },
+  { id: 'exercises', code: '02', label: 'CODEX', Icon: DoricCodexIcon },
+  { id: 'history', code: '03', label: 'STELE', Icon: CarvedSteleIcon },
+  { id: 'reports', code: '04', label: 'ATLAS', Icon: AtlasAstrolabeIcon },
+  { id: 'agora', code: '05', label: 'AGORA', Icon: PantheonHelmIcon },
 ];
 
 const GUEST_SESSION_KEY = 'heracles_guest_session_active';
@@ -895,7 +908,7 @@ export default function App() {
     <div className="min-h-dvh bg-[var(--h-outer)] text-[var(--h-ink)] flex justify-center">
       {splashOverlay}
       {/* Creamy Bone Mobile-First Monolith Shell */}
-      <div className="w-full max-w-lg min-h-dvh flex flex-col bg-[var(--h-canvas)] sm:border-x sm:border-[var(--h-rule)] relative">
+      <div className="w-full max-w-lg min-h-dvh flex flex-col bg-[var(--h-canvas)] sm:border-x sm:border-[var(--h-rule)] relative forge-grain">
         {/* HERACLES Brand Masthead + Compact Identity Strip */}
         {!(tab === 'workout' && activeWorkout) && (
           <>
@@ -916,7 +929,7 @@ export default function App() {
                     HERACLES
                   </span>
                   <span className="font-mono text-[8px] sm:text-[8.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--h-muted)] block mt-0.5 truncate">
-                    XII LABOURS // FORGE
+                    XII LABOURS · FORGE
                   </span>
                 </div>
               </button>
@@ -1225,7 +1238,7 @@ export default function App() {
           </div>
         )}
 
-        {/* Indexed 5-Station Bottom Control Rail */}
+        {/* Bespoke 5-Station Bottom Control Rail */}
         <nav
           aria-label="Primary navigation"
           className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)] border-t border-[var(--h-rule-strong)] z-30 safe-bottom safe-x-nav"
@@ -1233,6 +1246,7 @@ export default function App() {
           <div className="grid grid-cols-5 h-16 divide-x divide-[var(--h-rule-soft)]">
             {NAV_STATIONS.map((station) => {
               const active = tab === station.id;
+              const StationIcon = station.Icon;
               return (
                 <button
                   key={station.id}
@@ -1246,7 +1260,7 @@ export default function App() {
                   }}
                   aria-current={active ? 'page' : undefined}
                   className={[
-                    'relative flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer px-0.5',
+                    'relative flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer px-0.5',
                     active
                       ? 'bg-[var(--h-accent-soft)] text-[var(--h-ink)]'
                       : 'text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-canvas)]',
@@ -1258,20 +1272,26 @@ export default function App() {
 
                   <span
                     className={[
-                      'font-mono text-[9px] font-bold tracking-widest flex items-center gap-1',
-                      active ? 'text-[var(--h-accent)]' : 'text-[var(--h-faint)]',
+                      'relative inline-flex items-center justify-center',
+                      active ? 'text-[var(--h-accent)]' : 'text-[var(--h-muted)]',
                     ].join(' ')}
                   >
-                    {station.code}
+                    <StationIcon className="w-[18px] h-[18px]" />
                     {station.id === 'workout' && activeWorkout && (
-                      <span className="h-1.5 w-1.5 bg-[var(--h-done-accent)] inline-block" />
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-[var(--h-done-accent)] ring-2 ring-[var(--h-surface)]"
+                      />
                     )}
                     {station.id === 'agora' && currentUser && (
-                      <span className="h-1.5 w-1.5 bg-[var(--h-accent)] inline-block" />
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-[var(--h-accent)] ring-2 ring-[var(--h-surface)]"
+                      />
                     )}
                   </span>
 
-                  <span className="font-condensed text-[13px] font-extrabold uppercase tracking-[0.11em] leading-none">
+                  <span className="font-condensed text-[11.5px] font-extrabold uppercase tracking-[0.12em] leading-none">
                     {station.label}
                   </span>
                 </button>

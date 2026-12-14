@@ -1,8 +1,10 @@
-import { Check, Medal, X } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Trash2, X } from 'lucide-react';
+import { useRef, useState, type TouchEvent } from 'react';
+import { LaurelMedalIcon } from '../../components/HeraclesIcons';
 import { NumericInput } from '../../components/NumericInput';
 import type { PreviousSetSummary, SetEntry, SetType } from '../../types/fitness';
 import { playForgeSound } from '../../utils/forgeAudio';
+import { triggerForgeHaptic } from '../../utils/haptics';
 import type { SetPersonalRecordBadge } from '../../utils/personalRecords';
 import { formatWeight, isSetValidForCompletion } from '../../utils/workoutMath';
 
@@ -47,6 +49,9 @@ const EXTRA_KIND_LABEL: Record<string, string> = {
   reps: 'REPS',
 };
 
+const SWIPE_COMPLETE_PX = 62;
+const SWIPE_DELETE_PX = 72;
+
 export function SetRow({
   set,
   normalSetNumber,
@@ -60,6 +65,12 @@ export function SetRow({
 }: SetRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [validationHint, setValidationHint] = useState<string | null>(null);
+  const [swipeX, setSwipeX] = useState(0);
+  const [swiping, setSwiping] = useState(false);
+
+  const touchStartRef = useRef<{ x: number; y: number; locked: 'x' | 'y' | null } | null>(
+    null,
+  );
 
   const badgeLabel =
     set.setType === 'normal'
@@ -71,6 +82,7 @@ export function SetRow({
   const handleCheckClick = () => {
     if (!set.completed && !isSetValidForCompletion(set)) {
       playForgeSound('error');
+      triggerForgeHaptic('remove');
       setValidationHint('Enter at least 1 rep before sealing this set.');
       window.setTimeout(() => setValidationHint(null), 2600);
       return;
@@ -78,8 +90,10 @@ export function SetRow({
     setValidationHint(null);
     if (set.completed) {
       playForgeSound('setUncheck');
+      triggerForgeHaptic('tap');
     } else {
       playForgeSound(willEarnPR ? 'prMedal' : 'setComplete');
+      triggerForgeHaptic(willEarnPR ? 'pr' : 'complete');
     }
     onToggleComplete();
   };
@@ -87,22 +101,116 @@ export function SetRow({
   const handleApplyPrevious = () => {
     if (!previousSet) return;
     playForgeSound('addPlate');
+    triggerForgeHaptic('tap');
     onUpdate({
       weightKg: previousSet.weightKg,
       reps: previousSet.reps,
     });
   };
 
+  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY, locked: null };
+  };
+
+  const handleTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    if (!start || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+
+    if (!start.locked) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {
+        start.locked = 'y';
+        return;
+      }
+      if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        start.locked = 'x';
+        setSwiping(true);
+      } else {
+        return;
+      }
+    }
+
+    if (start.locked === 'x') {
+      const minX = canDelete ? -96 : 0;
+      const maxX = 88;
+      setSwipeX(Math.max(minX, Math.min(maxX, dx)));
+    }
+  };
+
+  const handleTouchEnd = () => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || start.locked !== 'x') {
+      setSwiping(false);
+      setSwipeX(0);
+      return;
+    }
+
+    const finalX = swipeX;
+    setSwiping(false);
+    setSwipeX(0);
+
+    if (finalX >= SWIPE_COMPLETE_PX) {
+      handleCheckClick();
+    } else if (canDelete && finalX <= -SWIPE_DELETE_PX) {
+      playForgeSound('remove');
+      triggerForgeHaptic('remove');
+      onDelete();
+    }
+  };
+
   return (
-    <div className="relative">
+    <div className="relative overflow-hidden">
+      {/* Native-style Swipe Action Underlay */}
+      {swipeX !== 0 && (
+        <div
+          aria-hidden="true"
+          className={[
+            'absolute inset-0 flex items-center justify-between px-4 font-mono text-[10px] font-extrabold uppercase tracking-wider pointer-events-none',
+            swipeX > 0
+              ? willEarnPR && !set.completed
+                ? 'bg-[var(--h-gold)] text-[#1a1308]'
+                : 'bg-[var(--h-done-accent)] text-[var(--h-done-ink)]'
+              : 'bg-[var(--h-accent)] text-[var(--h-accent-ink)]',
+          ].join(' ')}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            {willEarnPR && !set.completed ? (
+              <LaurelMedalIcon className="w-4 h-4" />
+            ) : (
+              <Check className="w-4 h-4 stroke-[3]" />
+            )}
+            {set.completed ? 'Undo Set' : willEarnPR ? 'Stamp PR!' : 'Seal Set'}
+          </span>
+          {canDelete && (
+            <span className="inline-flex items-center gap-1.5">
+              Remove
+              <Trash2 className="w-3.5 h-3.5" />
+            </span>
+          )}
+        </div>
+      )}
+
       <div
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+        style={{
+          transform: swipeX !== 0 ? `translate3d(${swipeX}px, 0, 0)` : undefined,
+          transition: swiping ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
         className={[
-          'transition-colors border-l-2',
+          'relative border-l-2',
           hasPRMedal
             ? 'bg-[var(--h-gold-bg)] border-l-[var(--h-gold)]'
             : set.completed
               ? 'bg-[var(--h-done-bg)] border-l-[var(--h-done-accent)]'
-              : 'bg-transparent border-l-transparent',
+              : 'bg-[var(--h-canvas)] border-l-transparent',
         ].join(' ')}
       >
         <div className="grid grid-cols-[44px_minmax(48px,1fr)_68px_60px_44px] items-center gap-1.5 px-2 py-1.5">
@@ -110,6 +218,7 @@ export function SetRow({
             type="button"
             onClick={() => {
               playForgeSound('click');
+              triggerForgeHaptic('tap');
               setMenuOpen((prev) => !prev);
             }}
             aria-label={`Change set type (currently ${set.setType})`}
@@ -178,7 +287,7 @@ export function SetRow({
             aria-pressed={set.completed}
             aria-label={set.completed ? 'Mark set incomplete' : 'Complete set'}
             className={[
-              'relative h-11 w-11 flex items-center justify-center transition-colors cursor-pointer border',
+              'relative h-11 w-11 flex items-center justify-center transition-all active:scale-90 cursor-pointer border',
               hasPRMedal
                 ? 'bg-[var(--h-gold)] border-[var(--h-gold)] text-[#1a1308]'
                 : set.completed
@@ -187,22 +296,22 @@ export function SetRow({
             ].join(' ')}
           >
             {hasPRMedal ? (
-              <Medal className="w-5 h-5 stroke-[2.5] animate-pop-check" />
+              <LaurelMedalIcon className="w-5 h-5 animate-pr-stamp" />
             ) : (
               <Check className="w-5 h-5 stroke-[3]" />
             )}
           </button>
         </div>
 
-        {/* Gleaming Personal Best / PR Medal Strip */}
+        {/* Gleaming Personal Best / PR Wax-Seal Stamp Strip */}
         {hasPRMedal && prBadge && (
           <div
             data-pr-medal-badge="true"
-            className="px-2.5 pb-2 pt-0.5 flex items-center justify-between gap-2 animate-fade-in"
+            className="px-2.5 pb-2 pt-0.5 flex items-center justify-between gap-2 animate-pr-stamp"
           >
             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[9px] font-extrabold uppercase tracking-wider shrink-0">
-                <Medal className="w-3 h-3 shrink-0" />
+                <LaurelMedalIcon className="w-3 h-3 shrink-0" />
                 {prBadge.shortLabel}
               </span>
               {prBadge.kinds.slice(1).map((extra) => (
@@ -227,7 +336,7 @@ export function SetRow({
       </div>
 
       {validationHint && (
-        <p className="px-3 pb-1.5 font-mono text-[10px] font-bold text-[var(--h-gold)]">
+        <p className="px-3 pb-1.5 font-sans text-xs font-medium text-[var(--h-gold)]">
           {validationHint}
         </p>
       )}
@@ -243,6 +352,7 @@ export function SetRow({
                   type="button"
                   onClick={() => {
                     playForgeSound('click');
+                    triggerForgeHaptic('tap');
                     onUpdate({ setType: type });
                     setMenuOpen(false);
                   }}
@@ -263,6 +373,7 @@ export function SetRow({
               type="button"
               onClick={() => {
                 playForgeSound('remove');
+                triggerForgeHaptic('remove');
                 setMenuOpen(false);
                 onDelete();
               }}

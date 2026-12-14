@@ -9,7 +9,7 @@ import {
   formatWorkoutDuration,
 } from './workoutMath';
 
-export type PosterFinish = 'bone' | 'obsidian';
+export type PosterFinish = 'bone' | 'obsidian' | 'sticker';
 
 export interface TonnageComparison {
   headline: string;
@@ -124,6 +124,79 @@ function fitWrappedCanvasText(
   return lastResult;
 }
 
+function drawGreekMeanderLine(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  color: string,
+): void {
+  const step = 28;
+  const h = 10;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let cx = x; cx + step <= x + width; cx += step) {
+    ctx.moveTo(cx, y + h);
+    ctx.lineTo(cx + 12, y + h);
+    ctx.lineTo(cx + 12, y);
+    ctx.lineTo(cx + 22, y);
+    ctx.lineTo(cx + 22, y + h);
+    ctx.lineTo(cx + step, y + h);
+    ctx.moveTo(cx + 16, y + h);
+    ctx.lineTo(cx + 16, y + 4);
+    ctx.lineTo(cx + 19, y + 4);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawStoneTexture(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  isBone: boolean,
+): void {
+  ctx.save();
+  // Subtle diagonal marble veining
+  ctx.strokeStyle = isBone
+    ? 'rgba(158, 134, 112, 0.09)'
+    : 'rgba(242, 236, 230, 0.04)';
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < 6; i += 1) {
+    const startY = 180 + i * 290;
+    ctx.beginPath();
+    ctx.moveTo(0, startY);
+    ctx.bezierCurveTo(
+      w * 0.3,
+      startY - 65 + (i % 2) * 90,
+      w * 0.65,
+      startY + 85 - (i % 3) * 50,
+      w,
+      startY - 35,
+    );
+    ctx.stroke();
+  }
+
+  // Deterministic subtle travertine mineral speckle
+  ctx.fillStyle = isBone
+    ? 'rgba(20, 17, 18, 0.028)'
+    : 'rgba(242, 236, 230, 0.032)';
+  let seed = 4219;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 950; i += 1) {
+    const px = Math.floor(rand() * w);
+    const py = Math.floor(rand() * h);
+    const sz = rand() > 0.72 ? 2 : 1.2;
+    ctx.fillRect(px, py, sz, sz);
+  }
+  ctx.restore();
+}
+
 function drawMiniMuscleSilhouette(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -149,106 +222,139 @@ function drawMiniMuscleSilhouette(
     return palette.base;
   };
 
-  // Draw two stylized architectural silhouettes: FRONT (left) & BACK (right)
+  const paintPath = (d: string, fill: string, strokeWidth = 1.4) => {
+    const p = new Path2D(d);
+    ctx.fillStyle = fill;
+    ctx.fill(p);
+    ctx.lineWidth = strokeWidth;
+    ctx.strokeStyle = palette.stroke;
+    ctx.stroke(p);
+  };
+
+  // Sculpted Greco-Roman twin figures (viewBox 160x272 mapped cleanly)
   const drawFigure = (cx: number, isBack: boolean) => {
-    const scale = Math.min(w / 260, h / 250);
+    const scale = Math.min((w * 0.48) / 140, (h - 28) / 260);
     ctx.save();
-    ctx.translate(cx, y + 14);
+    ctx.translate(cx - 80 * scale, y + 4);
     ctx.scale(scale, scale);
 
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = palette.stroke;
-
-    // Head
-    ctx.beginPath();
-    ctx.arc(0, 16, 12, 0, Math.PI * 2);
-    ctx.fillStyle = palette.base;
-    ctx.fill();
-    ctx.stroke();
+    // Classical Head
+    paintPath(
+      'M80 10 C89 10 94 17 93 27 C92 34 86 41 80 42 C74 41 68 34 67 27 C66 17 71 10 80 10 Z',
+      palette.base,
+    );
 
     // Neck
-    ctx.fillStyle = fillFor('Neck');
-    ctx.fillRect(-7, 27, 14, 9);
-    ctx.strokeRect(-7, 27, 14, 9);
+    paintPath(
+      isBack
+        ? 'M72 39 C72 45 65 50 56 54 L80 61 L104 54 C95 50 88 45 88 39 C85 42 75 42 72 39 Z'
+        : 'M72 40 C73 45 68 50 58 54 L70 57 L80 54 L90 57 L102 54 C92 50 87 45 88 40 C85 43 75 43 72 40 Z',
+      fillFor('Neck'),
+    );
 
-    // Shoulders / Delts
-    ctx.fillStyle = fillFor('Shoulders');
-    ctx.fillRect(-40, 36, 18, 22);
-    ctx.strokeRect(-40, 36, 18, 22);
-    ctx.fillRect(22, 36, 18, 22);
-    ctx.strokeRect(22, 36, 18, 22);
+    // Shoulders
+    paintPath(
+      'M57 54 C46 55 37 62 35 74 C36 81 42 84 48 82 C51 74 55 64 59 57 Z',
+      fillFor('Shoulders'),
+    );
+    paintPath(
+      'M103 54 C114 55 123 62 125 74 C124 81 118 84 112 82 C109 74 105 64 101 57 Z',
+      fillFor('Shoulders'),
+    );
 
-    // Upper Torso (Chest on Front / Back on Back)
-    ctx.fillStyle = fillFor(isBack ? 'Back' : 'Chest');
-    ctx.beginPath();
-    ctx.moveTo(-22, 36);
-    ctx.lineTo(22, 36);
-    ctx.lineTo(18, 76);
-    ctx.lineTo(-18, 76);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Lower Torso (Core on Front / Lower Back on Back)
-    ctx.fillStyle = fillFor(isBack ? 'Back' : 'Core');
-    ctx.fillRect(-16, 78, 32, 30);
-    ctx.strokeRect(-16, 78, 32, 30);
-
-    // Upper Arms (Biceps on Front / Triceps on Back)
-    ctx.fillStyle = fillFor(isBack ? 'Triceps' : 'Biceps');
-    ctx.fillRect(-42, 60, 14, 30);
-    ctx.strokeRect(-42, 60, 14, 30);
-    ctx.fillRect(28, 60, 14, 30);
-    ctx.strokeRect(28, 60, 14, 30);
+    // Upper Arms (Biceps / Triceps)
+    const armFill = fillFor(isBack ? 'Triceps' : 'Biceps');
+    paintPath(
+      'M36 77 C32 88 31 102 33 114 C38 117 44 116 47 111 C49 100 50 89 48 82 C43 84 39 82 36 77 Z',
+      armFill,
+    );
+    paintPath(
+      'M124 77 C128 88 129 102 127 114 C122 117 116 116 113 111 C111 100 110 89 112 82 C117 84 121 82 124 77 Z',
+      armFill,
+    );
 
     // Forearms
-    ctx.fillStyle = fillFor('Forearms');
-    ctx.fillRect(-43, 92, 12, 26);
-    ctx.strokeRect(-43, 92, 12, 26);
-    ctx.fillRect(31, 92, 12, 26);
-    ctx.strokeRect(31, 92, 12, 26);
+    const forearmFill = fillFor('Forearms');
+    paintPath(
+      'M33 115 C28 126 26 141 25 153 C28 156 33 156 36 153 C40 142 44 128 46 115 C42 118 37 118 33 115 Z',
+      forearmFill,
+    );
+    paintPath(
+      'M127 115 C132 126 134 141 135 153 C132 156 127 156 124 153 C120 142 116 128 114 115 C118 118 123 118 127 115 Z',
+      forearmFill,
+    );
 
     if (isBack) {
+      // V-Taper Back
+      paintPath(
+        'M59 57 L80 62 L101 57 C109 67 111 81 106 96 C102 108 99 119 98 128 C90 131 70 131 62 128 C61 119 58 108 54 96 C49 81 51 67 59 57 Z',
+        fillFor('Back'),
+      );
       // Glutes
-      ctx.fillStyle = fillFor('Glutes');
-      ctx.fillRect(-20, 110, 19, 26);
-      ctx.strokeRect(-20, 110, 19, 26);
-      ctx.fillRect(1, 110, 19, 26);
-      ctx.strokeRect(1, 110, 19, 26);
-
+      paintPath(
+        'M61 129 C54 136 53 149 58 158 C65 162 74 161 79 156 L79 131 C73 131 66 130 61 129 Z',
+        fillFor('Glutes'),
+      );
+      paintPath(
+        'M99 129 C106 136 107 149 102 158 C95 162 86 161 81 156 L81 131 C87 131 94 130 99 129 Z',
+        fillFor('Glutes'),
+      );
       // Hamstrings
-      ctx.fillStyle = fillFor('Hamstrings');
-      ctx.fillRect(-20, 138, 17, 46);
-      ctx.strokeRect(-20, 138, 17, 46);
-      ctx.fillRect(3, 138, 17, 46);
-      ctx.strokeRect(3, 138, 17, 46);
+      paintPath(
+        'M57 160 C52 174 52 189 56 201 C62 204 70 203 74 198 C77 186 78 171 78 159 C71 163 63 163 57 160 Z',
+        fillFor('Hamstrings'),
+      );
+      paintPath(
+        'M103 160 C108 174 108 189 104 201 C98 204 90 203 86 198 C83 186 82 171 82 159 C89 163 97 163 103 160 Z',
+        fillFor('Hamstrings'),
+      );
     } else {
-      // Quads
-      ctx.fillStyle = fillFor('Quadriceps');
-      ctx.fillRect(-20, 112, 17, 72);
-      ctx.strokeRect(-20, 112, 17, 72);
-      ctx.fillRect(3, 112, 17, 72);
-      ctx.strokeRect(3, 112, 17, 72);
+      // Chest
+      paintPath(
+        'M59 57 C66 56 74 57 79 60 L79 86 C71 89 58 88 52 82 C51 74 54 64 59 57 Z',
+        fillFor('Chest'),
+      );
+      paintPath(
+        'M101 57 C94 56 86 57 81 60 L81 86 C89 89 102 88 108 82 C109 74 106 64 101 57 Z',
+        fillFor('Chest'),
+      );
+      // Core
+      paintPath(
+        'M55 86 C64 90 96 90 105 86 C104 103 101 120 99 132 C92 141 85 144 80 144 C75 144 68 141 61 132 C59 120 56 103 55 86 Z',
+        fillFor('Core'),
+      );
+      // Quadriceps
+      paintPath(
+        'M59 135 C51 150 49 175 54 198 C59 203 69 203 74 196 C77 180 78 159 79 146 C72 145 65 141 59 135 Z',
+        fillFor('Quadriceps'),
+      );
+      paintPath(
+        'M101 135 C109 150 111 175 106 198 C101 203 91 203 86 196 C83 180 82 159 81 146 C88 145 95 141 101 135 Z',
+        fillFor('Quadriceps'),
+      );
     }
 
     // Calves
-    ctx.fillStyle = fillFor('Calves');
-    ctx.fillRect(-19, 188, 15, 42);
-    ctx.strokeRect(-19, 188, 15, 42);
-    ctx.fillRect(4, 188, 15, 42);
-    ctx.strokeRect(4, 188, 15, 42);
+    paintPath(
+      'M55 204 C51 217 52 232 56 248 L67 248 C70 233 73 218 72 204 C66 207 60 207 55 204 Z',
+      fillFor('Calves'),
+    );
+    paintPath(
+      'M105 204 C109 217 108 232 104 248 L93 248 C90 233 87 218 88 204 C94 207 100 207 105 204 Z',
+      fillFor('Calves'),
+    );
 
     ctx.restore();
 
     // Label below figure
     ctx.fillStyle = palette.muted;
-    ctx.font = '700 18px "JetBrains Mono", monospace';
+    ctx.font = '700 17px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.fillText(isBack ? 'POSTERIOR' : 'ANTERIOR', cx, y + h - 4);
   };
 
-  drawFigure(x + w * 0.27, false);
-  drawFigure(x + w * 0.73, true);
+  drawFigure(x + w * 0.26, false);
+  drawFigure(x + w * 0.74, true);
 }
 
 export interface RenderStelePosterOptions {
@@ -260,8 +366,8 @@ export interface RenderStelePosterOptions {
 }
 
 /**
- * Renders a 1080×1920 (9:16) museum-grade HERACLES Stele Story Poster onto an
- * offscreen HTMLCanvasElement and returns a PNG data URL.
+ * Renders a 1080×1920 (9:16) museum-grade HERACLES Stele Story Poster
+ * (Bone Marble, Obsidian Forge, or Transparent IG Story Sticker PNG).
  */
 export function renderStelePosterDataUrl(
   options: RenderStelePosterOptions,
@@ -278,67 +384,108 @@ export function renderStelePosterDataUrl(
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
+  const isSticker = finish === 'sticker';
   const isBone = finish === 'bone';
-  const pal = isBone
+  const pal = isSticker
     ? {
-        bg: '#f2ece6',
-        surface: '#f7f3ee',
-        band: '#e8dfd5',
-        ink: '#141112',
-        inkBody: '#3b302c',
-        muted: '#63554e',
-        rule: '#c8b8a8',
-        ruleStrong: '#9f8d7d',
-        accent: '#d91e36',
-        accentInk: '#f7f3ee',
-        gold: '#9e6b14',
-        goldBg: '#f6ebd6',
-        goldBorder: '#d2b278',
-        muscleIdle: '#dfd5ca',
+        bg: 'transparent',
+        surface: 'rgba(16, 13, 15, 0.56)',
+        band: 'rgba(16, 13, 15, 0.68)',
+        ink: '#ffffff',
+        inkBody: '#f2ece6',
+        muted: '#d8cdc4',
+        rule: 'rgba(255, 255, 255, 0.24)',
+        ruleStrong: 'rgba(255, 255, 255, 0.42)',
+        accent: '#ff3b52',
+        accentInk: '#ffffff',
+        gold: '#f4c259',
+        goldBg: 'rgba(24, 18, 10, 0.66)',
+        goldBorder: 'rgba(244, 194, 89, 0.72)',
+        muscleIdle: 'rgba(255, 255, 255, 0.22)',
       }
-    : {
-        bg: '#161315',
-        surface: '#211d1f',
-        band: '#120f11',
-        ink: '#f2ece6',
-        inkBody: '#d9cfc8',
-        muted: '#9b8f89',
-        rule: '#362f33',
-        ruleStrong: '#52474d',
-        accent: '#eb2d44',
-        accentInk: '#f7f3ee',
-        gold: '#dda952',
-        goldBg: '#2b2215',
-        goldBorder: '#6e552c',
-        muscleIdle: '#302a2d',
-      };
+    : isBone
+      ? {
+          bg: '#f2ece6',
+          surface: '#f7f3ee',
+          band: '#e8dfd5',
+          ink: '#141112',
+          inkBody: '#3b302c',
+          muted: '#63554e',
+          rule: '#c8b8a8',
+          ruleStrong: '#9f8d7d',
+          accent: '#d91e36',
+          accentInk: '#f7f3ee',
+          gold: '#9e6b14',
+          goldBg: '#f6ebd6',
+          goldBorder: '#d2b278',
+          muscleIdle: '#dfd5ca',
+        }
+      : {
+          bg: '#161315',
+          surface: '#211d1f',
+          band: '#120f11',
+          ink: '#f2ece6',
+          inkBody: '#d9cfc8',
+          muted: '#9b8f89',
+          rule: '#362f33',
+          ruleStrong: '#52474d',
+          accent: '#eb2d44',
+          accentInk: '#f7f3ee',
+          gold: '#dda952',
+          goldBg: '#2b2215',
+          goldBorder: '#6e552c',
+          muscleIdle: '#302a2d',
+        };
 
-  // 1. Stone / Obsidian Background + Subtle Architectural Border
-  ctx.fillStyle = pal.bg;
-  ctx.fillRect(0, 0, W, H);
+  if (isSticker) {
+    // True alpha-transparent PNG for overlaying on gym photos in IG Stories
+    ctx.clearRect(0, 0, W, H);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 3;
+  } else {
+    // 1. Stone / Obsidian Background + Procedural Marble Texture
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, W, H);
+    drawStoneTexture(ctx, W, H, isBone);
 
-  // Outer carved frame
-  ctx.strokeStyle = pal.ruleStrong;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(36, 36, W - 72, H - 72);
+    // Outer museum architectural frame
+    ctx.strokeStyle = pal.ruleStrong;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(36, 36, W - 72, H - 72);
 
-  // Top crimson heritage bar
-  ctx.fillStyle = pal.accent;
-  ctx.fillRect(36, 36, W - 72, 16);
+    // Top crimson heritage bar & bottom gold footer rule
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(36, 36, W - 72, 14);
+    ctx.fillStyle = pal.gold;
+    ctx.fillRect(36, H - 48, W - 72, 12);
 
-  // Subtle architectural corner notches
-  ctx.fillStyle = pal.gold;
-  ctx.fillRect(36, H - 48, W - 72, 12);
+    // Authentic Greek Meander border band inside top & bottom frame
+    drawGreekMeanderLine(
+      ctx,
+      64,
+      62,
+      W - 128,
+      isBone ? 'rgba(158, 107, 20, 0.35)' : 'rgba(221, 169, 82, 0.32)',
+    );
+    drawGreekMeanderLine(
+      ctx,
+      64,
+      H - 72,
+      W - 128,
+      isBone ? 'rgba(158, 107, 20, 0.35)' : 'rgba(221, 169, 82, 0.32)',
+    );
+  }
 
   const PAD = 82;
   const INNER_W = W - PAD * 2;
-  let y = 110;
+  let y = isSticker ? 124 : 118;
 
   // 2. Brand Masthead Row
   ctx.textAlign = 'left';
   ctx.fillStyle = pal.accent;
   ctx.font = '800 24px "JetBrains Mono", monospace';
-  ctx.fillText('HERACLES // INSCRIBED STELE', PAD, y);
+  ctx.fillText(isSticker ? 'HERACLES // LIVE LABOUR' : 'HERACLES // INSCRIBED STELE', PAD, y);
 
   const ts = workout.finishedAt ?? workout.startedAt;
   ctx.textAlign = 'right';
@@ -353,6 +500,12 @@ export function renderStelePosterDataUrl(
   ctx.moveTo(PAD, y);
   ctx.lineTo(W - PAD, y);
   ctx.stroke();
+
+  if (isSticker) {
+    // Keep crisp readability without blurry fills on translucent boxes
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 2;
+  }
 
   // 3. Monumental Workout Title
   y += 74;

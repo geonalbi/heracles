@@ -1,6 +1,10 @@
-import { Check, Medal, Pencil, ScrollText, Share2, Trash2 } from 'lucide-react';
+import { Check, Pencil, Share2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
+import {
+  LaurelMedalIcon,
+  WaxScrollIcon,
+} from '../../components/HeraclesIcons';
 import { Modal } from '../../components/Modal';
 import {
   buildWarScrollFromWorkout,
@@ -88,7 +92,7 @@ export function WorkoutDetailModal({
         open={Boolean(workout)}
         onClose={handleClose}
         title={workout.title}
-        subtitle={`${formatWorkoutDate(timestamp)} // ${formatWorkoutTime(timestamp)}`}
+        subtitle={`${formatWorkoutDate(timestamp)} · ${formatWorkoutTime(timestamp)}`}
         footer={
           confirmingDelete ? (
             <div className="space-y-2">
@@ -156,7 +160,7 @@ export function WorkoutDetailModal({
                     </>
                   ) : (
                     <>
-                      <ScrollText className="w-3.5 h-3.5 text-[var(--h-gold)]" />
+                      <WaxScrollIcon className="w-4 h-4 text-[var(--h-gold)]" />
                       Save as War Scroll
                     </>
                   )}
@@ -206,11 +210,11 @@ export function WorkoutDetailModal({
           </div>
 
           {/* Absurd Tonnage Equivalent Stamp */}
-          <div className="px-3 py-2 border-l-2 border-l-[var(--h-accent)] bg-[var(--h-band)] border-y border-r border-[var(--h-rule)]">
+          <div className="px-3 py-2.5 border-l-2 border-l-[var(--h-accent)] bg-[var(--h-band)] border-y border-r border-[var(--h-rule)]">
             <span className="font-mono text-[9px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-accent)] block">
-              TONNAGE EQUIVALENT // {tonnageComp.headline}
+              TONNAGE EQUIVALENT · {tonnageComp.headline}
             </span>
-            <p className="font-mono text-[10px] text-[var(--h-muted)] mt-0.5">
+            <p className="font-sans text-xs text-[var(--h-muted)] mt-0.5">
               {tonnageComp.detail}
             </p>
           </div>
@@ -220,7 +224,7 @@ export function WorkoutDetailModal({
           <div className="border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)]">
-                <Medal className="w-3.5 h-3.5 shrink-0" />
+                <LaurelMedalIcon className="w-4 h-4 shrink-0" />
                 {prSummary.brokenCount > 0
                   ? 'PERSONAL RECORDS SHATTERED'
                   : 'PERSONAL BEST BENCHMARKS'}
@@ -260,7 +264,7 @@ export function WorkoutDetailModal({
             <span className="block font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--h-gold)] mb-1">
               CHAMPION&apos;S NOTES
             </span>
-            <p className="font-mono text-xs text-[var(--h-ink-body)] leading-relaxed whitespace-pre-wrap">
+            <p className="font-sans text-xs text-[var(--h-ink-body)] leading-relaxed whitespace-pre-wrap">
               {workout.notes}
             </p>
           </div>
@@ -335,7 +339,7 @@ export function WorkoutDetailModal({
                           </span>
                           {setPR && (
                             <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] text-[8.5px] font-extrabold uppercase tracking-wider shrink-0">
-                              <Medal className="w-2.5 h-2.5 shrink-0" />
+                              <LaurelMedalIcon className="w-3 h-3 shrink-0" />
                               {setPR.shortLabel}
                             </span>
                           )}

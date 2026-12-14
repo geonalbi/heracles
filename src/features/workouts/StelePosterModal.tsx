@@ -153,8 +153,8 @@ export function StelePosterModal({
       }
     >
       <div className="space-y-3.5">
-        {/* Finish Switcher */}
-        <div className="grid grid-cols-2 gap-1.5 p-1 border border-[var(--h-rule-strong)] bg-[var(--h-band)]">
+        {/* Finish Switcher: Bone Marble / Obsidian / Transparent IG Sticker */}
+        <div className="grid grid-cols-3 gap-1 p-1 border border-[var(--h-rule-strong)] bg-[var(--h-band)]">
           <button
             id="poster-finish-bone"
             type="button"
@@ -163,7 +163,7 @@ export function StelePosterModal({
               setFinish('bone');
             }}
             className={[
-              'py-2 px-2 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] transition-colors cursor-pointer',
+              'py-2 px-1.5 font-condensed text-xs font-extrabold uppercase tracking-[0.1em] transition-colors cursor-pointer',
               finish === 'bone'
                 ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
@@ -179,22 +179,38 @@ export function StelePosterModal({
               setFinish('obsidian');
             }}
             className={[
-              'py-2 px-2 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] transition-colors cursor-pointer',
+              'py-2 px-1.5 font-condensed text-xs font-extrabold uppercase tracking-[0.1em] transition-colors cursor-pointer',
               finish === 'obsidian'
                 ? 'bg-[var(--h-ink)] text-[var(--h-canvas)] chamfer-sm'
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
             ].join(' ')}
           >
-            Obsidian Forge
+            Obsidian
+          </button>
+          <button
+            id="poster-finish-sticker"
+            type="button"
+            onClick={() => {
+              playForgeSound('click');
+              setFinish('sticker');
+            }}
+            className={[
+              'py-2 px-1.5 font-condensed text-xs font-extrabold uppercase tracking-[0.1em] transition-colors cursor-pointer',
+              finish === 'sticker'
+                ? 'bg-[var(--h-gold)] text-[#1a1308] chamfer-sm'
+                : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+            ].join(' ')}
+          >
+            IG Sticker
           </button>
         </div>
 
-        {/* Session-Matched Story Epithet Strip + Reroll */}
+        {/* Session-Matched Story Epithet Strip */}
         {sessionEpithet && (
           <div className="px-3 py-2 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] border-l-4 border-l-[var(--h-gold)] flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <span className="font-mono text-[8.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)] block">
-                STORY EPITHET // {sessionEpithet.badge}
+                STORY EPITHET · {sessionEpithet.badge}
               </span>
               <p
                 id="stele-poster-epithet-text"
@@ -202,7 +218,7 @@ export function StelePosterModal({
               >
                 &ldquo;{sessionEpithet.title}&rdquo;
               </p>
-              <span className="font-mono text-[9px] text-[var(--h-muted)] block mt-0.5">
+              <span className="font-sans text-[11px] text-[var(--h-muted)] block mt-0.5">
                 {sessionEpithet.subtitle}
               </span>
             </div>
@@ -210,7 +226,12 @@ export function StelePosterModal({
         )}
 
         {/* High-Res 9:16 Poster Preview */}
-        <div className="flex justify-center bg-[var(--h-band)] border border-[var(--h-rule)] p-3">
+        <div
+          className={[
+            'flex flex-col items-center justify-center border border-[var(--h-rule)] p-3 gap-2',
+            finish === 'sticker' ? 'sticker-preview-backdrop' : 'bg-[var(--h-band)]',
+          ].join(' ')}
+        >
           {posterDataUrl ? (
             <img
               id="stele-poster-preview-img"
@@ -223,14 +244,20 @@ export function StelePosterModal({
               CARVING MARBLE...
             </div>
           )}
+          {finish === 'sticker' && (
+            <p className="font-sans text-[11px] text-[#e8dfd5] text-center max-w-[260px] leading-snug">
+              Transparent PNG — drop directly on top of a gym selfie in Instagram
+              or TikTok Stories.
+            </p>
+          )}
         </div>
 
         {/* Absurd Tonnage Callout */}
         <div className="px-3 py-2 border-l-2 border-l-[var(--h-accent)] bg-[var(--h-surface)] border-y border-r border-[var(--h-rule)]">
           <span className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-accent)] block">
-            TONNAGE EQUIVALENT // {tonnageComp.headline}
+            TONNAGE EQUIVALENT · {tonnageComp.headline}
           </span>
-          <p className="font-mono text-[10px] text-[var(--h-muted)] mt-0.5">
+          <p className="font-sans text-xs text-[var(--h-muted)] mt-0.5">
             {tonnageComp.detail}
           </p>
         </div>

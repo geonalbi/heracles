@@ -1,5 +1,6 @@
-import { ChevronDown, Play, Plus, ScrollText, Trash2 } from 'lucide-react';
+import { ChevronDown, Play, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { WaxScrollIcon } from '../../components/HeraclesIcons';
 import {
   PRO_WAR_SCROLLS,
   deleteCustomWarScroll,
@@ -9,6 +10,7 @@ import {
 import type { ExerciseItem, WarScroll } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { playForgeSound } from '../../utils/forgeAudio';
+import { triggerForgeHaptic } from '../../utils/haptics';
 import { WarScrollBuilderModal } from './WarScrollBuilderModal';
 
 interface WarScrollsSectionProps {
@@ -47,8 +49,8 @@ export function WarScrollsSection({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[var(--h-gold)]">
-            <ScrollText className="w-3 h-3 shrink-0" />
-            WAR SCROLLS // 1-TAP TEMPLATES
+            <WaxScrollIcon className="w-3.5 h-3.5 shrink-0" />
+            WAR SCROLLS · 1-TAP TEMPLATES
           </span>
           <h2 className="font-display text-base sm:text-lg font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug mt-0.5">
             Battle Blueprints
@@ -107,10 +109,10 @@ export function WarScrollsSection({
 
       {/* Scrolls List */}
       {visibleScrolls.length === 0 ? (
-        <div className="p-4 border border-dashed border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-center space-y-2">
-          <p className="font-mono text-[10.5px] text-[var(--h-muted)] leading-relaxed">
+        <div className="p-4 border border-dashed border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-center space-y-2.5">
+          <p className="font-sans text-xs text-[var(--h-muted)] leading-relaxed max-w-xs mx-auto">
             No custom War Scrolls saved yet. Forge your own split or save any
-            completed Labour from your Stele archive!
+            completed Labour from your Stele archive.
           </p>
           <button
             type="button"
@@ -136,7 +138,7 @@ export function WarScrollsSection({
               <article
                 key={scroll.id}
                 data-war-scroll-id={scroll.id}
-                className="border border-[var(--h-rule-strong)] bg-[var(--h-surface)]"
+                className="border border-[var(--h-rule-strong)] bg-[var(--h-surface)] stone-slab"
               >
                 <div className="p-3 flex items-start justify-between gap-2.5">
                   <button
@@ -159,7 +161,7 @@ export function WarScrollsSection({
                       {scroll.name}
                     </h3>
                     {scroll.description && (
-                      <p className="font-mono text-[10px] text-[var(--h-muted)] leading-snug mt-0.5">
+                      <p className="font-sans text-[12px] text-[var(--h-muted)] leading-snug mt-1">
                         {scroll.description}
                       </p>
                     )}
@@ -177,6 +179,7 @@ export function WarScrollsSection({
                       type="button"
                       onClick={() => {
                         playForgeSound('forgeStart');
+                        triggerForgeHaptic('tap');
                         onStartFromScroll(scroll);
                       }}
                       className="min-h-9 px-3 py-1.5 bg-[var(--h-accent)] hover:bg-[var(--h-accent-hover)] text-[var(--h-accent-ink)] font-condensed text-xs font-extrabold uppercase tracking-[0.12em] inline-flex items-center gap-1 active:scale-95 transition-all cursor-pointer chamfer-sm"

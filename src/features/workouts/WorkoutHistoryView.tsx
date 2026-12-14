@@ -1,7 +1,11 @@
-import { ChevronRight, History, Medal, Play } from 'lucide-react';
+import { ChevronRight, Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import {
+  CarvedSteleIcon,
+  LaurelMedalIcon,
+} from '../../components/HeraclesIcons';
 import type { ChampionGender } from '../../types/auth';
 import type { ExerciseItem, WorkoutSession } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
@@ -81,8 +85,9 @@ export function WorkoutHistoryView({
     <div className="pb-8">
       {/* Editorial Stele Masthead */}
       <header className="px-4 pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-surface)]">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--h-accent)] block">
-          STELE // INSCRIBED DEEDS
+        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--h-accent)]">
+          <CarvedSteleIcon className="w-3.5 h-3.5 shrink-0" />
+          STELE · INSCRIBED DEEDS
         </span>
         <div className="flex items-end justify-between gap-2 mt-1">
           <h1 className="font-display text-2xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] leading-none">
@@ -105,7 +110,7 @@ export function WorkoutHistoryView({
       {workouts.length === 0 ? (
         <div className="p-4">
           <EmptyState
-            icon={<History className="w-6 h-6" />}
+            icon={<CarvedSteleIcon className="w-6 h-6" />}
             title="Stele Uncarved"
             description="Seal your first labour to inscribe your tonnage, forge time, and trials into history."
             action={
@@ -150,12 +155,12 @@ export function WorkoutHistoryView({
                           </h2>
                           <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-0.5">
                             <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
-                              {formatWorkoutDate(timestamp)} //{' '}
+                              {formatWorkoutDate(timestamp)} ·{' '}
                               {formatWorkoutTime(timestamp)}
                             </p>
                             {prSummary && prSummary.totalMedals > 0 && (
                               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] font-mono text-[9px] font-extrabold uppercase text-[var(--h-gold)] tabular-nums">
-                                <Medal className="w-3 h-3 shrink-0" />
+                                <LaurelMedalIcon className="w-3.5 h-3.5 shrink-0" />
                                 {prSummary.totalMedals}{' '}
                                 {prSummary.brokenCount > 0
                                   ? prSummary.totalMedals === 1

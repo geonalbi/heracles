@@ -1,6 +1,7 @@
-import { Crosshair, Disc3, Flame, History, Medal, Plus, X } from 'lucide-react';
+import { Crosshair, Flame, History, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
+import { IronPlatesIcon, LaurelMedalIcon } from '../../components/HeraclesIcons';
 import type {
   LastExercisePerformance,
   SetEntry,
@@ -106,7 +107,7 @@ export function WorkoutExerciseCard({
               )}
               {exercisePRCount > 0 && (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] text-[9px] font-extrabold">
-                  <Medal className="w-3 h-3 shrink-0" />
+                  <LaurelMedalIcon className="w-3.5 h-3.5 shrink-0" />
                   {exercisePRCount === 1 ? 'PB' : `${exercisePRCount} PBs`}
                 </span>
               )}
@@ -235,7 +236,7 @@ export function WorkoutExerciseCard({
           aria-label={`Open plate calculator for ${exercise.exerciseName}`}
           className="min-h-11 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[10px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
         >
-          <Disc3 className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+          <IronPlatesIcon className="w-4 h-4 text-[var(--h-accent)]" />
           Plates
         </button>
 

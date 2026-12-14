@@ -1,9 +1,6 @@
 import {
   CheckCircle2,
   Dices,
-  Dumbbell,
-  Medal,
-  Play,
   Plus,
   Share2,
   Sparkles,
@@ -13,9 +10,16 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import {
+  CarvedSteleIcon,
+  DoricCodexIcon,
+  ForgedAnvilIcon,
+  LaurelMedalIcon,
+} from '../../components/HeraclesIcons';
 import { HeraclesLogo } from '../../components/HeraclesLogo';
 import { MarbleIntegrityMap } from '../../components/MarbleIntegrityMap';
 import { Modal } from '../../components/Modal';
+import { RollingNumber } from '../../components/RollingNumber';
 import { UserAvatar } from '../../components/UserAvatar';
 import type { UserAccount } from '../../types/auth';
 import type {
@@ -28,16 +32,9 @@ import type {
   WorkoutSession,
 } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
-import {
-  calculateWorkoutVolume,
-  countCompletedSets,
-  formatTimerSeconds,
-  formatVolume,
-  formatWorkoutDate,
-  isSetValidForCompletion,
-  sanitizeWorkoutForFinish,
-} from '../../utils/workoutMath';
 import { playForgeSound } from '../../utils/forgeAudio';
+import { triggerForgeHaptic } from '../../utils/haptics';
+import { computeMarbleIntegrity } from '../../utils/muscleRecovery';
 import {
   generateChampionTitle,
   generateWorkoutTitle,
@@ -49,6 +46,15 @@ import {
   willCompletingSetEarnPR,
 } from '../../utils/personalRecords';
 import { generateWarmupRampSets } from '../../utils/prHunter';
+import {
+  calculateWorkoutVolume,
+  countCompletedSets,
+  formatTimerSeconds,
+  formatVolume,
+  formatWorkoutDate,
+  isSetValidForCompletion,
+  sanitizeWorkoutForFinish,
+} from '../../utils/workoutMath';
 import { ExercisePickerModal } from '../exercises/ExercisePickerModal';
 import { StelePosterModal } from './StelePosterModal';
 import { WarScrollsSection } from './WarScrollsSection';
@@ -114,6 +120,10 @@ export function ActiveWorkoutView({
     () => generateChampionTitle(completedWorkouts, 0, championGender).title,
     [completedWorkouts, championGender],
   );
+  const marbleIntegrity = useMemo(
+    () => computeMarbleIntegrity(completedWorkouts),
+    [completedWorkouts],
+  );
   const startedAt = activeWorkout?.startedAt ?? null;
 
   useEffect(() => {
@@ -137,49 +147,75 @@ export function ActiveWorkoutView({
   );
 
   if (!activeWorkout) {
+    const readinessPct = marbleIntegrity.overallIntegrityPct;
+    const readinessDotClass =
+      readinessPct >= 80
+        ? 'bg-[var(--h-done-accent)]'
+        : readinessPct >= 50
+          ? 'bg-[var(--h-gold)]'
+          : 'bg-[var(--h-accent)]';
+
     return (
       <div className="pb-8">
-        {/* Monumental Hero Launcher */}
-        <section className="relative px-4 pt-7 pb-6 border-b border-[var(--h-rule)] bg-[var(--h-surface)] overflow-hidden">
-          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[var(--h-accent)]" />
+        {/* Editorial Magazine Cover Launcher */}
+        <section className="relative px-5 pt-7 pb-6 bg-[var(--h-surface)] overflow-hidden">
+          <div className="absolute left-0 top-0 bottom-0 w-1 bg-[var(--h-accent)]" />
 
-          <div className="pl-2 space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--h-gold)] block">
-                  HERACLES // THE TRIALS
-                </span>
-                <h1 className="font-display text-3xl font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-[0.98] mt-1.5">
+          <div className="space-y-5">
+            {/* Editorial Issue Bar */}
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--h-rule-soft)]">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-ink-body)] tabular-nums">
+                <span
+                  className={`h-2 w-2 rounded-full ${readinessDotClass} shrink-0`}
+                />
+                READINESS {readinessPct}%
+              </span>
+              <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[var(--h-gold)] truncate">
+                {currentUser ? championEpithet : 'THE XII LABOURS'}
+              </span>
+            </div>
+
+            {/* Asymmetric Cover Masthead */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h1 className="font-display text-[32px] sm:text-[36px] font-extrabold uppercase tracking-[0.01em] text-[var(--h-ink)] leading-[0.95]">
                   Forge Your
                   <br />
                   <span className="text-[var(--h-accent)]">Next Labour</span>
                 </h1>
+                <p className="font-sans text-[13.5px] text-[var(--h-muted)] leading-relaxed mt-3 max-w-[240px]">
+                  Carve every set into stone. Track raw tonnage, command your
+                  recovery, and build your monument.
+                </p>
               </div>
-              <span className="w-[74px] h-[74px] rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] shadow-sm shrink-0 block">
+              <span className="w-[74px] h-[74px] rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] stone-slab shrink-0 block mt-0.5">
                 <HeraclesLogo size={74} framed />
               </span>
             </div>
 
-            <p className="font-mono text-[11px] text-[var(--h-muted)] leading-relaxed max-w-xs">
-              Carve every set into stone. Measure iron tonnage, command your
-              recovery, and build your monument.
-            </p>
-
+            {/* Grounded Tactile Hero CTA */}
             <Button
               id="start-workout-btn"
               variant="primary"
               size="lg"
               sound="forgeStart"
               fullWidth
-              onClick={onStartWorkout}
+              className="stone-slab"
+              onClick={() => {
+                triggerForgeHaptic('tap');
+                onStartWorkout();
+              }}
             >
-              <Play className="w-4 h-4 fill-current" />
+              <ForgedAnvilIcon className="w-5 h-5" />
               Begin New Labour
             </Button>
           </div>
         </section>
 
-        {/* Ruled Twin Telemetry Band */}
+        {/* Classical Greek Key Meander Hairline */}
+        <div className="greek-key-rule" aria-hidden="true" />
+
+        {/* Clean Hairline Twin Telemetry Band */}
         <div className="grid grid-cols-2 border-b border-[var(--h-rule)] bg-[var(--h-canvas)]">
           <button
             type="button"
@@ -187,18 +223,19 @@ export function ActiveWorkoutView({
               playForgeSound('nav');
               onGoToHistory();
             }}
-            className="text-left p-4 border-r border-[var(--h-rule)] hover:bg-[var(--h-band)] transition-colors cursor-pointer"
+            className="text-left px-5 py-4 border-r border-[var(--h-rule)] hover:bg-[var(--h-band)] transition-colors cursor-pointer"
           >
-            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--h-muted)] block">
-              STELE // LABOURS
+            <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)]">
+              <CarvedSteleIcon className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
+              STELE
             </span>
-            <p className="font-condensed text-4xl font-extrabold text-[var(--h-ink)] tabular-nums leading-none mt-1.5">
+            <p className="font-condensed text-4xl font-extrabold text-[var(--h-ink)] tabular-nums leading-none mt-2">
               {completedWorkoutsCount}
             </p>
-            <p className="font-mono text-[10px] text-[var(--h-muted)] mt-1.5 truncate uppercase">
+            <p className="font-sans text-[11.5px] text-[var(--h-muted)] mt-1.5 truncate">
               {latestCompletedWorkout
-                ? `LAST: ${formatWorkoutDate(latestCompletedWorkout.finishedAt ?? latestCompletedWorkout.startedAt)}`
-                : 'STELE UNCARVED'}
+                ? `Last carved ${formatWorkoutDate(latestCompletedWorkout.finishedAt ?? latestCompletedWorkout.startedAt)}`
+                : 'Stele uncarved'}
             </p>
           </button>
 
@@ -208,16 +245,17 @@ export function ActiveWorkoutView({
               playForgeSound('nav');
               onGoToExercises();
             }}
-            className="text-left p-4 hover:bg-[var(--h-band)] transition-colors cursor-pointer"
+            className="text-left px-5 py-4 hover:bg-[var(--h-band)] transition-colors cursor-pointer"
           >
-            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--h-muted)] block">
-              CODEX // TRIALS
+            <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)]">
+              <DoricCodexIcon className="w-3.5 h-3.5 text-[var(--h-accent)] shrink-0" />
+              CODEX
             </span>
-            <p className="font-condensed text-4xl font-extrabold text-[var(--h-accent)] tabular-nums leading-none mt-1.5">
+            <p className="font-condensed text-4xl font-extrabold text-[var(--h-accent)] tabular-nums leading-none mt-2">
               {exercises.length}
             </p>
-            <p className="font-mono text-[10px] text-[var(--h-muted)] mt-1.5 uppercase">
-              BROWSE OR FORGE CUSTOM
+            <p className="font-sans text-[11.5px] text-[var(--h-muted)] mt-1.5 truncate">
+              Browse or forge trials
             </p>
           </button>
         </div>
@@ -491,6 +529,7 @@ export function ActiveWorkoutView({
     setFinishing(false);
     if (saved) {
       playForgeSound('seal');
+      triggerForgeHaptic('seal');
       setFinishModalOpen(false);
     } else {
       playForgeSound('error');
@@ -533,9 +572,9 @@ export function ActiveWorkoutView({
             {sessionPRs.totalMedals > 0 && (
               <span
                 id="live-pr-counter-badge"
-                className="inline-flex items-center gap-1 px-2 py-1 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[10px] font-extrabold uppercase tracking-wider shrink-0 animate-pop-check"
+                className="inline-flex items-center gap-1 px-2 py-1 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[10px] font-extrabold uppercase tracking-wider shrink-0 animate-pr-stamp"
               >
-                <Medal className="w-3 h-3 shrink-0" />
+                <LaurelMedalIcon className="w-3.5 h-3.5 shrink-0" />
                 {sessionPRs.totalMedals}{' '}
                 {sessionPRs.brokenCount > 0 ? 'PR' : 'PB'}
               </span>
@@ -593,9 +632,11 @@ export function ActiveWorkoutView({
             <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
               VOLUME
             </span>
-            <span className="font-mono text-sm font-extrabold text-[var(--h-accent)] tabular-nums truncate block">
-              {formatVolume(totalVolume)}
-            </span>
+            <RollingNumber
+              value={totalVolume}
+              formatter={formatVolume}
+              className="font-mono text-sm font-extrabold text-[var(--h-accent)] tabular-nums truncate block"
+            />
           </div>
 
           <div className="px-3 py-1.5">
@@ -603,7 +644,7 @@ export function ActiveWorkoutView({
               SETS
             </span>
             <span className="font-mono text-sm font-extrabold text-[var(--h-ink)] tabular-nums">
-              {completedSetsCount}
+              <RollingNumber value={completedSetsCount} />
               <span className="text-[var(--h-muted)]">/{totalSetsCount}</span>
             </span>
           </div>
@@ -670,7 +711,7 @@ export function ActiveWorkoutView({
       {activeWorkout.exercises.length === 0 ? (
         <div className="p-4">
           <EmptyState
-            icon={<Dumbbell className="w-6 h-6" />}
+            icon={<ForgedAnvilIcon className="w-6 h-6" />}
             title="No Trials Assigned"
             description="Summon movements from the Codex to begin carving sets and iron tonnage."
             action={
@@ -737,7 +778,7 @@ export function ActiveWorkoutView({
             onUpdateWorkout((prev) => ({ ...prev, notes: e.target.value }))
           }
           placeholder="Bar speed, grip, cues for the next trial..."
-          className="w-full bg-[var(--h-surface)] border border-[var(--h-rule-strong)] p-2.5 font-mono text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] resize-none"
+          className="w-full bg-[var(--h-surface)] border border-[var(--h-rule-strong)] p-2.5 font-sans text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] resize-none"
         />
       </div>
 
@@ -811,7 +852,7 @@ export function ActiveWorkoutView({
         }
       >
         {validCompletedSetsCount === 0 ? (
-          <p className="font-mono text-xs text-[var(--h-ink-body)] leading-relaxed">
+          <p className="font-sans text-sm text-[var(--h-ink-body)] leading-relaxed">
             No completed sets recorded yet. Check off at least one valid set
             before inscribing this labour onto your Stele, or abandon it.
           </p>
@@ -888,7 +929,7 @@ export function ActiveWorkoutView({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)]">
-                    <Medal className="w-3.5 h-3.5 shrink-0" />
+                    <LaurelMedalIcon className="w-4 h-4 shrink-0" />
                     {sessionPRs.brokenCount > 0
                       ? 'PERSONAL RECORDS SHATTERED'
                       : 'NEW PERSONAL BESTS SET'}
@@ -908,7 +949,7 @@ export function ActiveWorkoutView({
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[8.5px] font-extrabold uppercase tracking-wider shrink-0">
-                            <Medal className="w-2.5 h-2.5 shrink-0" />
+                            <LaurelMedalIcon className="w-3 h-3 shrink-0" />
                             {rec.shortLabel}
                           </span>
                           <span
@@ -936,7 +977,7 @@ export function ActiveWorkoutView({
             )}
 
             {uncheckedSetsCount > 0 && (
-              <p className="font-mono text-[11px] text-[var(--h-gold)] border-l-2 border-l-[var(--h-gold)] bg-[var(--h-gold-bg)] px-3 py-2 leading-relaxed">
+              <p className="font-sans text-xs text-[var(--h-gold)] border-l-2 border-l-[var(--h-gold)] bg-[var(--h-gold-bg)] px-3 py-2 leading-relaxed">
                 {uncheckedSetsCount}{' '}
                 {uncheckedSetsCount === 1
                   ? 'unchecked set will'
@@ -1010,7 +1051,7 @@ export function ActiveWorkoutView({
           </div>
         }
       >
-        <p className="font-mono text-xs text-[var(--h-ink-body)] leading-relaxed">
+        <p className="font-sans text-sm text-[var(--h-ink-body)] leading-relaxed">
           All sets forged during this active session will be erased. Your
           inscribed Stele remains untouched.
         </p>
