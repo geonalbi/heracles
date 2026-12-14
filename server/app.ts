@@ -1713,9 +1713,15 @@ export function createHeraclesServer(options: CreateAppOptions) {
         const secPurpose = String(
           req.headers['sec-purpose'] || req.headers['purpose'] || '',
         ).toLowerCase();
+        const isCrawlerOrLinkPreview =
+          /facebookexternalhit|facebot|meta-externalagent|slackbot|whatsapp|twitterbot|linkedinbot|discordbot|telegrambot|googlebot|bingbot|applebot/i.test(
+            ctx.userAgent,
+          );
         if (
           method === 'GET' &&
-          (secPurpose.includes('prefetch') || secPurpose.includes('prerender'))
+          (secPurpose.includes('prefetch') ||
+            secPurpose.includes('prerender') ||
+            isCrawlerOrLinkPreview)
         ) {
           res.writeHead(204, { 'cache-control': 'no-store' });
           res.end();

@@ -860,6 +860,18 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       const mState =
         new URL(mStart.headers.get('location') || '').searchParams.get('state') ||
         '';
+      // Facebook's link-preview crawler must not burn the single-use OAuth state
+      const fbBotProbe = await configuredApp.request(
+        `/api/auth/oauth/meta/callback?code=meta_code_1&state=${encodeURIComponent(mState)}`,
+        {
+          headers: {
+            'user-agent':
+              'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+          },
+        },
+      );
+      assert.equal(fbBotProbe.status, 204);
+
       const mCb = await configuredApp.request(
         `/api/auth/oauth/meta/callback?code=meta_code_1&state=${encodeURIComponent(mState)}`,
       );
