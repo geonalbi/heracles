@@ -1650,6 +1650,7 @@ export function MyAccountView({
       <AppleUnderConstructionModal
         open={appleConstructionOpen}
         onClose={() => setAppleConstructionOpen(false)}
+        context="account"
       />
     </div>
   );

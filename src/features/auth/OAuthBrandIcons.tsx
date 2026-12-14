@@ -166,20 +166,24 @@ export function OAuthSetupModal({
 export function AppleUnderConstructionModal({
   open,
   onClose,
+  context = 'login',
 }: {
   open: boolean;
   onClose: () => void;
+  context?: 'login' | 'account';
 }) {
+  const isAccount = context === 'account';
+
   return (
     <Modal
       id="apple-under-construction-modal"
       open={open}
       onClose={onClose}
       title="Apple Sign-In Under Construction"
-      subtitle="OLYMPUS WORKSHOP // FORGING IN PROGRESS"
+      subtitle="OLYMPUS WORKSHOP · FORGING IN PROGRESS"
       footer={
         <Button fullWidth onClick={onClose}>
-          Got It — Try Another Method
+          {isAccount ? 'Got It' : 'Got It — Try Another Method'}
         </Button>
       }
     >
@@ -195,27 +199,30 @@ export function AppleUnderConstructionModal({
                 <Hammer className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
                 Currently Under Construction
               </p>
-              <p className="font-mono text-[11px] text-[var(--h-ink-body)] leading-relaxed">
-                Sign in with Apple is still being forged in the workshop. Please
-                try another method for now!
+              <p className="font-sans text-xs text-[var(--h-ink-body)] leading-relaxed">
+                {isAccount
+                  ? 'Linking your Apple ID is still being forged in the workshop. Your Champion account remains safe on your active sign-in methods.'
+                  : 'Sign in with Apple is still being forged in the workshop. Please try another method for now!'}
               </p>
             </div>
           </div>
           <div className="apple-caution-tape w-full" aria-hidden="true" />
         </div>
 
-        <div className="p-3 bg-[var(--h-surface)] border border-[var(--h-rule)] space-y-1.5">
-          <span className="font-mono text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-accent)] block">
-            AVAILABLE ENTRY METHODS
-          </span>
-          <p className="font-mono text-[11px] text-[var(--h-muted)] leading-relaxed">
-            Use <strong className="text-[var(--h-ink)]">Google</strong>,{' '}
-            <strong className="text-[var(--h-ink)]">Meta</strong>,{' '}
-            <strong className="text-[var(--h-ink)]">Email &amp; Password</strong>,
-            or jump right in with{' '}
-            <strong className="text-[var(--h-ink)]">Continue as Guest</strong>.
-          </p>
-        </div>
+        {!isAccount && (
+          <div className="p-3 bg-[var(--h-surface)] border border-[var(--h-rule)] space-y-1.5">
+            <span className="font-mono text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-accent)] block">
+              AVAILABLE ENTRY METHODS
+            </span>
+            <p className="font-sans text-xs text-[var(--h-muted)] leading-relaxed">
+              Use <strong className="text-[var(--h-ink)]">Google</strong>,{' '}
+              <strong className="text-[var(--h-ink)]">Meta</strong>,{' '}
+              <strong className="text-[var(--h-ink)]">Email &amp; Password</strong>,
+              or jump right in with{' '}
+              <strong className="text-[var(--h-ink)]">Continue as Guest</strong>.
+            </p>
+          </div>
+        )}
       </div>
     </Modal>
   );
