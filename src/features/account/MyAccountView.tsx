@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Camera,
   Check,
+  Construction,
   Copy,
   Crown,
   Download,
@@ -71,7 +72,11 @@ import type {
   UserAccount,
 } from '../../types/auth';
 import type { WorkoutSession } from '../../types/fitness';
-import { OAuthSetupModal, ProviderGlyph } from '../auth/OAuthBrandIcons';
+import {
+  AppleUnderConstructionModal,
+  OAuthSetupModal,
+  ProviderGlyph,
+} from '../auth/OAuthBrandIcons';
 import { PasswordStrengthMeter } from '../auth/PasswordStrengthMeter';
 
 const PROFILE_GENDER_OPTIONS: readonly {
@@ -186,6 +191,7 @@ export function MyAccountView({
   const [sessionFeedback, setSessionFeedback] = useState<string | null>(null);
   const [setupModalProvider, setSetupModalProvider] =
     useState<OAuthProviderMeta | null>(null);
+  const [appleConstructionOpen, setAppleConstructionOpen] = useState(false);
 
   const handleCommitSocialLinks = async (
     next: SocialLinks,
@@ -406,6 +412,11 @@ export function MyAccountView({
   };
 
   const handleConnectProvider = (prov: OAuthProviderMeta) => {
+    if (prov.provider === 'apple' && !prov.configured) {
+      playForgeSound('click');
+      setAppleConstructionOpen(true);
+      return;
+    }
     if (!prov.configured) {
       setSetupModalProvider(prov);
       return;
@@ -1229,6 +1240,45 @@ export function MyAccountView({
 
           {providers.map((prov) => {
             const linked = user.providers.includes(prov.provider);
+            const isAppleUnderConstruction =
+              prov.provider === 'apple' && !prov.configured && !linked;
+            if (isAppleUnderConstruction) {
+              return (
+                <button
+                  key={prov.provider}
+                  id="account-oauth-apple-construction"
+                  type="button"
+                  onClick={() => handleConnectProvider(prov)}
+                  aria-label="Apple sign-in under construction"
+                  className="apple-construction-btn w-full border transition-all active:scale-[0.99] cursor-pointer text-left"
+                >
+                  <span
+                    className="apple-caution-tape w-full block"
+                    aria-hidden="true"
+                  />
+                  <div className="p-3 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <ProviderGlyph
+                        provider={prov.provider}
+                        className="w-4 h-4 text-[var(--h-muted)] opacity-75 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <span className="font-condensed text-sm font-extrabold uppercase text-[var(--h-muted)] line-through decoration-[var(--h-gold)] block">
+                          {prov.label}
+                        </span>
+                        <span className="font-mono text-[9px] uppercase text-[var(--h-gold)] block">
+                          FORGING IN WORKSHOP
+                        </span>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[8.5px] font-extrabold uppercase tracking-wider border bg-[var(--h-gold-bg)] border-[var(--h-gold-border)] text-[var(--h-gold)] shrink-0">
+                      <Construction className="w-3 h-3 shrink-0" />
+                      UNDER CONSTRUCTION
+                    </span>
+                  </div>
+                </button>
+              );
+            }
             return (
               <div
                 key={prov.provider}
@@ -1595,6 +1645,11 @@ export function MyAccountView({
       <OAuthSetupModal
         provider={setupModalProvider}
         onClose={() => setSetupModalProvider(null)}
+      />
+
+      <AppleUnderConstructionModal
+        open={appleConstructionOpen}
+        onClose={() => setAppleConstructionOpen(false)}
       />
     </div>
   );
