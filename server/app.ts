@@ -1710,6 +1710,18 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
+        const secPurpose = String(
+          req.headers['sec-purpose'] || req.headers['purpose'] || '',
+        ).toLowerCase();
+        if (
+          method === 'GET' &&
+          (secPurpose.includes('prefetch') || secPurpose.includes('prerender'))
+        ) {
+          res.writeHead(204, { 'cache-control': 'no-store' });
+          res.end();
+          return;
+        }
+
         try {
           const result = await completeOAuthCallback(db, {
             provider: providerRaw,
@@ -1736,6 +1748,9 @@ export function createHeraclesServer(options: CreateAppOptions) {
         } catch (err) {
           const message =
             err instanceof Error ? err.message : 'OAuth sign-in failed.';
+          console.warn(
+            `[HERACLES OAuth] ${providerRaw} callback failed: ${message} (stateLen=${state.length}, codeLen=${code.length}, ua=${ctx.userAgent.slice(0, 60)})`,
+          );
           if (wantsJson) {
             sendJson(res, 400, { error: message });
           } else {
