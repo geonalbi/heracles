@@ -1,5 +1,13 @@
 import type { ChampionGender } from '../types/auth';
-import type { MuscleGroup, WorkoutSession } from '../types/fitness';
+import type {
+  ExerciseItem,
+  LastExercisePerformance,
+  MuscleGroup,
+  WarScroll,
+  WarScrollExercise,
+  WorkoutSession,
+} from '../types/fitness';
+import { ANATOMICAL_MUSCLES, computeMarbleIntegrity } from './muscleRecovery';
 import { isSetValidForCompletion } from './workoutMath';
 
 export interface OracleRoast {
@@ -243,6 +251,185 @@ export function evaluateOracleRoast(
     statPill: `${completedWorkouts.length} LABOURS · ${legSets} LEG SETS`,
     prescription: 'Keep carving PRs—the Oracle will be watching for any skipped leg days.',
     tone: 'emerald',
+  };
+}
+
+const MAJOR_MUSCLE_WEIGHT: Record<MuscleGroup, number> = {
+  Quadriceps: 4,
+  Hamstrings: 4,
+  Glutes: 3,
+  Back: 4,
+  Chest: 3,
+  Shoulders: 3,
+  Biceps: 2,
+  Triceps: 2,
+  Calves: 2,
+  Forearms: 2,
+  Core: 2,
+  Neck: 1,
+  'Full Body': 1,
+};
+
+/**
+ * Dynamically conducts a targeted Redemption War Scroll on the spot based on
+ * the Champion's neglected/skipped muscle groups and 72h recovery integrity.
+ * Called ONLY when the Champion clicks "Prove It Wrong".
+ */
+export function buildOracleRedemptionScroll(params: {
+  roast: OracleRoast;
+  completedWorkouts: WorkoutSession[];
+  exercises: ExerciseItem[];
+  lastPerformanceMap: Map<string, LastExercisePerformance>;
+  nowMs?: number;
+}): WarScroll {
+  const {
+    roast,
+    completedWorkouts,
+    exercises,
+    lastPerformanceMap,
+    nowMs = Date.now(),
+  } = params;
+
+  const integrity = computeMarbleIntegrity(completedWorkouts, nowMs);
+  const recentCutoffMs = nowMs - 14 * DAY_MS;
+
+  const sets14d = new Map<MuscleGroup, number>();
+  const setsAll = new Map<MuscleGroup, number>();
+  const lastTrainedMs = new Map<MuscleGroup, number>();
+
+  for (const m of ANATOMICAL_MUSCLES) {
+    sets14d.set(m, 0);
+    setsAll.set(m, 0);
+  }
+
+  for (const workout of completedWorkouts) {
+    const ts = workout.finishedAt ?? workout.startedAt;
+    for (const ex of workout.exercises) {
+      const valid = ex.sets.filter(
+        (s) => s.completed && isSetValidForCompletion(s),
+      ).length;
+      if (valid === 0) continue;
+
+      const targets: MuscleGroup[] =
+        ex.primaryMuscle === 'Full Body'
+          ? ['Back', 'Quadriceps', 'Glutes', 'Shoulders', 'Core']
+          : [ex.primaryMuscle];
+
+      for (const m of targets) {
+        if (!setsAll.has(m)) continue;
+        setsAll.set(m, (setsAll.get(m) ?? 0) + valid);
+        if (ts >= recentCutoffMs) {
+          sets14d.set(m, (sets14d.get(m) ?? 0) + valid);
+        }
+        const prev = lastTrainedMs.get(m);
+        if (prev === undefined || ts > prev) {
+          lastTrainedMs.set(m, ts);
+        }
+      }
+    }
+  }
+
+  const isLegRoast =
+    roast.id === 'zero-leg-days' ||
+    roast.id.startsWith('skipped-legs-') ||
+    roast.id.startsWith('dorito-ratio-');
+  const isChestRoast = roast.id.startsWith('chest-monopoly-');
+  const isArmRoast = roast.id.startsWith('curl-intervention-');
+
+  // Rank anatomical muscles by highest need (neglected + rested + roast-relevant)
+  const rankedMuscles = [...ANATOMICAL_MUSCLES]
+    .filter((m) => exercises.some((ex) => ex.primaryMuscle === m))
+    .map((muscle) => {
+      const rec = integrity.byMuscle[muscle];
+      const recentSets = sets14d.get(muscle) ?? 0;
+      const totalSets = setsAll.get(muscle) ?? 0;
+      const lastTs = lastTrainedMs.get(muscle);
+      const daysAgo =
+        lastTs === undefined ? 60 : Math.min(60, Math.floor((nowMs - lastTs) / DAY_MS));
+
+      let score = 0;
+      // Strongly prefer completely skipped or rarely trained muscles
+      if (recentSets === 0) score += 50;
+      else score += Math.max(0, 30 - recentSets * 4);
+
+      if (totalSets === 0) score += 25;
+      score += Math.min(25, daysAgo * 0.8);
+      score += MAJOR_MUSCLE_WEIGHT[muscle] * 3;
+
+      // Respect 72h recovery: avoid fried muscles, boost fresh ones
+      if (rec?.state === 'fried') score -= 90;
+      else if (rec?.state === 'recovering') score -= 25;
+      else score += 15;
+
+      // Boost roast-specific priorities
+      if (isLegRoast && LEG_MUSCLES.has(muscle)) score += 60;
+      if (isChestRoast) {
+        if (muscle === 'Chest') score -= 80;
+        if (muscle === 'Back' || LEG_MUSCLES.has(muscle) || muscle === 'Shoulders') {
+          score += 35;
+        }
+      }
+      if (isArmRoast) {
+        if (muscle === 'Biceps' || muscle === 'Forearms') score -= 80;
+        if (muscle === 'Back' || LEG_MUSCLES.has(muscle) || muscle === 'Chest') {
+          score += 35;
+        }
+      }
+
+      return { muscle, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const targetMuscles = rankedMuscles.slice(0, 4).map((r) => r.muscle);
+  const pickedIds = new Set<string>();
+  const scrollExercises: WarScrollExercise[] = [];
+
+  for (let idx = 0; idx < targetMuscles.length; idx += 1) {
+    const muscle = targetMuscles[idx];
+    const candidates = exercises
+      .filter((ex) => ex.primaryMuscle === muscle && !pickedIds.has(ex.id))
+      .sort((a, b) => {
+        // Prefer movements the champion has logged before, then seed compounds
+        const aDone = lastPerformanceMap.has(a.id) ? 2 : 0;
+        const bDone = lastPerformanceMap.has(b.id) ? 2 : 0;
+        if (bDone !== aDone) return bDone - aDone;
+        const aSeed = a.isCustom ? 0 : 1;
+        const bSeed = b.isCustom ? 0 : 1;
+        return bSeed - aSeed;
+      });
+
+    // Give the #1 most neglected muscle 2 movements if available, 1 for the rest (up to 5 total)
+    const count = idx === 0 && candidates.length >= 2 ? 2 : 1;
+    for (const ex of candidates.slice(0, count)) {
+      pickedIds.add(ex.id);
+      scrollExercises.push({
+        exerciseId: ex.id,
+        exerciseName: ex.name,
+        primaryMuscle: ex.primaryMuscle,
+        equipment: ex.equipment,
+        targetSets: idx === 0 ? 4 : 3,
+        targetReps: LEG_MUSCLES.has(muscle) || muscle === 'Back' ? '8–10' : '10–12',
+      });
+    }
+  }
+
+  const shortFocus = targetMuscles.slice(0, 3).join(', ');
+  const scrollName = isLegRoast
+    ? 'Oracle Redemption: Leg Tax'
+    : isChestRoast
+      ? 'Oracle Redemption: Pull & Balance'
+      : isArmRoast
+        ? 'Oracle Redemption: Real Compounds'
+        : `Oracle Redemption: ${shortFocus || 'Full Balance'}`;
+
+  return {
+    id: `oracle-redemption-${nowMs.toString(36)}`,
+    name: scrollName,
+    tag: 'ORACLE REDEMPTION',
+    description: `Conducted on the spot for your neglected muscles: ${targetMuscles.join(', ')}.`,
+    exercises: scrollExercises,
+    isPreset: false,
+    createdAt: nowMs,
   };
 }
 

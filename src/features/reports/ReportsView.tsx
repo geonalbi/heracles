@@ -6,7 +6,7 @@ import type { ChampionGender } from '../../types/auth';
 import type { MuscleGroup, WorkoutSession } from '../../types/fitness';
 import { playForgeSound } from '../../utils/forgeAudio';
 import { generateChampionTitle } from '../../utils/mythicTitles';
-import { evaluateOracleRoast } from '../../utils/oracleRoast';
+import { evaluateOracleRoast, type OracleRoast } from '../../utils/oracleRoast';
 import type { ThemeMode } from '../../utils/theme';
 import { AnnualReportSection } from './AnnualReportSection';
 import { MonthlyReportSection } from './MonthlyReportSection';
@@ -25,6 +25,7 @@ interface ReportsViewProps {
   themeMode: ThemeMode;
   gender?: ChampionGender;
   onStartMuscleLabour?: (muscle: MuscleGroup) => void;
+  onProveOracleWrong?: (roast: OracleRoast) => void;
 }
 
 export function ReportsView({
@@ -32,6 +33,7 @@ export function ReportsView({
   themeMode,
   gender = 'neutral',
   onStartMuscleLabour,
+  onProveOracleWrong,
 }: ReportsViewProps) {
   const [today] = useState(() => {
     const d = new Date();
@@ -274,6 +276,7 @@ export function ReportsView({
         open={roastOpen}
         roast={oracleRoast}
         onClose={() => setRoastOpen(false)}
+        onProveItWrong={onProveOracleWrong}
       />
     </div>
   );

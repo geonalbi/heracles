@@ -66,9 +66,11 @@ import {
   isDefaultWorkoutTitle,
 } from './utils/mythicTitles';
 import {
+  buildOracleRedemptionScroll,
   evaluateOracleRoast,
   hasDismissedDailyRoast,
   markDailyRoastDismissed,
+  type OracleRoast,
 } from './utils/oracleRoast';
 import {
   applyThemeToDocument,
@@ -583,6 +585,19 @@ export default function App() {
       setTab('workout');
     },
     [exercises, lastPerformanceMap, persistActiveWorkout],
+  );
+
+  const handleProveOracleWrong = useCallback(
+    (roast: OracleRoast) => {
+      const scroll = buildOracleRedemptionScroll({
+        roast,
+        completedWorkouts,
+        exercises,
+        lastPerformanceMap,
+      });
+      handleStartFromScroll(scroll);
+    },
+    [completedWorkouts, exercises, lastPerformanceMap, handleStartFromScroll],
   );
 
   const handleUpdateWorkout = useCallback(
@@ -1227,6 +1242,7 @@ export default function App() {
               themeMode={themeMode}
               gender={championGender}
               onStartMuscleLabour={handleStartMuscleLabour}
+              onProveOracleWrong={handleProveOracleWrong}
             />
           ) : (
             <AgoraHubView
@@ -1378,10 +1394,10 @@ export default function App() {
                 markDailyRoastDismissed(scopeId);
                 setRoastDismissed(true);
               }}
-              onGoToForge={() => {
+              onProveItWrong={(roast) => {
                 markDailyRoastDismissed(scopeId);
                 setRoastDismissed(true);
-                handleStartWorkout([]);
+                handleProveOracleWrong(roast);
               }}
             />
           );

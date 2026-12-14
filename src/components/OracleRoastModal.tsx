@@ -1,4 +1,4 @@
-import { Flame, ShieldAlert } from 'lucide-react';
+import { Check, Flame, ShieldAlert } from 'lucide-react';
 import { Button } from './Button';
 import { Modal } from './Modal';
 import type { OracleRoast } from '../utils/oracleRoast';
@@ -7,28 +7,30 @@ interface OracleRoastModalProps {
   open: boolean;
   roast: OracleRoast | null;
   onClose: () => void;
-  onGoToForge?: () => void;
+  onProveItWrong?: (roast: OracleRoast) => void;
 }
 
 export function OracleRoastModal({
   open,
   roast,
   onClose,
-  onGoToForge,
+  onProveItWrong,
 }: OracleRoastModalProps) {
   if (!roast) return null;
+
+  const isCleanVerdict = roast.tone === 'emerald';
 
   const accentBorder =
     roast.tone === 'crimson'
       ? 'border-l-[var(--h-accent)] bg-[var(--h-accent-soft)] border-[var(--h-accent-border)]'
-      : roast.tone === 'emerald'
+      : isCleanVerdict
         ? 'border-l-[var(--h-done-accent)] bg-[var(--h-done-bg)] border-[var(--h-done-border)]'
         : 'border-l-[var(--h-gold)] bg-[var(--h-gold-bg)] border-[var(--h-gold-border)]';
 
   const badgeTone =
     roast.tone === 'crimson'
       ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)]'
-      : roast.tone === 'emerald'
+      : isCleanVerdict
         ? 'bg-[var(--h-done-accent)] text-[var(--h-done-ink)]'
         : 'bg-[var(--h-gold)] text-[#1a1308]';
 
@@ -40,32 +42,45 @@ export function OracleRoastModal({
       title="Oracle's Verdict"
       subtitle="ATLAS & STELE REALITY CHECK"
       footer={
-        <div className="flex items-center gap-2">
+        isCleanVerdict ? (
           <Button
-            id="oracle-roast-dismiss-btn"
+            id="oracle-roast-clean-close-btn"
             variant="secondary"
             sound="dismiss"
-            className="flex-1"
+            fullWidth
             onClick={onClose}
           >
-            Fair Enough
+            <Check className="w-4 h-4 text-[var(--h-done-accent)]" />
+            Carry On, Champion
           </Button>
-          {onGoToForge && (
+        ) : (
+          <div className="flex items-center gap-2">
             <Button
-              id="oracle-roast-forge-btn"
-              variant="primary"
-              sound="forgeStart"
+              id="oracle-roast-dismiss-btn"
+              variant="secondary"
+              sound="dismiss"
               className="flex-1"
-              onClick={() => {
-                onClose();
-                onGoToForge();
-              }}
+              onClick={onClose}
             >
-              <Flame className="w-4 h-4" />
-              Prove It Wrong
+              Fair Enough
             </Button>
-          )}
-        </div>
+            {onProveItWrong && (
+              <Button
+                id="oracle-roast-forge-btn"
+                variant="primary"
+                sound="forgeStart"
+                className="flex-1"
+                onClick={() => {
+                  onClose();
+                  onProveItWrong(roast);
+                }}
+              >
+                <Flame className="w-4 h-4" />
+                Prove It Wrong
+              </Button>
+            )}
+          </div>
+        )
       }
     >
       <div className="space-y-3.5">
