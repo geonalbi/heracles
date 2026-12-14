@@ -744,11 +744,26 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
         );
       }
       if (urlStr.startsWith('https://graph.facebook.com/v21.0/me')) {
-        // Meta account with NO email shared (nullable email handling)
+        // Meta account with NO email shared (nullable email handling) + Facebook CDN avatar
         return new Response(
-          JSON.stringify({ id: 'meta-user-42', name: 'Perseus Meta' }),
+          JSON.stringify({
+            id: 'meta-user-42',
+            name: 'Perseus Meta',
+            picture: {
+              data: {
+                url: 'https://platform-lookaside.fbsbx.com/platform/profilepic/?asid=42',
+                is_silhouette: false,
+              },
+            },
+          }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         );
+      }
+      if (urlStr.startsWith('https://platform-lookaside.fbsbx.com/')) {
+        return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), {
+          status: 200,
+          headers: { 'content-type': 'image/jpeg' },
+        });
       }
       throw new Error(`Unexpected external fetch URL: ${urlStr}`);
     };

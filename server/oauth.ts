@@ -251,6 +251,66 @@ function sanitizeOAuthAvatarUrl(raw: unknown): string | null {
   }
 }
 
+const META_AVATAR_ALLOWED_MIME = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+const META_AVATAR_MAX_BYTES = 200 * 1024;
+
+function isMetaCdnHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return (
+    lower === 'fbcdn.net' ||
+    lower.endsWith('.fbcdn.net') ||
+    lower === 'fbsbx.com' ||
+    lower.endsWith('.fbsbx.com') ||
+    lower === 'facebook.com' ||
+    lower.endsWith('.facebook.com')
+  );
+}
+
+/**
+ * Downloads a Facebook/Meta profile picture during OAuth login and encodes it
+ * as a permanent data URI so expiring Facebook scontent/fbsbx CDN URLs never
+ * turn into broken avatar images later.
+ */
+async function cacheMetaAvatarAsDataUrl(
+  rawUrl: unknown,
+  fetchFn: typeof fetch,
+): Promise<string | null> {
+  const safeUrl = sanitizeOAuthAvatarUrl(rawUrl);
+  if (!safeUrl) return null;
+
+  try {
+    const parsed = new URL(safeUrl);
+    if (!isMetaCdnHost(parsed.hostname)) {
+      return safeUrl;
+    }
+
+    const res = await fetchFn(safeUrl, { redirect: 'follow' });
+    if (!res.ok) return safeUrl;
+
+    const rawContentType = (res.headers.get('content-type') || '')
+      .split(';')[0]
+      .trim()
+      .toLowerCase();
+    if (!META_AVATAR_ALLOWED_MIME.has(rawContentType)) {
+      return safeUrl;
+    }
+
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength === 0 || buf.byteLength > META_AVATAR_MAX_BYTES) {
+      return safeUrl;
+    }
+
+    return `data:${rawContentType};base64,${buf.toString('base64')}`;
+  } catch {
+    return safeUrl;
+  }
+}
+
 async function exchangeProviderCode(
   provider: OAuthProvider,
   code: string,
@@ -428,7 +488,7 @@ async function exchangeProviderCode(
     id?: string;
     name?: string;
     email?: string;
-    picture?: { data?: { url?: string } };
+    picture?: { data?: { url?: string; is_silhouette?: boolean } };
   };
   const sub = String(profile.id || '');
   if (!sub) {
@@ -438,6 +498,9 @@ async function exchangeProviderCode(
   const email = profile.email ? normalizeEmail(profile.email) : null;
   // Meta does not guarantee an email or separate email_verified flag in Graph /me
   const emailVerified = Boolean(email);
+  const avatarUrl = profile.picture?.data?.is_silhouette
+    ? null
+    : await cacheMetaAvatarAsDataUrl(profile.picture?.data?.url, fetchFn);
 
   return {
     provider: 'meta',
@@ -445,7 +508,7 @@ async function exchangeProviderCode(
     providerEmail: email,
     emailVerified,
     displayName: profile.name?.trim() || null,
-    avatarUrl: sanitizeOAuthAvatarUrl(profile.picture?.data?.url),
+    avatarUrl,
   };
 }
 
