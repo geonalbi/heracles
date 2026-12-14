@@ -316,7 +316,7 @@ export function OnboardingWizardView({
                   Step {step} of {TOTAL_STEPS}
                 </span>
                 <span className="font-display text-sm font-extrabold tracking-[-0.01em] text-[var(--h-ink)] block mt-0.5 truncate">
-                  Account Setup
+                  Champion Setup
                 </span>
               </div>
             </div>
@@ -365,14 +365,14 @@ export function OnboardingWizardView({
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-accent)]">
                   <UserCheck className="w-3.5 h-3.5" />
-                  Identity &amp; title style
+                  Identity &amp; mythic style
                 </span>
                 <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-tight">
-                  Name Your Profile
+                  Name Your Champion
                 </h1>
                 <p className="font-sans text-[13px] text-[var(--h-muted)] leading-relaxed">
                   Confirm your handle and choose how Heracles tailors your
-                  Champion epithets and workout titles.
+                  mythic epithets and Stele labour titles.
                 </p>
               </div>
 
@@ -405,7 +405,7 @@ export function OnboardingWizardView({
                       htmlFor="onboarding-display-name"
                       className={labelClass}
                     >
-                      Display name
+                      Champion name
                     </label>
                     <input
                       id="onboarding-display-name"
@@ -445,7 +445,7 @@ export function OnboardingWizardView({
                 {/* Gender / Title Style Cards */}
                 <div className="space-y-2">
                   <span className="block font-sans text-[12px] font-semibold text-[var(--h-muted)]">
-                    Title style
+                    Mythic title style
                   </span>
                   <div
                     role="radiogroup"
@@ -516,11 +516,11 @@ export function OnboardingWizardView({
                   Body stats &amp; units
                 </span>
                 <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-tight">
-                  Set Your Measurements
+                  Calibrate Your Vitals
                 </h1>
                 <p className="font-sans text-[13px] text-[var(--h-muted)] leading-relaxed">
-                  Pick your preferred weight unit and optionally add your
-                  starting stats. You can edit these anytime in Profile.
+                  Pick your preferred weight unit and optionally record your
+                  starting stats. You can edit these anytime in your Dossier.
                 </p>
               </div>
 
@@ -641,13 +641,13 @@ export function OnboardingWizardView({
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-accent)]">
                   <Target className="w-3.5 h-3.5" />
-                  Training focus
+                  Training oath &amp; goals
                 </span>
                 <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-tight">
-                  Your Training Goals
+                  Define Your Quest
                 </h1>
                 <p className="font-sans text-[13px] text-[var(--h-muted)] leading-relaxed">
-                  Choose your experience level and primary focus.
+                  Tell the Forge your experience tier and primary lifting focus.
                 </p>
               </div>
 
@@ -764,13 +764,14 @@ export function OnboardingWizardView({
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-accent)]">
                   <Sparkles className="w-3.5 h-3.5" />
-                  Final step
+                  Sanctuary &amp; final seal
                 </span>
                 <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-tight">
-                  Ready to Train
+                  Ready to Enter the Forge
                 </h1>
                 <p className="font-sans text-[13px] text-[var(--h-muted)] leading-relaxed">
-                  Add optional profile details and choose your privacy setting.
+                  Add optional sanctuary details and pick your Pantheon
+                  visibility before sealing your Champion Dossier.
                 </p>
               </div>
 
@@ -781,7 +782,7 @@ export function OnboardingWizardView({
                     className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-1.5"
                   >
                     <MapPin className="w-3.5 h-3.5 text-[var(--h-accent)]" />
-                    City or gym (optional)
+                    City or home gym (optional)
                   </label>
                   <input
                     id="onboarding-address"
@@ -811,7 +812,7 @@ export function OnboardingWizardView({
 
                 <div>
                   <label htmlFor="onboarding-bio" className={labelClass}>
-                    Bio (optional)
+                    Training motto / bio (optional)
                   </label>
                   <textarea
                     id="onboarding-bio"
@@ -827,7 +828,7 @@ export function OnboardingWizardView({
                 {/* Pantheon Visibility */}
                 <div className="space-y-1.5 pt-1">
                   <span className="block font-sans text-[12px] font-semibold text-[var(--h-muted)]">
-                    Profile visibility
+                    Pantheon visibility
                   </span>
                   <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] p-1">
                     <button
@@ -935,7 +936,7 @@ export function OnboardingWizardView({
                 onClick={() => void handleFinish()}
               >
                 <Sparkles className="w-4 h-4" />
-                {saving ? 'Saving Setup...' : 'Finish Setup'}
+                {saving ? 'Sealing Champion Oath...' : 'Enter the Forge'}
               </Button>
             )}
           </div>

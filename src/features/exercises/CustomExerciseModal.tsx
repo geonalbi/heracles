@@ -135,11 +135,11 @@ export function CustomExerciseModal({
       id="custom-exercise-modal"
       open={open}
       onClose={handleClose}
-      title={isEditing ? 'Edit Exercise' : 'New Exercise'}
+      title={isEditing ? 'Re-Forge Trial' : 'Forge Custom Trial'}
       subtitle={
         isEditing
-          ? 'Update your custom exercise in the public catalog'
-          : 'Add a custom exercise to the public catalog'
+          ? 'Amend your inscription in the public Codex'
+          : 'Inscribe a new trial into the public Codex'
       }
       footer={
         <div className="flex items-center gap-2.5">
@@ -160,10 +160,12 @@ export function CustomExerciseModal({
             className="flex-1"
           >
             {saving
-              ? 'Saving...'
+              ? isEditing
+                ? 'Saving...'
+                : 'Forging...'
               : isEditing
                 ? 'Save Changes'
-                : 'Create Exercise'}
+                : 'Forge Trial'}
           </Button>
         </div>
       }
@@ -184,7 +186,7 @@ export function CustomExerciseModal({
             htmlFor="custom-exercise-name"
             className="block font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-1.5"
           >
-            Exercise name
+            Trial name
           </label>
           <input
             id="custom-exercise-name"
@@ -237,7 +239,7 @@ export function CustomExerciseModal({
               options={EQUIPMENT_SELECT_OPTIONS}
               ariaLabel="Equipment type"
               sheetTitle="Equipment"
-              sheetSubtitle="Select equipment or machine"
+              sheetSubtitle="Select implement or machine"
               presentation="sheet"
               columns={2}
               className="h-11"
@@ -247,7 +249,7 @@ export function CustomExerciseModal({
 
         <div>
           <span className="block font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-2">
-            Secondary muscles (optional)
+            Secondary armor (optional)
           </span>
           <div className="flex flex-wrap gap-1.5">
             {MUSCLE_GROUPS.filter((m) => m !== primaryMuscle).map((muscle) => {
@@ -276,7 +278,7 @@ export function CustomExerciseModal({
             htmlFor="custom-exercise-instructions"
             className="block font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-1.5"
           >
-            Instructions (optional)
+            Execution doctrine (optional)
           </label>
           <textarea
             id="custom-exercise-instructions"

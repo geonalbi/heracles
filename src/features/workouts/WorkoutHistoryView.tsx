@@ -83,19 +83,19 @@ export function WorkoutHistoryView({
 
   return (
     <div className="pb-8">
-      {/* Clean History Header */}
+      {/* Clean Stele Header */}
       <header className="px-4 pt-4 pb-3 border-b border-[var(--h-rule-soft)] bg-[var(--h-surface)]">
         <div className="flex items-baseline justify-between gap-2">
           <h1 className="font-sans text-xl font-bold tracking-[-0.015em] text-[var(--h-ink)] leading-tight">
-            Workout History
+            Stele Chronicle
           </h1>
           <span className="font-mono text-xs font-semibold text-[var(--h-muted)] tabular-nums">
-            {workouts.length} {workouts.length === 1 ? 'workout' : 'workouts'}
+            {workouts.length} {workouts.length === 1 ? 'labour' : 'labours'}
           </span>
         </div>
         {workouts.length > 0 && (
           <p className="font-sans text-xs text-[var(--h-muted)] mt-1 tabular-nums">
-            Total volume:{' '}
+            Total tonnage:{' '}
             <strong className="font-mono text-[var(--h-ink)]">
               {formatVolume(lifetimeVolume)}
             </strong>
@@ -107,12 +107,12 @@ export function WorkoutHistoryView({
         <div className="p-4">
           <EmptyState
             icon={<CarvedSteleIcon className="w-6 h-6" />}
-            title="No workouts logged yet"
-            description="Finish your first workout to track duration, volume, and personal records here."
+            title="Stele Uncarved"
+            description="Complete your first labour to carve duration, tonnage, and personal records into stone."
             action={
               <Button fullWidth onClick={onStartNewWorkout}>
                 <Play className="w-4 h-4 fill-current" />
-                Start First Workout
+                Begin First Labour
               </Button>
             }
           />
@@ -121,7 +121,7 @@ export function WorkoutHistoryView({
         <>
           <div
             className="p-4 space-y-3"
-            aria-label="Completed workouts list"
+            aria-label="Completed labours list"
           >
             {visibleWorkouts.map((workout) => {
               const volume = calculateWorkoutVolume(workout);
@@ -172,7 +172,7 @@ export function WorkoutHistoryView({
                     <div className="grid grid-cols-3 rounded-xl bg-[var(--h-band)] divide-x divide-[var(--h-rule-soft)] tabular-nums">
                       <div className="px-3 py-2">
                         <span className="font-sans text-[10.5px] text-[var(--h-muted)] block">
-                          Duration
+                          Forge Time
                         </span>
                         <span className="font-mono text-xs font-bold text-[var(--h-ink)]">
                           {formatWorkoutDuration(
@@ -183,7 +183,7 @@ export function WorkoutHistoryView({
                       </div>
                       <div className="px-3 py-2">
                         <span className="font-sans text-[10.5px] text-[var(--h-muted)] block">
-                          Volume
+                          Tonnage
                         </span>
                         <span className="font-mono text-xs font-bold text-[var(--h-ink)]">
                           {formatVolume(volume)}

@@ -51,7 +51,7 @@ export function ExerciseDetailModal({
                   aria-label={`Edit custom exercise ${exercise.name}`}
                 >
                   <Pencil className="w-4 h-4 text-[var(--h-accent)]" />
-                  Edit Exercise
+                  Edit Trial
                 </Button>
               )}
               {onDeleteCustom && (
@@ -83,8 +83,8 @@ export function ExerciseDetailModal({
             >
               <Plus className="w-4 h-4" />
               {hasActiveWorkout
-                ? 'Add to Active Workout'
-                : 'Start Workout with Exercise'}
+                ? 'Add to Active Labour'
+                : 'Begin Labour with Trial'}
             </Button>
           )}
         </div>
@@ -104,19 +104,19 @@ export function ExerciseDetailModal({
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--h-gold-bg)] text-[var(--h-gold)] font-semibold">
               <Hammer className="w-3 h-3 shrink-0" />
               {exercise.forgerName
-                ? `Created by ${exercise.forgerName}${exercise.forgerUsername ? ` (@${exercise.forgerUsername})` : ''}`
+                ? `Forged by ${exercise.forgerName}${exercise.forgerUsername ? ` (@${exercise.forgerUsername})` : ''}`
                 : exercise.forgerUsername
-                  ? `Created by @${exercise.forgerUsername}`
-                  : 'Custom Exercise'}
+                  ? `Forged by @${exercise.forgerUsername}`
+                  : 'Forged Trial'}
             </span>
           )}
         </div>
 
-        {/* Secondary Muscles */}
+        {/* Secondary Armor */}
         {exercise.secondaryMuscles.length > 0 && (
           <div>
             <h3 className="font-sans text-xs font-semibold text-[var(--h-muted)] mb-1.5">
-              Secondary muscles
+              Secondary Armor
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {exercise.secondaryMuscles.map((muscle) => (
@@ -131,10 +131,10 @@ export function ExerciseDetailModal({
           </div>
         )}
 
-        {/* Instructions */}
+        {/* Execution Doctrine */}
         <div>
           <h3 className="font-sans text-xs font-semibold text-[var(--h-muted)] mb-1.5">
-            Instructions
+            Execution Doctrine
           </h3>
           <p className="font-sans text-sm text-[var(--h-ink-body)] leading-relaxed bg-[var(--h-surface)] rounded-2xl border border-[var(--h-rule)] p-3.5">
             {exercise.instructions}
@@ -144,13 +144,13 @@ export function ExerciseDetailModal({
         {/* Recent Performance */}
         <div>
           <h3 className="font-sans text-xs font-semibold text-[var(--h-muted)] mb-1.5 flex items-center gap-1.5">
-            <History className="w-3.5 h-3.5 text-[var(--h-muted)]" />
-            Last time
+            <History className="w-3.5 h-3.5 text-[var(--h-gold)]" />
+            Last Carved
           </h3>
           {lastPerformance ? (
             <div className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-3.5 space-y-2">
               <p className="font-sans text-xs text-[var(--h-muted)]">
-                {formatWorkoutDate(lastPerformance.workoutDate)}
+                Inscribed {formatWorkoutDate(lastPerformance.workoutDate)}
               </p>
               <div className="grid grid-cols-2 gap-1.5">
                 {lastPerformance.sets.map((s, idx) => (
@@ -174,7 +174,7 @@ export function ExerciseDetailModal({
             </div>
           ) : (
             <p className="font-sans text-xs text-[var(--h-muted)] rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-3.5">
-              No sets logged for this exercise yet.
+              Not yet carved in any labour.
             </p>
           )}
         </div>

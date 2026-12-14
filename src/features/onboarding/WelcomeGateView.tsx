@@ -183,14 +183,14 @@ export function WelcomeGateView({
 
               <div className="space-y-2">
                 <span className="inline-block px-3 py-1 rounded-full bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] font-sans text-[11px] font-semibold text-[var(--h-gold)]">
-                  Strength &amp; Recovery Logbook
+                  Gate of Olympus
                 </span>
                 <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-[var(--h-ink)] leading-[1.1]">
                   Forge Your XII Labours
                 </h1>
                 <p className="font-sans text-[13px] text-[var(--h-muted)] leading-relaxed max-w-sm mx-auto">
-                  Log every set cleanly, chase live PR medals, track 72-hour
-                  muscle recovery, and earn custom Champion epithets.
+                  Carve every set into marble, hunt live PR medals, track 72h
+                  recovery integrity, and earn mythic Champion epithets.
                 </p>
               </div>
 
@@ -215,7 +215,7 @@ export function WelcomeGateView({
               <div className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-5 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-sans text-[12px] font-semibold text-[var(--h-ink)]">
-                    Get started
+                    Choose your entry
                   </span>
                   <span className="font-sans text-[11px] text-[var(--h-faint)]">
                     Cloud synced
@@ -230,7 +230,7 @@ export function WelcomeGateView({
                   onClick={() => goTo('register')}
                 >
                   <UserPlus className="w-4 h-4 shrink-0" />
-                  Create Account
+                  Create Champion Account
                   <ArrowRight className="w-4 h-4 shrink-0 ml-auto" />
                 </Button>
 
@@ -242,7 +242,7 @@ export function WelcomeGateView({
                   onClick={() => goTo('login')}
                 >
                   <LogIn className="w-4 h-4 shrink-0 text-[var(--h-accent)]" />
-                  Sign In
+                  Sign In to Existing Account
                 </Button>
 
                 {/* Quick OAuth Row */}
@@ -330,7 +330,7 @@ export function WelcomeGateView({
                       <strong className="text-[var(--h-ink)]">
                         invited Meta Dev testers
                       </strong>
-                      . Others: use Google or Email.
+                      . Public Champions: use Google or Email.
                     </p>
                   )}
                 </div>
@@ -348,12 +348,13 @@ export function WelcomeGateView({
                   className="min-h-10 px-4 py-2 font-sans text-[13px] font-semibold text-[var(--h-muted)] hover:text-[var(--h-ink)] underline underline-offset-4 cursor-pointer"
                 >
                   {hasLocalGuestWorkout
-                    ? 'Resume local guest workout'
-                    : 'Continue as guest (local only)'}
+                    ? 'Resume Active Guest Labour (Local)'
+                    : 'Continue as Guest (Local Ledger)'}
                 </button>
                 <p className="font-sans text-[11px] text-[var(--h-faint)] flex items-center justify-center gap-1.5">
                   <Shield className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
-                  Quick 60-second setup for stats, goals &amp; titles
+                  New Champions get a 60-second setup for stats, goals &amp;
+                  mythic titles
                 </p>
               </div>
             </section>

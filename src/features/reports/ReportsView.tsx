@@ -121,10 +121,10 @@ export function ReportsView({
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="font-sans text-xl font-bold tracking-[-0.015em] text-[var(--h-ink)] leading-tight">
-              Atlas Stats
+              Atlas Chronicles
             </h1>
             <p className="font-sans text-xs text-[var(--h-muted)] mt-0.5">
-              Consistency, volume &amp; muscle balance
+              Consistency, tonnage &amp; muscle balance
             </p>
           </div>
 

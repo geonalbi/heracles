@@ -122,8 +122,8 @@ export function StelePosterModal({
       id="stele-poster-modal"
       open={open}
       onClose={onClose}
-      title="Share Story Poster"
-      subtitle="9:16 card for Instagram, TikTok & friends"
+      title="Carve Stele Poster"
+      subtitle="9:16 Story Card · IG, TikTok & Pantheon"
       maxHeightClass="max-h-[92dvh]"
       footer={
         <div className="flex items-center gap-2">
@@ -147,7 +147,7 @@ export function StelePosterModal({
             onClick={() => void handleNativeShare()}
           >
             <Share2 className="w-4 h-4" />
-            {sharing ? 'Preparing...' : 'Share Story'}
+            {sharing ? 'Carving...' : 'Share Story'}
           </Button>
         </div>
       }

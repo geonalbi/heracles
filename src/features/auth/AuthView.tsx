@@ -259,12 +259,12 @@ export function AuthView({
       {!hideHeroHeader && (
         <section className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-4">
           <h2 className="font-display text-xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)]">
-            {mode === 'login' ? 'Sign In' : 'Create Your Account'}
+            {mode === 'login' ? 'Enter Your Ledger' : 'Inscribe New Champion'}
           </h2>
           <p className="font-sans text-[13px] text-[var(--h-muted)] mt-1 leading-relaxed">
             {mode === 'login'
-              ? 'Sign in to sync your workouts, profile, and progress across devices.'
-              : 'Create a Heracles account with salted password encryption and cloud sync.'}
+              ? 'Sign in to sync your personal labours, Champion profile, and session security.'
+              : 'Forge a Heracles Champion identity with scrypt-protected credentials and personal training telemetry.'}
           </p>
         </section>
       )}

@@ -97,7 +97,7 @@ export function WorkoutDetailModal({
           confirmingDelete ? (
             <div className="space-y-2.5">
               <p className="font-sans text-[13px] font-semibold text-[var(--h-danger-ink)] text-center">
-                Delete this workout permanently?
+                Shatter this Stele inscription permanently?
               </p>
               <div className="flex items-center gap-2.5">
                 <Button
@@ -105,7 +105,7 @@ export function WorkoutDetailModal({
                   className="flex-1"
                   onClick={() => setConfirmingDelete(false)}
                 >
-                  Cancel
+                  Preserve
                 </Button>
                 <Button
                   id="confirm-delete-history-btn"
@@ -114,7 +114,7 @@ export function WorkoutDetailModal({
                   disabled={deleting}
                   onClick={handleConfirmDelete}
                 >
-                  {deleting ? 'Deleting...' : 'Delete Workout'}
+                  {deleting ? 'Shattering...' : 'Shatter Record'}
                 </Button>
               </div>
             </div>
@@ -130,7 +130,7 @@ export function WorkoutDetailModal({
                     onClick={onEdit}
                   >
                     <Pencil className="w-4 h-4 text-[var(--h-accent)] shrink-0" />
-                    Edit Workout
+                    Edit Labour
                   </Button>
                 )}
                 <Button
@@ -141,7 +141,7 @@ export function WorkoutDetailModal({
                   onClick={() => setPosterOpen(true)}
                 >
                   <Share2 className="w-4 h-4 shrink-0" />
-                  Share Story
+                  Carve Poster
                 </Button>
               </div>
               <div className="flex items-center gap-2">
@@ -170,10 +170,10 @@ export function WorkoutDetailModal({
                   variant="danger"
                   size="sm"
                   onClick={() => setConfirmingDelete(true)}
-                  aria-label="Delete workout"
+                  aria-label="Shatter labour record"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  Delete
+                  Shatter
                 </Button>
               </div>
             </div>
@@ -185,7 +185,7 @@ export function WorkoutDetailModal({
           <div className="grid grid-cols-3 rounded-2xl border border-[var(--h-rule)] divide-x divide-[var(--h-rule-soft)] bg-[var(--h-band)] overflow-hidden">
             <div className="p-3.5">
               <span className="font-sans text-[11px] font-medium text-[var(--h-muted)] block">
-                Duration
+                Forge Time
               </span>
               <p className="font-mono text-lg font-bold text-[var(--h-ink)] tabular-nums leading-tight mt-0.5">
                 {formatWorkoutDuration(workout.startedAt, workout.finishedAt)}
@@ -193,7 +193,7 @@ export function WorkoutDetailModal({
             </div>
             <div className="p-3.5">
               <span className="font-sans text-[11px] font-medium text-[var(--h-muted)] block">
-                Volume
+                Tonnage
               </span>
               <p className="font-mono text-lg font-bold text-[var(--h-accent)] tabular-nums leading-tight mt-0.5">
                 {formatVolume(totalVolume)}
@@ -226,12 +226,12 @@ export function WorkoutDetailModal({
                 <span className="inline-flex items-center gap-1.5 font-sans text-[12px] font-bold text-[var(--h-gold)]">
                   <LaurelMedalIcon className="w-4 h-4 shrink-0" />
                   {prSummary.brokenCount > 0
-                    ? 'Personal Records Broken'
+                    ? 'Personal Records Shattered'
                     : 'Personal Best Benchmarks'}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-[var(--h-gold)] text-[#1a1308] font-mono text-[10px] font-bold tabular-nums shrink-0">
                   {prSummary.totalMedals}{' '}
-                  {prSummary.totalMedals === 1 ? 'PR' : 'PRs'}
+                  {prSummary.totalMedals === 1 ? 'Medal' : 'Medals'}
                 </span>
               </div>
               <ul className="space-y-1.5">
@@ -261,8 +261,8 @@ export function WorkoutDetailModal({
           {/* Notes */}
           {workout.notes && (
             <div className="rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] px-3.5 py-3">
-              <span className="block font-sans text-[11px] font-semibold text-[var(--h-muted)] mb-1">
-                Notes
+              <span className="block font-sans text-[11px] font-semibold text-[var(--h-gold)] mb-1">
+                Champion&apos;s Notes
               </span>
               <p className="font-sans text-[13px] text-[var(--h-ink-body)] leading-relaxed whitespace-pre-wrap">
                 {workout.notes}

@@ -1,6 +1,5 @@
 import {
   Check,
-  Dices,
   Medal,
   Plus,
   Trash2,
@@ -19,7 +18,6 @@ import type {
 } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { playForgeSound } from '../../utils/forgeAudio';
-import { generateWorkoutTitle } from '../../utils/mythicTitles';
 import { evaluateSessionPRs } from '../../utils/personalRecords';
 import {
   calculateExerciseVolume,
@@ -59,14 +57,12 @@ export function WorkoutEditModal({
   workout,
   allWorkouts,
   exercises,
-  gender = 'neutral',
   onClose,
   onSave,
   onCreateExercise,
 }: WorkoutEditModalProps) {
   const [draft, setDraft] = useState<WorkoutSession>(() => cloneWorkout(workout));
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [titleSeed, setTitleSeed] = useState(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -229,16 +225,6 @@ export function WorkoutEditModal({
     }));
   };
 
-  const handleRerollTitle = () => {
-    playForgeSound('ironTap');
-    const generated = generateWorkoutTitle(draft, priorWorkouts, titleSeed, gender);
-    setTitleSeed((s) => s + 1);
-    setDraft((prev) => ({
-      ...prev,
-      title: generated.title.slice(0, 60),
-    }));
-  };
-
   const handleSave = async () => {
     const cleanedExercises: WorkoutExercise[] = draft.exercises
       .map((ex) => ({
@@ -366,23 +352,12 @@ export function WorkoutEditModal({
           {/* Title & Notes */}
           <div className="border border-[var(--h-rule)] bg-[var(--h-surface)] p-3 space-y-3">
             <div>
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <label
-                  htmlFor="edit-workout-title"
-                  className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]"
-                >
-                  LABOUR TITLE
-                </label>
-                <button
-                  id="edit-reroll-title-btn"
-                  type="button"
-                  onClick={handleRerollTitle}
-                  className="inline-flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--h-gold)] hover:text-[var(--h-ink)] cursor-pointer"
-                >
-                  <Dices className="w-3 h-3" />
-                  Refresh Title
-                </button>
-              </div>
+              <label
+                htmlFor="edit-workout-title"
+                className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+              >
+                LABOUR TITLE
+              </label>
               <input
                 id="edit-workout-title"
                 type="text"

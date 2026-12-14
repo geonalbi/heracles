@@ -76,14 +76,14 @@ export function ExerciseCatalogView({
 
   return (
     <div className="pb-8">
-      {/* Clean Exercise Library Header */}
+      {/* Clean Codex Header */}
       <header className="safe-x pt-4 pb-3 border-b border-[var(--h-rule-soft)] bg-[var(--h-surface)] flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-sans text-xl font-bold tracking-[-0.015em] text-[var(--h-ink)] leading-tight">
-            Exercises
+            Movement Codex
           </h1>
           <p className="font-sans text-xs text-[var(--h-muted)] mt-0.5">
-            Public community library · {exercises.length} movements
+            Public Codex · {exercises.length} trials
           </p>
         </div>
         <Button
@@ -93,7 +93,7 @@ export function ExerciseCatalogView({
           className="shrink-0"
         >
           <Plus className="w-4 h-4" />
-          New
+          Forge
         </Button>
       </header>
 
@@ -113,24 +113,24 @@ export function ExerciseCatalogView({
         />
       </div>
 
-      {/* Exercise List */}
+      {/* Codex List */}
       {filtered.length === 0 ? (
         <div className="p-4">
           <EmptyState
             icon={<Dumbbell className="w-6 h-6" />}
-            title="No exercises found"
-            description="Adjust your search or create a custom exercise for the community library."
+            title="No Trials Found"
+            description="Widen your filters or forge a custom trial inside the Heracles Codex."
             action={
               <Button fullWidth onClick={() => setCreateOpen(true)}>
                 <Plus className="w-4 h-4" />
-                Create Exercise
+                Forge Custom Trial
               </Button>
             }
           />
         </div>
       ) : (
         <ul
-          aria-label="Exercise catalog list"
+          aria-label="Movement Codex list"
           className="divide-y divide-[var(--h-rule-soft)] bg-[var(--h-canvas)]"
         >
           {filtered.map((exercise) => {
@@ -154,7 +154,7 @@ export function ExerciseCatalogView({
                       {exercise.isCustom && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-gold-bg)] text-[var(--h-gold)] font-sans text-[10px] font-semibold shrink-0">
                           <Hammer className="w-2.5 h-2.5 shrink-0" />
-                          {forgerLabel ? `by ${forgerLabel}` : 'Custom'}
+                          {forgerLabel ? `Forged by ${forgerLabel}` : 'Forged'}
                         </span>
                       )}
                     </div>

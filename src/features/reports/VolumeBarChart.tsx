@@ -75,7 +75,7 @@ export function VolumeBarChart({
             </span>
             <span className="font-mono text-[11px] font-medium text-[var(--h-muted)] tabular-nums">
               {activeBucket.workoutsCount}{' '}
-              {activeBucket.workoutsCount === 1 ? 'workout' : 'workouts'} ·{' '}
+              {activeBucket.workoutsCount === 1 ? 'labour' : 'labours'} ·{' '}
               {activeBucket.setsCount} sets
             </span>
           </div>

@@ -551,7 +551,7 @@ export function MarbleIntegrityMap({
               className="min-h-8 px-3 py-1 rounded-xl bg-[var(--h-accent)] hover:bg-[var(--h-accent-hover)] text-[var(--h-accent-ink)] font-sans text-[12px] font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer shrink-0"
             >
               <ForgedAnvilIcon className="w-3.5 h-3.5 shrink-0" />
-              Train {activeInfo.muscle}
+              Forge {activeInfo.muscle}
             </button>
           )}
         </div>
@@ -560,7 +560,7 @@ export function MarbleIntegrityMap({
       {/* Fresh Recommendation Footer */}
       {report.recommendedMuscles.length > 0 && report.recentLabours72h > 0 && (
         <p className="font-sans text-[12px] text-[var(--h-muted)]">
-          Ready today:{' '}
+          Primed today:{' '}
           <strong className="font-sans text-[12px] font-semibold text-[var(--h-ink)]">
             {report.recommendedMuscles.join(' · ')}
           </strong>

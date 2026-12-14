@@ -374,7 +374,7 @@ export function UserCatalogView({
             Pantheon
           </h2>
           <p className="font-sans text-[12px] text-[var(--h-muted)] mt-1">
-            Public lifters &amp; linked friends
+            Hall of Champions · Public &amp; linked
           </p>
         </div>
         {isAdmin ? (
@@ -388,7 +388,7 @@ export function UserCatalogView({
             }}
           >
             <Plus className="w-3.5 h-3.5" />
-            Add Member
+            Add Champion
           </Button>
         ) : (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--h-band)] border border-[var(--h-rule)] font-sans text-[11px] font-semibold text-[var(--h-muted)] shrink-0">
@@ -398,7 +398,7 @@ export function UserCatalogView({
         )}
       </div>
 
-      {/* Link Private Friend by Secret ID-Code Bar */}
+      {/* Link Private Champion by Secret ID-Code Bar */}
       <form
         onSubmit={handleAddFriend}
         className="px-4 py-3.5 border-b border-[var(--h-rule)] bg-[var(--h-surface)] space-y-2"
@@ -408,7 +408,7 @@ export function UserCatalogView({
           className="font-sans text-[12px] font-semibold text-[var(--h-muted)] flex items-center gap-1.5"
         >
           <KeyRound className="w-3.5 h-3.5 text-[var(--h-accent)]" />
-          Add friend by secret code
+          Link private Champion by secret ID-code
         </label>
         <div className="flex gap-2">
           <input
@@ -456,8 +456,8 @@ export function UserCatalogView({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
               isAdmin
-                ? 'Search name, @handle, city, hobby, or email...'
-                : 'Search name, @handle, city, or hobby...'
+                ? 'Search Champion, @handle, city, hobby, or email...'
+                : 'Search Champion, @handle, city, or hobby...'
             }
             className="w-full h-10 pl-10 pr-9 rounded-xl bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-sans text-[13px] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent-soft)] transition-all"
           />
@@ -502,7 +502,7 @@ export function UserCatalogView({
           <div className="flex items-center gap-2 font-sans text-[11px] text-[var(--h-muted)] tabular-nums shrink-0">
             <span className="inline-flex items-center gap-1">
               <SlidersHorizontal className="w-3 h-3 text-[var(--h-accent)]" />
-              {users.length} {users.length === 1 ? 'member' : 'members'}
+              {users.length} {users.length === 1 ? 'Champion' : 'Champions'}
             </span>
             {hasFilters && (
               <button
@@ -591,7 +591,7 @@ export function UserCatalogView({
         </div>
       ) : loading ? (
         <div className="px-4 py-12 text-center font-sans text-[13px] text-[var(--h-muted)]">
-          Loading Pantheon...
+          Consulting the Hall of Champions...
         </div>
       ) : users.length === 0 ? (
         <div className="p-4">
@@ -599,13 +599,13 @@ export function UserCatalogView({
             icon={<Users className="w-6 h-6" />}
             title={
               scopeFilter === 'friends'
-                ? 'No linked friends yet'
-                : 'No members found'
+                ? 'No Linked Champions Yet'
+                : 'No Champions Found'
             }
             description={
               scopeFilter === 'friends'
-                ? 'Enter a friend’s secret code above to link and view their progress.'
-                : 'No visible members match the active filters.'
+                ? 'Enter a Champion’s secret ID-code above to view their private profile and training progress.'
+                : 'No visible Champions match the active filters.'
             }
           />
         </div>
@@ -725,7 +725,7 @@ export function UserCatalogView({
 
                     <div className="font-mono text-[10px] text-[var(--h-faint)] tabular-nums">
                       {user.workoutsCount}{' '}
-                      {user.workoutsCount === 1 ? 'workout' : 'workouts'} · Last
+                      {user.workoutsCount === 1 ? 'labour' : 'labours'} · Last
                       active {formatShortTimestamp(user.lastLoginAt)}
                     </div>
                   </div>
@@ -743,7 +743,7 @@ export function UserCatalogView({
         id="user-detail-drawer"
         open={Boolean(selectedUser)}
         onClose={() => setSelectedUser(null)}
-        title={selectedUser?.displayName ?? 'Member Profile'}
+        title={selectedUser?.displayName ?? 'Champion Dossier'}
         subtitle={
           selectedUser
             ? `@${selectedUser.username} · ${selectedUser.profileVisibility} · ${formatChampionRole(selectedUser.role)}`
@@ -767,7 +767,7 @@ export function UserCatalogView({
               fullWidth
               onClick={() => setSelectedUser(null)}
             >
-              Close
+              Close Dossier
             </Button>
           </div>
         }

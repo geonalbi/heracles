@@ -1,7 +1,6 @@
 import { Crosshair, Flame, History, Plus, X } from 'lucide-react';
-import { useState } from 'react';
 import { Button } from '../../components/Button';
-import { IronPlatesIcon, LaurelMedalIcon } from '../../components/HeraclesIcons';
+import { LaurelMedalIcon } from '../../components/HeraclesIcons';
 import type {
   LastExercisePerformance,
   SetEntry,
@@ -20,7 +19,6 @@ import {
   formatWeight,
   formatWorkoutDate,
 } from '../../utils/workoutMath';
-import { PlateCalculatorModal } from './PlateCalculatorModal';
 import { SetRow } from './SetRow';
 
 interface WorkoutExerciseCardProps {
@@ -54,8 +52,6 @@ export function WorkoutExerciseCard({
   onDeleteSet,
   onRemoveExercise,
 }: WorkoutExerciseCardProps) {
-  const [plateCalcOpen, setPlateCalcOpen] = useState(false);
-
   const exerciseVolume = calculateExerciseVolume(exercise);
   const completedCount = exercise.sets.filter((s) => s.completed).length;
   const exercisePRCount = prBadgesBySetId
@@ -68,12 +64,6 @@ export function WorkoutExerciseCard({
     lastPerformance,
     exercisePRCount > 0,
   );
-
-  const suggestedPlateWeight =
-    exercise.sets.reduce((max, s) => Math.max(max, s.weightKg ?? 0), 0) ||
-    lastPerformance?.sets[0]?.weightKg ||
-    priorBest?.bestWeightKg ||
-    60;
 
   const setNumbers = exercise.sets.reduce<number[]>((acc, set) => {
     const prevCount = acc.length > 0 ? acc[acc.length - 1] : 0;
@@ -224,21 +214,6 @@ export function WorkoutExerciseCard({
           Add Set
         </Button>
 
-        <button
-          type="button"
-          data-plate-calc-btn="true"
-          onClick={() => {
-            playForgeSound('click');
-            setPlateCalcOpen(true);
-          }}
-          title="Barbell plate calculator"
-          aria-label={`Open plate calculator for ${exercise.exerciseName}`}
-          className="min-h-11 px-3 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-ink)]/40 active:scale-95 transition-all font-sans text-xs font-semibold text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-        >
-          <IronPlatesIcon className="w-4 h-4 text-[var(--h-muted)]" />
-          Plates
-        </button>
-
         {onAddWarmupRamp && (
           <button
             type="button"
@@ -256,15 +231,6 @@ export function WorkoutExerciseCard({
           </button>
         )}
       </div>
-
-      {plateCalcOpen && (
-        <PlateCalculatorModal
-          open
-          onClose={() => setPlateCalcOpen(false)}
-          initialWeightKg={suggestedPlateWeight}
-          exerciseName={exercise.exerciseName}
-        />
-      )}
     </section>
   );
 }

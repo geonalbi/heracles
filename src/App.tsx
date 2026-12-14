@@ -129,9 +129,9 @@ const NAV_STATIONS: Array<{
   label: string;
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
 }> = [
-  { id: 'workout', code: '01', label: 'Workout', Icon: ForgedAnvilIcon },
-  { id: 'exercises', code: '02', label: 'Exercises', Icon: DoricCodexIcon },
-  { id: 'history', code: '03', label: 'History', Icon: CarvedSteleIcon },
+  { id: 'workout', code: '01', label: 'Labour', Icon: ForgedAnvilIcon },
+  { id: 'exercises', code: '02', label: 'Codex', Icon: DoricCodexIcon },
+  { id: 'history', code: '03', label: 'Stele', Icon: CarvedSteleIcon },
   { id: 'reports', code: '04', label: 'Atlas', Icon: AtlasAstrolabeIcon },
   { id: 'agora', code: '05', label: 'Agora', Icon: PantheonHelmIcon },
 ];

@@ -1655,7 +1655,7 @@ export function MyAccountView({
         id="delete-account-modal"
         open={deleteModalOpen}
         onClose={() => !deleteBusy && setDeleteModalOpen(false)}
-        title="Delete Account Permanently?"
+        title="Shatter Account Permanently?"
         subtitle="Irreversible action · All data erased"
       >
         <form
@@ -1665,9 +1665,9 @@ export function MyAccountView({
           <div className="p-3.5 rounded-xl bg-[var(--h-danger-bg)] border border-[var(--h-danger-border)] flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-[var(--h-danger-ink)] shrink-0 mt-0.5" />
             <p className="font-sans text-[12px] text-[var(--h-danger-ink)] leading-relaxed">
-              This permanently erases your profile, all active sessions, all
-              saved workouts, custom exercises, and Pantheon links. Export a
-              JSON backup first if you want to keep a copy.
+              This permanently erases your Champion profile, all active
+              sessions, all Stele labours, forged Codex trials, and Pantheon
+              links. Export a JSON backup first if you want to keep a copy.
             </p>
           </div>
 
