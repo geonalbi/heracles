@@ -2019,6 +2019,57 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
         ),
       );
 
+      // Non-owner non-admin cannot edit Forger's exercise
+      const forbiddenEdit = await app.request(
+        '/api/training/exercises/custom-weird-lat-raise',
+        {
+          method: 'PUT',
+          cookie: viewerReg.cookiePair,
+          body: {
+            exercise: {
+              name: 'Hijacked Name',
+              primaryMuscle: 'Biceps',
+              secondaryMuscles: [],
+              equipment: 'Cable',
+              instructions: 'Nope',
+            },
+          },
+        },
+      );
+      assert.equal(forbiddenEdit.status, 403);
+
+      // Original Forger can edit name, primaryMuscle, and secondaryMuscles
+      const ownerEdit = await app.request(
+        '/api/training/exercises/custom-weird-lat-raise',
+        {
+          method: 'PUT',
+          cookie: forgerReg.cookiePair,
+          body: {
+            exercise: {
+              name: 'Cross-Body Hammer Curl (Edited)',
+              primaryMuscle: 'Forearms',
+              secondaryMuscles: ['Biceps'],
+              equipment: 'Cable',
+              instructions: 'Updated grip & muscle focus.',
+            },
+          },
+        },
+      );
+      assert.equal(ownerEdit.status, 200);
+
+      const updatedCodexRes = await app.request('/api/training/codex');
+      const updatedItem = (
+        updatedCodexRes.json.customExercises as Array<{
+          id: string;
+          name: string;
+          primaryMuscle: string;
+          secondaryMuscles: string[];
+        }>
+      ).find((e) => e.id === 'custom-weird-lat-raise');
+      assert.equal(updatedItem?.name, 'Cross-Body Hammer Curl (Edited)');
+      assert.equal(updatedItem?.primaryMuscle, 'Forearms');
+      assert.deepEqual(updatedItem?.secondaryMuscles, ['Biceps']);
+
       // Non-owner non-admin cannot delete Forger's exercise
       const forbiddenDel = await app.request(
         '/api/training/exercises/custom-weird-lat-raise',

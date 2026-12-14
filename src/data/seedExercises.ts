@@ -884,11 +884,11 @@ export const SEED_EXERCISES: ExerciseItem[] = [
   {
     id: 'seed-cross-body-cable-hammer-curl',
     name: 'Cross-Body Cable Hammer Curl',
-    primaryMuscle: 'Biceps',
-    secondaryMuscles: [],
+    primaryMuscle: 'Forearms',
+    secondaryMuscles: ['Biceps'],
     equipment: 'Cable',
     instructions:
-      'Use a neutral grip on a low pulley (rope end or handle) and curl slightly across the front of your torso to hit the brachialis and brachioradialis with smooth cable tension.',
+      'Use a neutral grip on a low pulley (rope end or handle) and curl slightly across the front of your torso to hit the brachioradialis and brachialis with smooth cable tension.',
     isCustom: false,
     createdAt: SEED_TIMESTAMP,
   },

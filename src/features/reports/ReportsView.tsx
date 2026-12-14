@@ -1,10 +1,12 @@
-import { Check, Copy, Crown } from 'lucide-react';
+import { Check, Copy, Crown, Flame } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MarbleIntegrityMap } from '../../components/MarbleIntegrityMap';
+import { OracleRoastModal } from '../../components/OracleRoastModal';
 import type { ChampionGender } from '../../types/auth';
 import type { MuscleGroup, WorkoutSession } from '../../types/fitness';
 import { playForgeSound } from '../../utils/forgeAudio';
 import { generateChampionTitle } from '../../utils/mythicTitles';
+import { evaluateOracleRoast } from '../../utils/oracleRoast';
 import type { ThemeMode } from '../../utils/theme';
 import { AnnualReportSection } from './AnnualReportSection';
 import { MonthlyReportSection } from './MonthlyReportSection';
@@ -39,9 +41,15 @@ export function ReportsView({
   const [selectedYear, setSelectedYear] = useState<number>(() => today.year);
   const [selectedMonth, setSelectedMonth] = useState<number>(() => today.month);
   const [copied, setCopied] = useState(false);
+  const [roastOpen, setRoastOpen] = useState(false);
 
   const championTitle = useMemo(
     () => generateChampionTitle(workouts, 0, gender),
+    [workouts, gender],
+  );
+
+  const oracleRoast = useMemo(
+    () => evaluateOracleRoast(workouts, gender),
     [workouts, gender],
   );
 
@@ -157,6 +165,20 @@ export function ReportsView({
                 {championTitle.badge}
               </span>
             </div>
+            {oracleRoast && (
+              <button
+                id="atlas-summon-roast-btn"
+                type="button"
+                onClick={() => {
+                  playForgeSound('ironTap');
+                  setRoastOpen(true);
+                }}
+                className="min-h-8 px-2.5 py-1 border border-[var(--h-accent-border)] bg-[var(--h-accent-soft)] hover:bg-[var(--h-accent)] text-[var(--h-accent)] hover:text-[var(--h-accent-ink)] active:scale-95 transition-all font-mono text-[9px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <Flame className="w-3 h-3 shrink-0" />
+                Roast Me
+              </button>
+            )}
           </div>
           <p
             id="atlas-champion-title-text"
@@ -247,6 +269,12 @@ export function ReportsView({
           compact
         />
       </div>
+
+      <OracleRoastModal
+        open={roastOpen}
+        roast={oracleRoast}
+        onClose={() => setRoastOpen(false)}
+      />
     </div>
   );
 }

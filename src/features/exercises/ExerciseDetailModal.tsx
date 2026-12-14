@@ -1,4 +1,4 @@
-import { Dumbbell, Hammer, History, Plus, Trash2 } from 'lucide-react';
+import { Dumbbell, Hammer, History, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
 import type { ExerciseItem, LastExercisePerformance } from '../../types/fitness';
@@ -11,6 +11,7 @@ interface ExerciseDetailModalProps {
   hasActiveWorkout: boolean;
   onClose: () => void;
   onAddToWorkout?: (exercise: ExerciseItem) => void;
+  onEditCustom?: (exercise: ExerciseItem) => void;
   onDeleteCustom?: (exerciseId: string) => Promise<void>;
 }
 
@@ -20,6 +21,7 @@ export function ExerciseDetailModal({
   hasActiveWorkout,
   onClose,
   onAddToWorkout,
+  onEditCustom,
   onDeleteCustom,
 }: ExerciseDetailModalProps) {
   if (!exercise) return null;
@@ -33,20 +35,42 @@ export function ExerciseDetailModal({
       titleClassName={getExerciseNameClass(exercise.name, 'hero')}
       subtitle={`${exercise.primaryMuscle} // ${exercise.equipment}`}
       footer={
-        <div className="flex items-center gap-2.5">
-          {exercise.isCustom && onDeleteCustom && (
-            <Button
-              variant="danger"
-              size="md"
-              onClick={async () => {
-                await onDeleteCustom(exercise.id);
-                onClose();
-              }}
-              aria-label={`Delete custom exercise ${exercise.name}`}
-            >
-              <Trash2 className="w-4 h-4" />
-              Delete
-            </Button>
+        <div className="space-y-2">
+          {exercise.isCustom && (onEditCustom || onDeleteCustom) && (
+            <div className="flex items-center gap-2">
+              {onEditCustom && (
+                <Button
+                  id="edit-custom-exercise-btn"
+                  variant="secondary"
+                  size="md"
+                  className="flex-1"
+                  onClick={() => {
+                    onEditCustom(exercise);
+                    onClose();
+                  }}
+                  aria-label={`Edit custom exercise ${exercise.name}`}
+                >
+                  <Pencil className="w-4 h-4 text-[var(--h-accent)]" />
+                  Edit Trial
+                </Button>
+              )}
+              {onDeleteCustom && (
+                <Button
+                  id="delete-custom-exercise-btn"
+                  variant="danger"
+                  size="md"
+                  className="flex-1"
+                  onClick={async () => {
+                    await onDeleteCustom(exercise.id);
+                    onClose();
+                  }}
+                  aria-label={`Delete custom exercise ${exercise.name}`}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete
+                </Button>
+              )}
+            </div>
           )}
           {onAddToWorkout && (
             <Button

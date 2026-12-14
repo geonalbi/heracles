@@ -2894,11 +2894,74 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
-        const deleteExMatch = pathname.match(
+        const exerciseItemMatch = pathname.match(
           /^\/api\/training\/exercises\/([^/]+)$/,
         );
-        if (method === 'DELETE' && deleteExMatch) {
-          const exId = decodeURIComponent(deleteExMatch[1]);
+        if (method === 'PUT' && exerciseItemMatch) {
+          const exId = decodeURIComponent(exerciseItemMatch[1]);
+          const existing = await db.get<{ id: string; user_id: string }>(
+            'SELECT id, user_id FROM user_exercises WHERE id = ?',
+            exId,
+          );
+          if (!existing) {
+            sendJson(res, 404, { error: 'Forged trial not found.' });
+            return;
+          }
+          if (existing.user_id !== userId && ctx.viewer.role !== 'admin') {
+            sendJson(res, 403, {
+              error: 'Only the original Forger or an Admin can edit this trial.',
+            });
+            return;
+          }
+
+          const body = await readJsonBody(req);
+          const ex = body.exercise as
+            | {
+                name?: string;
+                primaryMuscle?: string;
+                secondaryMuscles?: string[];
+                equipment?: string;
+                instructions?: string;
+              }
+            | undefined;
+
+          const trimmedName = typeof ex?.name === 'string' ? ex.name.trim() : '';
+          if (trimmedName.length < 2 || trimmedName.length > 80) {
+            sendJson(res, 400, {
+              error: 'Trial name must be between 2 and 80 characters.',
+            });
+            return;
+          }
+
+          const primaryMuscle = String(ex?.primaryMuscle || 'Full Body');
+          const secondaryMuscles = Array.isArray(ex?.secondaryMuscles)
+            ? ex.secondaryMuscles
+                .map((m) => String(m))
+                .filter((m) => m !== primaryMuscle)
+            : [];
+          const equipment = String(ex?.equipment || 'Other');
+          const instructions =
+            typeof ex?.instructions === 'string' && ex.instructions.trim()
+              ? ex.instructions.trim().slice(0, 800)
+              : 'Perform with controlled tempo and full range of motion.';
+
+          await db.run(
+            `UPDATE user_exercises
+             SET name = ?, primary_muscle = ?, secondary_muscles_json = ?, equipment = ?, instructions = ?
+             WHERE id = ?`,
+            trimmedName,
+            primaryMuscle,
+            JSON.stringify(secondaryMuscles),
+            equipment,
+            instructions,
+            exId,
+          );
+          sendJson(res, 200, { ok: true });
+          return;
+        }
+
+        if (method === 'DELETE' && exerciseItemMatch) {
+          const exId = decodeURIComponent(exerciseItemMatch[1]);
           const existing = await db.get<{ id: string; user_id: string }>(
             'SELECT id, user_id FROM user_exercises WHERE id = ?',
             exId,

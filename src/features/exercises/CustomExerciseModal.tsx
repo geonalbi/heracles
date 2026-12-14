@@ -22,6 +22,7 @@ interface CustomExerciseModalProps {
   open: boolean;
   onClose: () => void;
   existingNames: string[];
+  initialExercise?: ExerciseItem | null;
   onSave: (exercise: ExerciseItem) => Promise<boolean>;
 }
 
@@ -29,22 +30,32 @@ export function CustomExerciseModal({
   open,
   onClose,
   existingNames,
+  initialExercise = null,
   onSave,
 }: CustomExerciseModalProps) {
-  const [name, setName] = useState('');
-  const [primaryMuscle, setPrimaryMuscle] = useState<MuscleGroup>('Chest');
-  const [equipment, setEquipment] = useState<EquipmentType>('Dumbbell');
-  const [secondaryMuscles, setSecondaryMuscles] = useState<MuscleGroup[]>([]);
-  const [instructions, setInstructions] = useState('');
+  const isEditing = Boolean(initialExercise);
+  const [name, setName] = useState(initialExercise?.name ?? '');
+  const [primaryMuscle, setPrimaryMuscle] = useState<MuscleGroup>(
+    initialExercise?.primaryMuscle ?? 'Chest',
+  );
+  const [equipment, setEquipment] = useState<EquipmentType>(
+    initialExercise?.equipment ?? 'Dumbbell',
+  );
+  const [secondaryMuscles, setSecondaryMuscles] = useState<MuscleGroup[]>(
+    initialExercise?.secondaryMuscles ?? [],
+  );
+  const [instructions, setInstructions] = useState(
+    initialExercise?.instructions ?? '',
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const resetForm = () => {
-    setName('');
-    setPrimaryMuscle('Chest');
-    setEquipment('Dumbbell');
-    setSecondaryMuscles([]);
-    setInstructions('');
+    setName(initialExercise?.name ?? '');
+    setPrimaryMuscle(initialExercise?.primaryMuscle ?? 'Chest');
+    setEquipment(initialExercise?.equipment ?? 'Dumbbell');
+    setSecondaryMuscles(initialExercise?.secondaryMuscles ?? []);
+    setInstructions(initialExercise?.instructions ?? '');
     setError(null);
   };
 
@@ -77,9 +88,12 @@ export function CustomExerciseModal({
       return;
     }
 
-    const duplicate = existingNames.some(
-      (n) => n.trim().toLowerCase() === trimmedName.toLowerCase(),
-    );
+    const originalNormalized = initialExercise?.name.trim().toLowerCase() ?? null;
+    const duplicate = existingNames.some((n) => {
+      const candidate = n.trim().toLowerCase();
+      if (originalNormalized && candidate === originalNormalized) return false;
+      return candidate === trimmedName.toLowerCase();
+    });
     if (duplicate) {
       playForgeSound('error');
       setError('A trial with this name already exists in the Codex.');
@@ -89,8 +103,12 @@ export function CustomExerciseModal({
     setError(null);
     setSaving(true);
 
-    const newExercise: ExerciseItem = {
-      id: createId('custom-ex'),
+    const savedExercise: ExerciseItem = {
+      ...(initialExercise ?? {
+        id: createId('custom-ex'),
+        isCustom: true,
+        createdAt: Date.now(),
+      }),
       name: trimmedName,
       primaryMuscle,
       secondaryMuscles,
@@ -99,10 +117,9 @@ export function CustomExerciseModal({
         instructions.trim() ||
         'Perform with controlled tempo and full range of motion.',
       isCustom: true,
-      createdAt: Date.now(),
     };
 
-    const ok = await onSave(newExercise);
+    const ok = await onSave(savedExercise);
     setSaving(false);
     if (ok) {
       playForgeSound('seal');
@@ -118,8 +135,12 @@ export function CustomExerciseModal({
       id="custom-exercise-modal"
       open={open}
       onClose={handleClose}
-      title="Forge Custom Trial"
-      subtitle="INSCRIBE A NEW TRIAL INTO THE CODEX"
+      title={isEditing ? 'Re-Forge Trial' : 'Forge Custom Trial'}
+      subtitle={
+        isEditing
+          ? 'AMEND YOUR INSCRIPTION IN THE PUBLIC CODEX'
+          : 'INSCRIBE A NEW TRIAL INTO THE CODEX'
+      }
       footer={
         <div className="flex items-center gap-2.5">
           <Button
@@ -138,7 +159,13 @@ export function CustomExerciseModal({
             disabled={saving}
             className="flex-1"
           >
-            {saving ? 'Forging...' : 'Forge Trial'}
+            {saving
+              ? isEditing
+                ? 'Saving...'
+                : 'Forging...'
+              : isEditing
+                ? 'Save Changes'
+                : 'Forge Trial'}
           </Button>
         </div>
       }

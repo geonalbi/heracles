@@ -363,6 +363,16 @@ export const heraclesApi = {
     });
   },
 
+  updateCustomExercise(exercise: ExerciseItem): Promise<{ ok: boolean }> {
+    return apiFetch(
+      `/api/training/exercises/${encodeURIComponent(exercise.id)}`,
+      {
+        method: 'PUT',
+        body: { exercise },
+      },
+    );
+  },
+
   deleteCustomExercise(exerciseId: string): Promise<{ ok: boolean }> {
     return apiFetch(
       `/api/training/exercises/${encodeURIComponent(exerciseId)}`,

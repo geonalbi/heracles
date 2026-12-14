@@ -21,6 +21,7 @@ interface ExerciseCatalogViewProps {
   lastPerformanceMap: Map<string, LastExercisePerformance>;
   hasActiveWorkout: boolean;
   onCreateExercise: (exercise: ExerciseItem) => Promise<boolean>;
+  onUpdateExercise: (exercise: ExerciseItem) => Promise<boolean>;
   onDeleteExercise: (exerciseId: string) => Promise<void>;
   onAddToWorkout: (exercise: ExerciseItem) => void;
 }
@@ -31,6 +32,7 @@ export function ExerciseCatalogView({
   lastPerformanceMap,
   hasActiveWorkout,
   onCreateExercise,
+  onUpdateExercise,
   onDeleteExercise,
   onAddToWorkout,
 }: ExerciseCatalogViewProps) {
@@ -39,6 +41,7 @@ export function ExerciseCatalogView({
   const [selectedEquipment, setSelectedEquipment] = useState<EquipmentType | 'All'>('All');
   const [selectedExercise, setSelectedExercise] = useState<ExerciseItem | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingExercise, setEditingExercise] = useState<ExerciseItem | null>(null);
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -190,16 +193,29 @@ export function ExerciseCatalogView({
         hasActiveWorkout={hasActiveWorkout}
         onClose={() => setSelectedExercise(null)}
         onAddToWorkout={onAddToWorkout}
+        onEditCustom={
+          canDeleteExercise(selectedExercise)
+            ? (ex) => {
+                setEditingExercise(ex);
+                setCreateOpen(true);
+              }
+            : undefined
+        }
         onDeleteCustom={
           canDeleteExercise(selectedExercise) ? onDeleteExercise : undefined
         }
       />
 
       <CustomExerciseModal
+        key={editingExercise?.id ?? 'new-custom-ex'}
         open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={() => {
+          setCreateOpen(false);
+          setEditingExercise(null);
+        }}
         existingNames={exercises.map((e) => e.name)}
-        onSave={onCreateExercise}
+        initialExercise={editingExercise}
+        onSave={editingExercise ? onUpdateExercise : onCreateExercise}
       />
     </div>
   );

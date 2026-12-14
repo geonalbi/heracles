@@ -21,6 +21,7 @@ import {
   PantheonHelmIcon,
 } from './components/HeraclesIcons';
 import { HeraclesLogo } from './components/HeraclesLogo';
+import { OracleRoastModal } from './components/OracleRoastModal';
 import { ThemeModeSwitcher } from './components/ThemeModeSwitcher';
 import { UserAvatar } from './components/UserAvatar';
 import { SEED_EXERCISES } from './data/seedExercises';
@@ -64,6 +65,11 @@ import {
   generateWorkoutTitle,
   isDefaultWorkoutTitle,
 } from './utils/mythicTitles';
+import {
+  evaluateOracleRoast,
+  hasDismissedDailyRoast,
+  markDailyRoastDismissed,
+} from './utils/oracleRoast';
 import {
   applyThemeToDocument,
   loadSavedTheme,
@@ -230,6 +236,7 @@ export default function App() {
   );
   const [restSheetOpen, setRestSheetOpen] = useState(false);
   const [crestPickerOpen, setCrestPickerOpen] = useState(false);
+  const [roastDismissed, setRoastDismissed] = useState(false);
 
   const reportError = useCallback((err: unknown, fallbackMessage: string) => {
     const message =
@@ -755,6 +762,36 @@ export default function App() {
     [refreshSystemStats, reportError],
   );
 
+  const handleUpdateExercise = useCallback(
+    async (updated: ExerciseItem): Promise<boolean> => {
+      if (currentUserRef.current) {
+        try {
+          await heraclesApi.updateCustomExercise(updated);
+        } catch (err) {
+          reportError(err, 'Could not update forged trial in database.');
+          return false;
+        }
+      } else {
+        const repo = repoRef.current;
+        if (repo) {
+          try {
+            await repo.saveExercise(updated);
+          } catch (err) {
+            reportError(err, 'Could not update custom exercise in local storage.');
+            return false;
+          }
+        }
+      }
+      setExercises((prev) =>
+        prev
+          .map((e) => (e.id === updated.id ? { ...e, ...updated } : e))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      return true;
+    },
+    [reportError],
+  );
+
   const handleDeleteExercise = useCallback(
     async (exerciseId: string): Promise<void> => {
       if (currentUserRef.current) {
@@ -1161,6 +1198,7 @@ export default function App() {
               lastPerformanceMap={lastPerformanceMap}
               hasActiveWorkout={Boolean(activeWorkout)}
               onCreateExercise={handleCreateExercise}
+              onUpdateExercise={handleUpdateExercise}
               onDeleteExercise={handleDeleteExercise}
               onAddToWorkout={handleAddSingleFromCatalog}
             />
@@ -1320,6 +1358,34 @@ export default function App() {
           open={crestPickerOpen}
           onClose={() => setCrestPickerOpen(false)}
         />
+
+        {/* Daily Atlas & Stele Oracle Roast Pop-up */}
+        {(() => {
+          const scopeId = currentUser?.id ?? 'guest';
+          const dailyRoast =
+            !loading &&
+            splashDismissed &&
+            !activeWorkout &&
+            !roastDismissed &&
+            !hasDismissedDailyRoast(scopeId)
+              ? evaluateOracleRoast(completedWorkouts, championGender)
+              : null;
+          return (
+            <OracleRoastModal
+              open={Boolean(dailyRoast)}
+              roast={dailyRoast}
+              onClose={() => {
+                markDailyRoastDismissed(scopeId);
+                setRoastDismissed(true);
+              }}
+              onGoToForge={() => {
+                markDailyRoastDismissed(scopeId);
+                setRoastDismissed(true);
+                handleStartWorkout([]);
+              }}
+            />
+          );
+        })()}
       </div>
     </div>
   );
