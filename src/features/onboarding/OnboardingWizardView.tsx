@@ -291,6 +291,13 @@ export function OnboardingWizardView({
 
   const progressPct = Math.round((step / TOTAL_STEPS) * 100);
 
+  const inputClass =
+    'w-full h-11 px-3.5 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-sans text-base sm:text-[13px] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent-soft)] transition-all';
+  const numInputClass =
+    'w-full h-11 px-3 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-[13px] text-[var(--h-ink)] tabular-nums placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent-soft)] transition-all';
+  const labelClass =
+    'block font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-1.5';
+
   return (
     <div
       id="onboarding-wizard-view"
@@ -298,18 +305,18 @@ export function OnboardingWizardView({
     >
       <div className="w-full max-w-lg min-h-dvh bg-[var(--h-canvas)] flex flex-col border-x border-[var(--h-rule)] relative overflow-x-clip">
         {/* Sticky Wizard Progress Header */}
-        <header className="sticky top-0 z-20 bg-[var(--h-surface)] border-b border-[var(--h-rule-strong)]">
+        <header className="sticky top-0 z-20 bg-[var(--h-surface)] border-b border-[var(--h-rule)]">
           <div className="safe-x py-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-8 h-8 rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] shrink-0 block">
                 <HeraclesLogo size={32} framed />
               </span>
               <div className="min-w-0 leading-none">
-                <span className="font-mono text-[9px] font-extrabold uppercase tracking-[0.2em] text-[var(--h-accent)] block">
-                  STEP 0{step} / 0{TOTAL_STEPS}
+                <span className="font-mono text-[10px] font-semibold text-[var(--h-accent)] block tabular-nums">
+                  Step {step} of {TOTAL_STEPS}
                 </span>
-                <span className="font-display text-xs sm:text-sm font-extrabold uppercase text-[var(--h-ink)] block mt-0.5 truncate">
-                  Champion Setup
+                <span className="font-display text-sm font-extrabold tracking-[-0.01em] text-[var(--h-ink)] block mt-0.5 truncate">
+                  Account Setup
                 </span>
               </div>
             </div>
@@ -319,13 +326,13 @@ export function OnboardingWizardView({
               type="button"
               disabled={saving}
               onClick={() => void handleSkipAll()}
-              className="min-h-9 px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer disabled:opacity-50 shrink-0"
+              className="min-h-9 px-3 rounded-full font-sans text-[12px] font-semibold text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer disabled:opacity-50 shrink-0"
             >
               Skip
             </button>
           </div>
 
-          {/* Animated Forge Step Progress Bar */}
+          {/* Animated Step Progress Bar */}
           <div className="h-[3px] w-full bg-[var(--h-band)] overflow-hidden">
             <div
               className="h-full transition-all duration-300 ease-out"
@@ -343,7 +350,7 @@ export function OnboardingWizardView({
           {error && (
             <div
               role="alert"
-              className="px-3 py-2.5 bg-[var(--h-accent-soft)] border-l-4 border-l-[var(--h-accent)] font-mono text-[11px] text-[var(--h-ink)]"
+              className="px-3.5 py-2.5 rounded-xl bg-[var(--h-accent-soft)] border border-[var(--h-accent)]/30 font-sans text-[12px] text-[var(--h-ink)]"
             >
               {error}
             </div>
@@ -356,21 +363,21 @@ export function OnboardingWizardView({
               className="space-y-4 animate-step-in"
             >
               <div className="space-y-1">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.2em] text-[var(--h-accent)]">
+                <span className="inline-flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-accent)]">
                   <UserCheck className="w-3.5 h-3.5" />
-                  01 // IDENTITY &amp; MYTHIC STYLE
+                  Identity &amp; title style
                 </span>
-                <h1 className="font-display text-xl sm:text-2xl font-extrabold uppercase text-[var(--h-ink)] leading-tight">
-                  Name Your Champion
+                <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-tight">
+                  Name Your Profile
                 </h1>
-                <p className="font-mono text-[11px] text-[var(--h-muted)] leading-relaxed">
+                <p className="font-sans text-[13px] text-[var(--h-muted)] leading-relaxed">
                   Confirm your handle and choose how Heracles tailors your
-                  mythic epithets and Stele workout titles.
+                  Champion epithets and workout titles.
                 </p>
               </div>
 
-              <div className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] p-4 space-y-4">
-                <div className="flex items-center gap-3 pb-3 border-b border-[var(--h-rule-soft)]">
+              <div className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-5 space-y-4">
+                <div className="flex items-center gap-3 pb-3.5 border-b border-[var(--h-rule-soft)]">
                   <UserAvatar
                     name={displayName || user.displayName}
                     src={user.avatarUrl}
@@ -379,13 +386,13 @@ export function OnboardingWizardView({
                     size={52}
                   />
                   <div className="min-w-0 flex-1">
-                    <span className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-gold)] flex items-center gap-1">
-                      <Crown className="w-3 h-3 shrink-0" />
-                      STARTER EPITHET PREVIEW
+                    <span className="font-sans text-[11px] font-semibold text-[var(--h-gold)] flex items-center gap-1">
+                      <Crown className="w-3.5 h-3.5 shrink-0" />
+                      Starter Epithet
                     </span>
                     <p
                       id="onboarding-epithet-preview"
-                      className="font-display text-xs sm:text-sm font-extrabold uppercase text-[var(--h-ink)] leading-snug break-words mt-0.5"
+                      className="font-display text-sm font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-snug break-words mt-0.5"
                     >
                       &ldquo;{previewTitle.title}&rdquo;
                     </p>
@@ -396,9 +403,9 @@ export function OnboardingWizardView({
                   <div>
                     <label
                       htmlFor="onboarding-display-name"
-                      className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+                      className={labelClass}
                     >
-                      CHAMPION NAME *
+                      Display name
                     </label>
                     <input
                       id="onboarding-display-name"
@@ -407,15 +414,15 @@ export function OnboardingWizardView({
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="Athena of Athens"
-                      className="w-full h-11 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+                      className={inputClass}
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="onboarding-username"
-                      className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+                      className={labelClass}
                     >
-                      USERNAME (@HANDLE) *
+                      Username (@handle)
                     </label>
                     <input
                       id="onboarding-username"
@@ -424,19 +431,21 @@ export function OnboardingWizardView({
                       value={username}
                       onChange={(e) =>
                         setUsername(
-                          e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ''),
+                          e.target.value
+                            .toLowerCase()
+                            .replace(/[^a-z0-9._-]/g, ''),
                         )
                       }
                       placeholder="athena.lifts"
-                      className="w-full h-11 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+                      className={inputClass}
                     />
                   </div>
                 </div>
 
-                {/* Gender // Title Style Cards */}
+                {/* Gender / Title Style Cards */}
                 <div className="space-y-2">
-                  <span className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]">
-                    GENDER // MYTHIC TITLE STYLE
+                  <span className="block font-sans text-[12px] font-semibold text-[var(--h-muted)]">
+                    Title style
                   </span>
                   <div
                     role="radiogroup"
@@ -457,28 +466,28 @@ export function OnboardingWizardView({
                             setGender(opt.value);
                           }}
                           className={[
-                            'w-full px-3.5 py-2.5 border text-left transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between gap-3',
+                            'w-full px-4 py-3 rounded-xl border text-left transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between gap-3',
                             active
-                              ? 'bg-[var(--h-accent-soft)] border-[var(--h-accent)] border-l-4'
-                              : 'bg-[var(--h-band)] border-[var(--h-rule-strong)] hover:border-[var(--h-ink)]',
+                              ? 'bg-[var(--h-accent-soft)] border-[var(--h-accent)]'
+                              : 'bg-[var(--h-band)] border-[var(--h-rule)] hover:border-[var(--h-rule-strong)]',
                           ].join(' ')}
                         >
                           <div className="min-w-0">
                             <div className="flex items-center flex-wrap gap-2">
-                              <span className="font-condensed text-sm font-extrabold uppercase tracking-[0.1em] text-[var(--h-ink)]">
+                              <span className="font-sans text-[14px] font-bold text-[var(--h-ink)]">
                                 {opt.label}
                               </span>
-                              <span className="font-mono text-[9px] font-bold uppercase text-[var(--h-gold)]">
+                              <span className="font-sans text-[11px] font-semibold text-[var(--h-gold)]">
                                 {opt.archetype}
                               </span>
                             </div>
-                            <span className="font-mono text-[10px] text-[var(--h-muted)] block mt-0.5">
+                            <span className="font-sans text-[12px] text-[var(--h-muted)] block mt-0.5">
                               {opt.desc}
                             </span>
                           </div>
                           <span
                             className={[
-                              'w-5 h-5 border flex items-center justify-center shrink-0',
+                              'w-5 h-5 rounded-full border flex items-center justify-center shrink-0',
                               active
                                 ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
                                 : 'border-[var(--h-rule-strong)]',
@@ -502,26 +511,26 @@ export function OnboardingWizardView({
               className="space-y-4 animate-step-in"
             >
               <div className="space-y-1">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.2em] text-[var(--h-accent)]">
+                <span className="inline-flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-accent)]">
                   <Ruler className="w-3.5 h-3.5" />
-                  02 // BODY STATS &amp; UNITS
+                  Body stats &amp; units
                 </span>
-                <h1 className="font-display text-xl sm:text-2xl font-extrabold uppercase text-[var(--h-ink)] leading-tight">
-                  Calibrate Your Vitals
+                <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-tight">
+                  Set Your Measurements
                 </h1>
-                <p className="font-mono text-[11px] text-[var(--h-muted)] leading-relaxed">
-                  Pick your preferred weight unit and optionally record your
-                  starting stats. You can edit these anytime in your Dossier.
+                <p className="font-sans text-[13px] text-[var(--h-muted)] leading-relaxed">
+                  Pick your preferred weight unit and optionally add your
+                  starting stats. You can edit these anytime in Profile.
                 </p>
               </div>
 
-              <div className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] p-4 space-y-4">
+              <div className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-5 space-y-4">
                 {/* Units Toggle */}
                 <div className="space-y-1.5">
-                  <span className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]">
-                    WEIGHT UNITS
+                  <span className="block font-sans text-[12px] font-semibold text-[var(--h-muted)]">
+                    Weight units
                   </span>
-                  <div className="grid grid-cols-2 gap-1.5 bg-[var(--h-band)] border border-[var(--h-rule-strong)] p-1">
+                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] p-1">
                     {(['kg', 'lb'] as const).map((unit) => {
                       const active = unitPreference === unit;
                       return (
@@ -534,13 +543,13 @@ export function OnboardingWizardView({
                             setUnitPreference(unit);
                           }}
                           className={[
-                            'min-h-11 font-condensed text-sm font-extrabold uppercase tracking-[0.14em] transition-all cursor-pointer',
+                            'min-h-10 rounded-lg font-sans text-[13px] font-semibold transition-all cursor-pointer',
                             active
-                              ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
+                              ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm border border-[var(--h-rule)]'
                               : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
                           ].join(' ')}
                         >
-                          {unit === 'kg' ? 'Kilograms (KG)' : 'Pounds (LB)'}
+                          {unit === 'kg' ? 'Kilograms (kg)' : 'Pounds (lb)'}
                         </button>
                       );
                     })}
@@ -550,11 +559,8 @@ export function OnboardingWizardView({
                 {/* Vitals Grid */}
                 <div className="grid grid-cols-3 gap-2.5">
                   <div>
-                    <label
-                      htmlFor="onboarding-age"
-                      className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] text-[var(--h-muted)] mb-1"
-                    >
-                      AGE
+                    <label htmlFor="onboarding-age" className={labelClass}>
+                      Age
                     </label>
                     <input
                       id="onboarding-age"
@@ -565,15 +571,12 @@ export function OnboardingWizardView({
                       value={age}
                       onChange={(e) => setAge(e.target.value)}
                       placeholder="26"
-                      className="w-full h-11 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] tabular-nums focus:outline-none focus:border-[var(--h-accent)]"
+                      className={numInputClass}
                     />
                   </div>
                   <div>
-                    <label
-                      htmlFor="onboarding-height"
-                      className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] text-[var(--h-muted)] mb-1"
-                    >
-                      HEIGHT (CM)
+                    <label htmlFor="onboarding-height" className={labelClass}>
+                      Height (cm)
                     </label>
                     <input
                       id="onboarding-height"
@@ -585,13 +588,13 @@ export function OnboardingWizardView({
                       value={heightCm}
                       onChange={(e) => setHeightCm(e.target.value)}
                       placeholder="178"
-                      className="w-full h-11 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] tabular-nums focus:outline-none focus:border-[var(--h-accent)]"
+                      className={numInputClass}
                     />
                     {heightCm.trim() !== '' &&
                       Number.isFinite(Number.parseFloat(heightCm)) &&
                       Number.parseFloat(heightCm) >= 90 &&
                       Number.parseFloat(heightCm) <= 260 && (
-                        <span className="block font-mono text-[8.5px] text-[var(--h-gold)] mt-1 tabular-nums">
+                        <span className="block font-mono text-[10px] text-[var(--h-gold)] mt-1 tabular-nums">
                           {formatHeightCm(
                             Number.parseFloat(heightCm),
                             unitPreference,
@@ -602,9 +605,9 @@ export function OnboardingWizardView({
                   <div>
                     <label
                       htmlFor="onboarding-bodyweight"
-                      className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] text-[var(--h-muted)] mb-1"
+                      className={labelClass}
                     >
-                      WEIGHT ({unitPreference.toUpperCase()})
+                      Weight ({unitPreference})
                     </label>
                     <input
                       id="onboarding-bodyweight"
@@ -616,14 +619,14 @@ export function OnboardingWizardView({
                       value={bodyweight}
                       onChange={(e) => setBodyweight(e.target.value)}
                       placeholder={unitPreference === 'kg' ? '78' : '172'}
-                      className="w-full h-11 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] tabular-nums focus:outline-none focus:border-[var(--h-accent)]"
+                      className={numInputClass}
                     />
                   </div>
                 </div>
 
-                <p className="font-mono text-[10px] text-[var(--h-faint)] leading-relaxed pt-1 border-t border-[var(--h-rule-soft)]">
-                  All physical metrics are optional — leave any field blank if
-                  you prefer to keep it private.
+                <p className="font-sans text-[12px] text-[var(--h-faint)] leading-relaxed pt-2 border-t border-[var(--h-rule-soft)]">
+                  All physical stats are optional — leave any field blank if you
+                  prefer to keep it private.
                 </p>
               </div>
             </section>
@@ -636,22 +639,22 @@ export function OnboardingWizardView({
               className="space-y-4 animate-step-in"
             >
               <div className="space-y-1">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.2em] text-[var(--h-accent)]">
+                <span className="inline-flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-accent)]">
                   <Target className="w-3.5 h-3.5" />
-                  03 // TRAINING OATH &amp; GOALS
+                  Training focus
                 </span>
-                <h1 className="font-display text-xl sm:text-2xl font-extrabold uppercase text-[var(--h-ink)] leading-tight">
-                  Define Your Quest
+                <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-tight">
+                  Your Training Goals
                 </h1>
-                <p className="font-mono text-[11px] text-[var(--h-muted)] leading-relaxed">
-                  Tell the Forge your experience tier and primary lifting focus.
+                <p className="font-sans text-[13px] text-[var(--h-muted)] leading-relaxed">
+                  Choose your experience level and primary focus.
                 </p>
               </div>
 
               {/* Experience Level */}
-              <div className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] p-4 space-y-2.5">
-                <span className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]">
-                  EXPERIENCE LEVEL
+              <div className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-5 space-y-2.5">
+                <span className="block font-sans text-[12px] font-semibold text-[var(--h-muted)]">
+                  Experience level
                 </span>
                 <div className="space-y-2">
                   {EXPERIENCE_CARDS.map((item) => {
@@ -666,28 +669,28 @@ export function OnboardingWizardView({
                           setExperienceLevel(item.value);
                         }}
                         className={[
-                          'w-full px-3.5 py-2.5 border text-left transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between gap-2.5',
+                          'w-full px-4 py-3 rounded-xl border text-left transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between gap-2.5',
                           active
-                            ? 'bg-[var(--h-accent-soft)] border-[var(--h-accent)] border-l-4'
-                            : 'bg-[var(--h-band)] border-[var(--h-rule-strong)] hover:border-[var(--h-ink)]',
+                            ? 'bg-[var(--h-accent-soft)] border-[var(--h-accent)]'
+                            : 'bg-[var(--h-band)] border-[var(--h-rule)] hover:border-[var(--h-rule-strong)]',
                         ].join(' ')}
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-condensed text-sm font-extrabold uppercase tracking-[0.08em] text-[var(--h-ink)]">
+                            <span className="font-sans text-[13px] font-bold text-[var(--h-ink)]">
                               {item.label}
                             </span>
-                            <span className="px-1.5 py-0.5 bg-[var(--h-surface)] border border-[var(--h-rule)] font-mono text-[8.5px] font-bold text-[var(--h-gold)]">
+                            <span className="px-2 py-0.5 rounded-full bg-[var(--h-surface)] border border-[var(--h-rule)] font-mono text-[10px] font-semibold text-[var(--h-gold)]">
                               {item.tag}
                             </span>
                           </div>
-                          <span className="font-mono text-[10px] text-[var(--h-muted)] block mt-0.5">
+                          <span className="font-sans text-[12px] text-[var(--h-muted)] block mt-0.5">
                             {item.desc}
                           </span>
                         </div>
                         <span
                           className={[
-                            'w-5 h-5 border flex items-center justify-center shrink-0',
+                            'w-5 h-5 rounded-full border flex items-center justify-center shrink-0',
                             active
                               ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
                               : 'border-[var(--h-rule-strong)]',
@@ -702,11 +705,11 @@ export function OnboardingWizardView({
               </div>
 
               {/* Primary Goal */}
-              <div className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] p-4 space-y-2.5">
-                <span className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]">
-                  PRIMARY GOAL
+              <div className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-5 space-y-2.5">
+                <span className="block font-sans text-[12px] font-semibold text-[var(--h-muted)]">
+                  Primary goal
                 </span>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   {GOAL_CARDS.map(({ value, label, desc, icon: Icon }) => {
                     const active = primaryGoal === value;
                     return (
@@ -719,10 +722,10 @@ export function OnboardingWizardView({
                           setPrimaryGoal(value);
                         }}
                         className={[
-                          'p-3 border text-left transition-all active:scale-[0.98] cursor-pointer space-y-1',
+                          'p-3.5 rounded-xl border text-left transition-all active:scale-[0.98] cursor-pointer space-y-1',
                           active
-                            ? 'bg-[var(--h-accent-soft)] border-[var(--h-accent)] border-t-4'
-                            : 'bg-[var(--h-band)] border-[var(--h-rule-strong)] hover:border-[var(--h-ink)]',
+                            ? 'bg-[var(--h-accent-soft)] border-[var(--h-accent)]'
+                            : 'bg-[var(--h-band)] border-[var(--h-rule)] hover:border-[var(--h-rule-strong)]',
                         ].join(' ')}
                       >
                         <div className="flex items-center justify-between gap-1">
@@ -738,10 +741,10 @@ export function OnboardingWizardView({
                             <Check className="w-3.5 h-3.5 text-[var(--h-accent)]" />
                           )}
                         </div>
-                        <span className="font-condensed text-sm font-extrabold uppercase tracking-[0.08em] text-[var(--h-ink)] block">
+                        <span className="font-sans text-[13px] font-bold text-[var(--h-ink)] block">
                           {label}
                         </span>
-                        <span className="font-mono text-[9.5px] text-[var(--h-muted)] leading-snug block">
+                        <span className="font-sans text-[11px] text-[var(--h-muted)] leading-snug block">
                           {desc}
                         </span>
                       </button>
@@ -752,34 +755,33 @@ export function OnboardingWizardView({
             </section>
           )}
 
-          {/* STEP 4: SANCTUARY, VISIBILITY & OATH SEAL */}
+          {/* STEP 4: SANCTUARY, VISIBILITY & FINISH */}
           {step === 4 && (
             <section
               key="wizard-step-4"
               className="space-y-4 animate-step-in"
             >
               <div className="space-y-1">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.2em] text-[var(--h-accent)]">
+                <span className="inline-flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-accent)]">
                   <Sparkles className="w-3.5 h-3.5" />
-                  04 // SANCTUARY &amp; FINAL SEAL
+                  Final step
                 </span>
-                <h1 className="font-display text-xl sm:text-2xl font-extrabold uppercase text-[var(--h-ink)] leading-tight">
-                  Ready to Enter the Forge
+                <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-tight">
+                  Ready to Train
                 </h1>
-                <p className="font-mono text-[11px] text-[var(--h-muted)] leading-relaxed">
-                  Add optional sanctuary details and pick your Pantheon
-                  visibility before sealing your Champion Dossier.
+                <p className="font-sans text-[13px] text-[var(--h-muted)] leading-relaxed">
+                  Add optional profile details and choose your privacy setting.
                 </p>
               </div>
 
-              <div className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] p-4 space-y-3.5">
+              <div className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-5 space-y-3.5">
                 <div>
                   <label
                     htmlFor="onboarding-address"
-                    className="flex items-center gap-1 font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+                    className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-1.5"
                   >
-                    <MapPin className="w-3 h-3 text-[var(--h-accent)]" />
-                    CITY / HOME GYM (OPTIONAL)
+                    <MapPin className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+                    City or gym (optional)
                   </label>
                   <input
                     id="onboarding-address"
@@ -788,16 +790,13 @@ export function OnboardingWizardView({
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="Athens, Greece · Iron Temple"
-                    className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="onboarding-hobbies"
-                    className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-                  >
-                    HOBBIES / OTHER SPORTS (OPTIONAL)
+                  <label htmlFor="onboarding-hobbies" className={labelClass}>
+                    Hobbies or other sports (optional)
                   </label>
                   <input
                     id="onboarding-hobbies"
@@ -806,16 +805,13 @@ export function OnboardingWizardView({
                     value={hobbies}
                     onChange={(e) => setHobbies(e.target.value)}
                     placeholder="Running, Boxing, Hiking, Chess"
-                    className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="onboarding-bio"
-                    className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-                  >
-                    TRAINING MOTTO / BIO (OPTIONAL)
+                  <label htmlFor="onboarding-bio" className={labelClass}>
+                    Bio (optional)
                   </label>
                   <textarea
                     id="onboarding-bio"
@@ -824,16 +820,16 @@ export function OnboardingWizardView({
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     placeholder="Chasing clean reps, big PRs, and zero skipped leg days."
-                    className="w-full px-3 py-2 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] resize-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-sans text-base sm:text-[13px] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent-soft)] resize-none transition-all"
                   />
                 </div>
 
                 {/* Pantheon Visibility */}
                 <div className="space-y-1.5 pt-1">
-                  <span className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]">
-                    PANTHEON VISIBILITY
+                  <span className="block font-sans text-[12px] font-semibold text-[var(--h-muted)]">
+                    Profile visibility
                   </span>
-                  <div className="grid grid-cols-2 gap-1.5 bg-[var(--h-band)] border border-[var(--h-rule-strong)] p-1">
+                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] p-1">
                     <button
                       id="onboarding-vis-public"
                       type="button"
@@ -842,9 +838,9 @@ export function OnboardingWizardView({
                         setProfileVisibility('public');
                       }}
                       className={[
-                        'min-h-10 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 cursor-pointer transition-colors',
+                        'min-h-10 rounded-lg font-sans text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all',
                         profileVisibility === 'public'
-                          ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
+                          ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm border border-[var(--h-rule)]'
                           : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
                       ].join(' ')}
                     >
@@ -859,9 +855,9 @@ export function OnboardingWizardView({
                         setProfileVisibility('private');
                       }}
                       className={[
-                        'min-h-10 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 cursor-pointer transition-colors',
+                        'min-h-10 rounded-lg font-sans text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all',
                         profileVisibility === 'private'
-                          ? 'bg-[var(--h-badge-bg)] text-[var(--h-badge-ink)] chamfer-sm'
+                          ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm border border-[var(--h-rule)]'
                           : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
                       ].join(' ')}
                     >
@@ -873,8 +869,8 @@ export function OnboardingWizardView({
               </div>
 
               {/* Champion Seal Summary Card */}
-              <div className="bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] border-l-4 border-l-[var(--h-gold)] p-3.5 space-y-2">
-                <div className="flex items-center gap-2.5">
+              <div className="rounded-2xl bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] p-4 space-y-2.5">
+                <div className="flex items-center gap-3">
                   <UserAvatar
                     name={displayName || user.displayName}
                     src={user.avatarUrl}
@@ -883,18 +879,17 @@ export function OnboardingWizardView({
                     size={44}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-sm font-extrabold uppercase text-[var(--h-ink)] truncate">
+                    <p className="font-display text-sm font-extrabold tracking-[-0.01em] text-[var(--h-ink)] truncate">
                       {displayName.trim() || user.displayName}
                     </p>
-                    <p className="font-mono text-[10px] text-[var(--h-muted)] truncate">
+                    <p className="font-sans text-[12px] text-[var(--h-muted)] truncate capitalize">
                       @{username.trim().toLowerCase() || user.username} ·{' '}
-                      {primaryGoal.toUpperCase()} ·{' '}
-                      {experienceLevel.toUpperCase()}
+                      {primaryGoal} · {experienceLevel}
                     </p>
                   </div>
                 </div>
-                <p className="font-mono text-[10px] font-bold uppercase text-[var(--h-gold)]">
-                  EPITHET: &ldquo;{previewTitle.title}&rdquo;
+                <p className="font-sans text-[12px] font-semibold text-[var(--h-gold)]">
+                  Epithet: &ldquo;{previewTitle.title}&rdquo;
                 </p>
               </div>
             </section>
@@ -902,7 +897,7 @@ export function OnboardingWizardView({
         </main>
 
         {/* Bottom Sticky Wizard Footer Actions */}
-        <footer className="sticky bottom-0 z-20 bg-[var(--h-surface)] border-t border-[var(--h-rule-strong)] safe-x py-3 safe-bottom">
+        <footer className="sticky bottom-0 z-20 bg-[var(--h-surface)] border-t border-[var(--h-rule)] safe-x py-3 safe-bottom">
           <div className="flex items-center gap-2.5">
             {step > 1 && (
               <Button
@@ -940,7 +935,7 @@ export function OnboardingWizardView({
                 onClick={() => void handleFinish()}
               >
                 <Sparkles className="w-4 h-4" />
-                {saving ? 'Sealing Champion Oath...' : 'Enter the Forge'}
+                {saving ? 'Saving Setup...' : 'Finish Setup'}
               </Button>
             )}
           </div>

@@ -240,14 +240,14 @@ export function HeraclesSelect<T extends string = string>({
         disabled={disabled}
         onClick={handleOpenToggle}
         className={[
-          'w-full flex items-center justify-between gap-1.5 border text-left transition-all duration-150 cursor-pointer select-none',
+          'w-full rounded-xl flex items-center justify-between gap-1.5 border text-left transition-all duration-150 cursor-pointer select-none',
           'active:scale-[0.985] focus:outline-none focus-visible:border-[var(--h-accent)] disabled:opacity-45 disabled:pointer-events-none',
-          size === 'sm' ? 'h-9 px-2.5' : 'h-10 px-2.5',
+          size === 'sm' ? 'h-9 px-3' : 'h-10 px-3',
           open
-            ? 'bg-[var(--h-input-focus)] border-[var(--h-accent)] shadow-sm'
+            ? 'bg-[var(--h-input-focus)] border-[var(--h-accent)] ring-2 ring-[var(--h-accent)]/15'
             : isFilteredActive
-              ? 'bg-[var(--h-accent-soft)] border-[var(--h-accent)]'
-              : 'bg-[var(--h-surface)] border-[var(--h-rule-strong)] hover:border-[var(--h-ink)]',
+              ? 'bg-[var(--h-accent-soft)] border-[var(--h-accent-border)]'
+              : 'bg-[var(--h-surface)] border-[var(--h-rule-strong)] hover:border-[var(--h-ink)]/40',
           className,
         ]
           .filter(Boolean)
@@ -266,15 +266,15 @@ export function HeraclesSelect<T extends string = string>({
               {icon}
             </span>
           )}
-          <span className="min-w-0 flex-1 truncate font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--h-ink)]">
+          <span className="min-w-0 flex-1 truncate font-sans text-[13px] font-medium text-[var(--h-ink)]">
             {prefixLabel ? (
               <>
-                <span className="text-[var(--h-muted)] font-semibold mr-1">
+                <span className="text-[var(--h-muted)] font-normal mr-1">
                   {prefixLabel}:
                 </span>
                 <span
                   className={
-                    isFilteredActive ? 'text-[var(--h-accent)]' : 'text-[var(--h-ink)]'
+                    isFilteredActive ? 'text-[var(--h-accent)] font-semibold' : 'text-[var(--h-ink)]'
                   }
                 >
                   {selectedOption?.triggerLabel ?? selectedOption?.label ?? value}
@@ -315,24 +315,24 @@ export function HeraclesSelect<T extends string = string>({
               <div
                 data-modal-dialog="true"
                 className={[
-                  'w-full max-w-lg bg-[var(--h-canvas)] border-t-2 border-t-[var(--h-accent)] sm:border border-[var(--h-rule-strong)]',
-                  'shadow-2xl shadow-black/45 flex flex-col overflow-hidden max-h-[78dvh]',
+                  'w-full max-w-lg bg-[var(--h-canvas)] rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--h-rule-strong)]',
+                  'shadow-2xl shadow-black/35 flex flex-col overflow-hidden max-h-[78dvh]',
                   closing ? 'animate-sheet-down' : 'animate-sheet-up',
                 ].join(' ')}
               >
                 {/* Tactile top grip on mobile */}
-                <div className="sm:hidden flex justify-center pt-2 bg-[var(--h-band)] shrink-0">
-                  <span className="w-9 h-1 bg-[var(--h-rule-strong)] opacity-60" />
+                <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 bg-[var(--h-surface)] shrink-0">
+                  <span className="w-10 h-1 rounded-full bg-[var(--h-rule-strong)] opacity-75" />
                 </div>
 
                 {/* Sheet Header */}
-                <div className="flex items-center justify-between gap-3 safe-x pt-2.5 sm:pt-3.5 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-band)] shrink-0">
+                <div className="flex items-center justify-between gap-3 safe-x pt-2.5 sm:pt-4 pb-3 border-b border-[var(--h-rule-soft)] bg-[var(--h-surface)] shrink-0">
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-display text-sm sm:text-base font-extrabold uppercase tracking-[0.05em] text-[var(--h-ink)] truncate">
+                    <h3 className="font-sans text-base font-bold text-[var(--h-ink)] truncate">
                       {sheetTitle || ariaLabel}
                     </h3>
                     {sheetSubtitle && (
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)] mt-0.5 truncate">
+                      <p className="font-sans text-xs text-[var(--h-muted)] mt-0.5 truncate">
                         {sheetSubtitle}
                       </p>
                     )}
@@ -341,7 +341,7 @@ export function HeraclesSelect<T extends string = string>({
                     type="button"
                     onClick={() => beginClose(true)}
                     aria-label="Close selector"
-                    className="h-11 w-11 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink-body)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer shrink-0"
+                    className="h-9 w-9 rounded-full bg-[var(--h-band)] flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-hover)] active:scale-95 transition-all cursor-pointer shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -380,24 +380,24 @@ export function HeraclesSelect<T extends string = string>({
                             animationDelay: `${Math.min(idx, 10) * 14}ms`,
                           }}
                           className={[
-                            'animate-option-item group relative px-3 py-3 border text-left transition-all duration-150 cursor-pointer',
-                            'flex items-center justify-between gap-2 active:scale-[0.97]',
+                            'animate-option-item group relative px-3.5 py-3 rounded-xl border text-left transition-all duration-150 cursor-pointer',
+                            'flex items-center justify-between gap-2 active:scale-[0.98]',
                             isAllTile ? 'col-span-2' : '',
                             active
                               ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)] shadow-sm'
-                              : 'bg-[var(--h-surface)] border-[var(--h-rule-strong)] text-[var(--h-ink)] hover:border-[var(--h-accent)] hover:bg-[var(--h-hover)]',
+                              : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-ink)] hover:border-[var(--h-rule-strong)] hover:bg-[var(--h-hover)]',
                           ]
                             .filter(Boolean)
                             .join(' ')}
                         >
                           <div className="min-w-0 flex-1">
-                            <span className="block font-condensed text-sm sm:text-base font-extrabold uppercase tracking-[0.04em] leading-tight whitespace-normal break-words [text-wrap:balance]">
+                            <span className="block font-sans text-sm font-semibold leading-tight whitespace-normal break-words [text-wrap:balance]">
                               {option.label}
                             </span>
                             {option.description && (
                               <span
                                 className={[
-                                  'block font-mono text-[9.5px] uppercase tracking-wider mt-0.5 leading-snug break-words',
+                                  'block font-sans text-xs mt-0.5 leading-snug break-words',
                                   active
                                     ? 'text-[var(--h-accent-ink)]/80'
                                     : 'text-[var(--h-muted)]',
@@ -412,17 +412,17 @@ export function HeraclesSelect<T extends string = string>({
                             {option.badge && (
                               <span
                                 className={[
-                                  'px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums',
+                                  'px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold tabular-nums',
                                   active
                                     ? 'bg-black/20 text-[var(--h-accent-ink)]'
-                                    : 'bg-[var(--h-band)] text-[var(--h-muted)] border border-[var(--h-rule)]',
+                                    : 'bg-[var(--h-band)] text-[var(--h-muted)]',
                                 ].join(' ')}
                               >
                                 {option.badge}
                               </span>
                             )}
                             {active && (
-                              <Check className="w-4 h-4 stroke-[3] animate-pop-check shrink-0" />
+                              <Check className="w-4 h-4 stroke-[2.5] animate-pop-check shrink-0" />
                             )}
                           </div>
                         </button>
@@ -435,7 +435,7 @@ export function HeraclesSelect<T extends string = string>({
           ) : (
             <div
               className={[
-                'fixed inset-0 z-[65] bg-black/20 overscroll-none',
+                'fixed inset-0 z-[65] bg-black/15 overscroll-none',
                 closing
                   ? 'animate-fade-out pointer-events-none'
                   : 'animate-fade-in',
@@ -456,8 +456,8 @@ export function HeraclesSelect<T extends string = string>({
                     width: `${coords.width}px`,
                   }}
                   className={[
-                    'bg-[var(--h-canvas)] border border-[var(--h-rule-strong)] border-t-2 border-t-[var(--h-accent)]',
-                    'shadow-2xl shadow-black/35 overflow-hidden flex flex-col',
+                    'bg-[var(--h-surface)] rounded-xl border border-[var(--h-rule-strong)]',
+                    'shadow-xl shadow-black/25 overflow-hidden flex flex-col p-1',
                     closing
                       ? 'animate-rollout-exit'
                       : coords.direction === 'up'
@@ -474,7 +474,7 @@ export function HeraclesSelect<T extends string = string>({
                       maxHeight: `${coords.maxHeight}px`,
                       WebkitOverflowScrolling: 'touch',
                     }}
-                    className="overflow-y-auto overscroll-y-contain divide-y divide-[var(--h-rule-soft)]"
+                    className="overflow-y-auto overscroll-y-contain space-y-0.5"
                   >
                     {options.map((option, idx) => {
                       const active = option.value === value;
@@ -489,13 +489,13 @@ export function HeraclesSelect<T extends string = string>({
                             animationDelay: `${Math.min(idx, 8) * 14}ms`,
                           }}
                           className={[
-                            'animate-option-item w-full px-3 py-2.5 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer active:scale-[0.985]',
+                            'animate-option-item w-full px-3 py-2.5 rounded-lg text-left flex items-center justify-between gap-2 transition-colors cursor-pointer active:scale-[0.985]',
                             active
-                              ? 'bg-[var(--h-accent-soft)] text-[var(--h-accent)] border-l-3 border-l-[var(--h-accent)]'
-                              : 'bg-[var(--h-surface)] text-[var(--h-ink)] hover:bg-[var(--h-band)] border-l-3 border-l-transparent',
+                              ? 'bg-[var(--h-accent-soft)] text-[var(--h-accent)] font-semibold'
+                              : 'bg-transparent text-[var(--h-ink)] hover:bg-[var(--h-band)]',
                           ].join(' ')}
                         >
-                          <span className="font-mono text-[11px] font-bold uppercase tracking-wider truncate">
+                          <span className="font-sans text-[13px] truncate">
                             {option.label}
                           </span>
                           <span className="flex items-center gap-1.5 shrink-0">
@@ -505,7 +505,7 @@ export function HeraclesSelect<T extends string = string>({
                               </span>
                             )}
                             {active && (
-                              <Check className="w-3.5 h-3.5 stroke-[3] text-[var(--h-accent)] animate-pop-check" />
+                              <Check className="w-3.5 h-3.5 stroke-[2.5] text-[var(--h-accent)] animate-pop-check" />
                             )}
                           </span>
                         </button>

@@ -152,29 +152,29 @@ export function MarbleIntegrityMap({
       id={compact ? 'atlas-marble-integrity' : 'launcher-marble-integrity'}
       className="border-b border-[var(--h-rule)] bg-[var(--h-canvas)] px-4 py-5 space-y-4"
     >
-      {/* Clean Editorial Section Header (no boilerplate // clutter) */}
+      {/* Clean Editorial Section Header */}
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] block">
-            72-HOUR RECOVERY
+          <span className="font-sans text-[11px] font-semibold text-[var(--h-muted)] block">
+            72-hour recovery
           </span>
-          <h2 className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-[0.01em] text-[var(--h-ink)] leading-tight mt-0.5">
+          <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-tight mt-0.5">
             Marble Integrity
           </h2>
         </div>
 
         <div className="text-right shrink-0">
-          <span className="font-condensed text-3xl font-extrabold text-[var(--h-ink)] tabular-nums leading-none block">
+          <span className="font-mono text-2xl font-bold text-[var(--h-ink)] tabular-nums leading-none block">
             {report.overallIntegrityPct}%
           </span>
-          <span className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-[var(--h-muted)]">
-            READINESS
+          <span className="font-sans text-[11px] text-[var(--h-muted)]">
+            Readiness
           </span>
         </div>
       </div>
 
       {/* Minimal Inline State Legend */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--h-muted)]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-sans text-[11px] font-medium text-[var(--h-muted)]">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-[var(--h-band)] border border-[var(--h-rule-strong)]" />
           Fresh
@@ -190,7 +190,7 @@ export function MarbleIntegrityMap({
       </div>
 
       {/* Twin Sculpted Greco-Roman Marble Figures */}
-      <div className="stone-slab border border-[var(--h-rule)] bg-[var(--h-surface)] px-3 pt-4 pb-3">
+      <div className="stone-slab rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] px-3 pt-4 pb-3.5">
         <div className="grid grid-cols-2 gap-2 items-end">
           {/* ANTERIOR (FRONT) SCULPTED STATUE */}
           <div className="flex flex-col items-center">
@@ -442,14 +442,14 @@ export function MarbleIntegrityMap({
                 strokeLinecap="square"
               />
             </svg>
-            <span className="font-mono text-[8.5px] font-bold uppercase tracking-[0.22em] text-[var(--h-muted)] mt-1">
-              POSTERIOR
+            <span className="font-sans text-[11px] font-medium text-[var(--h-muted)] mt-1">
+              Back
             </span>
           </div>
         </div>
 
         {/* Interactive Muscle Quick Chips */}
-        <div className="flex flex-wrap gap-1 pt-3.5 mt-3 border-t border-[var(--h-rule-soft)]">
+        <div className="flex flex-wrap gap-1.5 pt-3.5 mt-3 border-t border-[var(--h-rule-soft)]">
           {ANATOMICAL_MUSCLES.map((muscle) => {
             const info = report.byMuscle[muscle];
             const active = selectedMuscle === muscle;
@@ -465,7 +465,7 @@ export function MarbleIntegrityMap({
                 type="button"
                 onClick={() => pickMuscle(muscle)}
                 className={[
-                  'px-2 py-1 border font-mono text-[9px] font-bold uppercase tracking-wider inline-flex items-center gap-1 transition-all cursor-pointer active:scale-95',
+                  'px-2.5 py-1 rounded-full border font-sans text-[11px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-95',
                   active
                     ? 'bg-[var(--h-ink)] border-[var(--h-ink)] text-[var(--h-canvas)]'
                     : 'bg-[var(--h-canvas)] border-[var(--h-rule)] text-[var(--h-ink-body)] hover:border-[var(--h-accent)]',
@@ -482,29 +482,29 @@ export function MarbleIntegrityMap({
       {/* Selected Muscle Inspector Readout */}
       <div
         id="marble-muscle-readout"
-        className="stone-slab border border-[var(--h-rule)] bg-[var(--h-surface)] p-3.5 space-y-2.5"
+        className="stone-slab rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-4 space-y-2.5"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-display text-sm sm:text-base font-extrabold uppercase text-[var(--h-ink)] truncate">
+            <span className="font-display text-base font-extrabold tracking-[-0.01em] text-[var(--h-ink)] truncate">
               {activeInfo.muscle}
             </span>
             <span
-              className={`px-1.5 py-0.5 border font-mono text-[8.5px] font-extrabold uppercase tracking-wider shrink-0 ${activeBadge.className}`}
+              className={`px-2 py-0.5 rounded-full border font-sans text-[10px] font-semibold shrink-0 ${activeBadge.className}`}
             >
               {activeBadge.label}
             </span>
           </div>
-          <span className="font-mono text-xs font-extrabold text-[var(--h-ink)] tabular-nums shrink-0">
+          <span className="font-mono text-xs font-bold text-[var(--h-ink)] tabular-nums shrink-0">
             {activeInfo.integrityPct}%
           </span>
         </div>
 
         {/* Integrity Bar */}
-        <div className="h-1.5 w-full bg-[var(--h-band)] overflow-hidden">
+        <div className="h-1.5 w-full rounded-full bg-[var(--h-band)] overflow-hidden">
           <div
             className={[
-              'h-full transition-all duration-300',
+              'h-full rounded-full transition-all duration-300',
               activeInfo.state === 'fried'
                 ? 'bg-[var(--h-accent)]'
                 : activeInfo.state === 'recovering'
@@ -516,7 +516,7 @@ export function MarbleIntegrityMap({
         </div>
 
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <p className="font-sans text-xs text-[var(--h-muted)] leading-snug">
+          <p className="font-sans text-[12px] text-[var(--h-muted)] leading-snug">
             {activeInfo.recentSets72h > 0 ? (
               <>
                 <strong className="text-[var(--h-ink)] font-semibold">
@@ -524,7 +524,8 @@ export function MarbleIntegrityMap({
                 </strong>{' '}
                 ·{' '}
                 <span className="font-mono text-[11px] tabular-nums">
-                  {activeInfo.recentSets72h} sets ({formatVolume(activeInfo.recentVolume72h)})
+                  {activeInfo.recentSets72h} sets (
+                  {formatVolume(activeInfo.recentVolume72h)})
                 </span>{' '}
                 in 72h
               </>
@@ -547,10 +548,10 @@ export function MarbleIntegrityMap({
                 triggerForgeHaptic('tap');
                 onStartMuscleLabour(activeInfo.muscle);
               }}
-              className="min-h-8 px-2.5 py-1 bg-[var(--h-accent)] hover:bg-[var(--h-accent-hover)] text-[var(--h-accent-ink)] font-mono text-[9.5px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer chamfer-sm shrink-0"
+              className="min-h-8 px-3 py-1 rounded-xl bg-[var(--h-accent)] hover:bg-[var(--h-accent-hover)] text-[var(--h-accent-ink)] font-sans text-[12px] font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer shrink-0"
             >
               <ForgedAnvilIcon className="w-3.5 h-3.5 shrink-0" />
-              Forge {activeInfo.muscle}
+              Train {activeInfo.muscle}
             </button>
           )}
         </div>
@@ -558,9 +559,9 @@ export function MarbleIntegrityMap({
 
       {/* Fresh Recommendation Footer */}
       {report.recommendedMuscles.length > 0 && report.recentLabours72h > 0 && (
-        <p className="font-sans text-xs text-[var(--h-muted)]">
-          Primed today:{' '}
-          <strong className="font-mono text-[11px] uppercase tracking-wider text-[var(--h-ink)]">
+        <p className="font-sans text-[12px] text-[var(--h-muted)]">
+          Ready today:{' '}
+          <strong className="font-sans text-[12px] font-semibold text-[var(--h-ink)]">
             {report.recommendedMuscles.join(' · ')}
           </strong>
         </p>

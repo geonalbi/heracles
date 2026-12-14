@@ -76,15 +76,15 @@ export function ExerciseCatalogView({
 
   return (
     <div className="pb-8">
-      {/* Editorial Codex Masthead */}
-      <header className="safe-x pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-surface)] flex items-end justify-between gap-3">
+      {/* Clean Exercise Library Header */}
+      <header className="safe-x pt-4 pb-3 border-b border-[var(--h-rule-soft)] bg-[var(--h-surface)] flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--h-accent)] block">
-            CODEX // PUBLIC TRIAL INDEX
-          </span>
-          <h1 className="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-none mt-1">
-            Movement Codex
+          <h1 className="font-sans text-xl font-bold tracking-[-0.015em] text-[var(--h-ink)] leading-tight">
+            Exercises
           </h1>
+          <p className="font-sans text-xs text-[var(--h-muted)] mt-0.5">
+            Public community library · {exercises.length} movements
+          </p>
         </div>
         <Button
           id="open-create-exercise-btn"
@@ -92,8 +92,8 @@ export function ExerciseCatalogView({
           onClick={() => setCreateOpen(true)}
           className="shrink-0"
         >
-          <Plus className="w-3.5 h-3.5" />
-          Forge
+          <Plus className="w-4 h-4" />
+          New
         </Button>
       </header>
 
@@ -113,17 +113,17 @@ export function ExerciseCatalogView({
         />
       </div>
 
-      {/* Indexed Movement Codex List */}
+      {/* Exercise List */}
       {filtered.length === 0 ? (
         <div className="p-4">
           <EmptyState
             icon={<Dumbbell className="w-6 h-6" />}
-            title="No Trials Found"
-            description="Widen your filters or forge a custom trial inside the Heracles Codex."
+            title="No exercises found"
+            description="Adjust your search or create a custom exercise for the community library."
             action={
               <Button fullWidth onClick={() => setCreateOpen(true)}>
                 <Plus className="w-4 h-4" />
-                Forge Custom Trial
+                Create Exercise
               </Button>
             }
           />
@@ -133,7 +133,7 @@ export function ExerciseCatalogView({
           aria-label="Exercise catalog list"
           className="divide-y divide-[var(--h-rule-soft)] bg-[var(--h-canvas)]"
         >
-          {filtered.map((exercise, idx) => {
+          {filtered.map((exercise) => {
             const last = lastPerformanceMap.get(exercise.id);
             const bestLast = last?.sets[0];
             const forgerLabel =
@@ -144,40 +144,35 @@ export function ExerciseCatalogView({
                 <button
                   type="button"
                   onClick={() => setSelectedExercise(exercise)}
-                  className="w-full text-left px-4 py-3.5 flex items-start justify-between gap-3 hover:bg-[var(--h-hover)] active:bg-[var(--h-hover)] transition-colors cursor-pointer"
+                  className="w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[var(--h-hover)] active:bg-[var(--h-hover)] transition-colors cursor-pointer"
                 >
-                  <div className="flex items-start gap-3 min-w-0 flex-1">
-                    <span className="font-mono text-[10px] font-bold text-[var(--h-accent)] tabular-nums mt-0.5 shrink-0 w-5">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className={getExerciseNameClass(exercise.name, 'list')}>
-                          {exercise.name}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className={getExerciseNameClass(exercise.name, 'list')}>
+                        {exercise.name}
+                      </span>
+                      {exercise.isCustom && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-gold-bg)] text-[var(--h-gold)] font-sans text-[10px] font-semibold shrink-0">
+                          <Hammer className="w-2.5 h-2.5 shrink-0" />
+                          {forgerLabel ? `by ${forgerLabel}` : 'Custom'}
                         </span>
-                        {exercise.isCustom && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] font-mono text-[8.5px] font-extrabold uppercase tracking-wider shrink-0">
-                            <Hammer className="w-2.5 h-2.5 shrink-0" />
-                            {forgerLabel ? `BY ${forgerLabel}` : 'FORGED'}
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 font-sans text-xs text-[var(--h-muted)]">
+                      <span>{exercise.primaryMuscle}</span>
+                      <span className="text-[var(--h-faint)]">·</span>
+                      <span>{exercise.equipment}</span>
+                      {bestLast && (
+                        <>
+                          <span className="text-[var(--h-faint)]">·</span>
+                          <span className="font-mono text-[11px] text-[var(--h-ink-body)] tabular-nums">
+                            Last {formatWeight(bestLast.weightKg)}×{bestLast.reps}
                           </span>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
-                        <span>{exercise.primaryMuscle}</span>
-                        <span className="text-[var(--h-faint)]">/</span>
-                        <span>{exercise.equipment}</span>
-                        {bestLast && (
-                          <>
-                            <span className="text-[var(--h-faint)]">/</span>
-                            <span className="text-[var(--h-gold)] tabular-nums">
-                              FEAT {formatWeight(bestLast.weightKg)}×{bestLast.reps}
-                            </span>
-                          </>
-                        )}
-                      </div>
+                        </>
+                      )}
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[var(--h-faint)] shrink-0 mt-0.5" />
+                  <ChevronRight className="w-4 h-4 text-[var(--h-faint)] shrink-0" />
                 </button>
               </li>
             );

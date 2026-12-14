@@ -46,15 +46,15 @@ export function WarScrollsSection({
       className="border-b border-[var(--h-rule)] bg-[var(--h-canvas)] px-4 py-4 space-y-3"
     >
       {/* Section Header */}
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[var(--h-gold)]">
-            <WaxScrollIcon className="w-3.5 h-3.5 shrink-0" />
-            WAR SCROLLS · 1-TAP TEMPLATES
-          </span>
-          <h2 className="font-display text-base sm:text-lg font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug mt-0.5">
-            Battle Blueprints
+          <h2 className="font-sans text-base font-bold text-[var(--h-ink)] leading-snug inline-flex items-center gap-2">
+            <WaxScrollIcon className="w-4 h-4 text-[var(--h-gold)] shrink-0" />
+            War Scrolls
           </h2>
+          <p className="font-sans text-xs text-[var(--h-muted)]">
+            One-tap workout templates
+          </p>
         </div>
 
         <button
@@ -64,15 +64,15 @@ export function WarScrollsSection({
             playForgeSound('click');
             setBuilderOpen(true);
           }}
-          className="min-h-9 px-2.5 py-1.5 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+          className="h-9 px-3 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-ink)]/40 active:scale-95 transition-all font-sans text-xs font-semibold text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <Plus className="w-3.5 h-3.5 text-[var(--h-accent)]" />
-          New Scroll
+          New
         </button>
       </div>
 
       {/* Pro Presets vs My Scrolls Switcher */}
-      <div className="grid grid-cols-2 gap-1 p-1 border border-[var(--h-rule-strong)] bg-[var(--h-surface)]">
+      <div className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-[var(--h-rule)] bg-[var(--h-band)]">
         <button
           id="war-scrolls-tab-presets"
           type="button"
@@ -81,13 +81,13 @@ export function WarScrollsSection({
             setTab('presets');
           }}
           className={[
-            'py-2 px-2 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] transition-colors cursor-pointer',
+            'py-2 px-2 rounded-lg font-sans text-xs font-semibold transition-all cursor-pointer',
             tab === 'presets'
-              ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
+              ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm'
               : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
           ].join(' ')}
         >
-          Pro Presets ({PRO_WAR_SCROLLS.length})
+          Presets ({PRO_WAR_SCROLLS.length})
         </button>
         <button
           id="war-scrolls-tab-custom"
@@ -97,9 +97,9 @@ export function WarScrollsSection({
             setTab('custom');
           }}
           className={[
-            'py-2 px-2 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] transition-colors cursor-pointer',
+            'py-2 px-2 rounded-lg font-sans text-xs font-semibold transition-all cursor-pointer',
             tab === 'custom'
-              ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
+              ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm'
               : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
           ].join(' ')}
         >
@@ -109,10 +109,10 @@ export function WarScrollsSection({
 
       {/* Scrolls List */}
       {visibleScrolls.length === 0 ? (
-        <div className="p-4 border border-dashed border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-center space-y-2.5">
+        <div className="p-5 rounded-2xl border border-dashed border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-center space-y-3">
           <p className="font-sans text-xs text-[var(--h-muted)] leading-relaxed max-w-xs mx-auto">
-            No custom War Scrolls saved yet. Forge your own split or save any
-            completed Labour from your Stele archive.
+            No custom routines saved yet. Build your own split or save any
+            completed workout from History.
           </p>
           <button
             type="button"
@@ -120,14 +120,14 @@ export function WarScrollsSection({
               playForgeSound('click');
               setBuilderOpen(true);
             }}
-            className="min-h-9 px-3 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer chamfer-sm"
+            className="h-9 px-3.5 rounded-xl bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-sans text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
           >
             <Plus className="w-3.5 h-3.5" />
-            Create First Scroll
+            Create Routine
           </button>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {visibleScrolls.map((scroll) => {
             const expanded = expandedId === scroll.id;
             const totalTargetSets = scroll.exercises.reduce(
@@ -138,9 +138,9 @@ export function WarScrollsSection({
               <article
                 key={scroll.id}
                 data-war-scroll-id={scroll.id}
-                className="border border-[var(--h-rule-strong)] bg-[var(--h-surface)] stone-slab"
+                className="rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] overflow-hidden"
               >
-                <div className="p-3 flex items-start justify-between gap-2.5">
+                <div className="p-3.5 flex items-start justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => {
@@ -149,26 +149,21 @@ export function WarScrollsSection({
                     }}
                     className="text-left min-w-0 flex-1 cursor-pointer"
                   >
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] font-mono text-[8.5px] font-extrabold uppercase tracking-wider text-[var(--h-gold)]">
-                        {scroll.tag}
-                      </span>
-                      <span className="font-mono text-[9.5px] text-[var(--h-muted)] tabular-nums uppercase">
-                        {scroll.exercises.length} TRIALS · {totalTargetSets} SETS
-                      </span>
-                    </div>
-                    <h3 className="font-display text-sm sm:text-base font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug mt-1 break-words">
+                    <h3 className="font-sans text-[15px] font-bold text-[var(--h-ink)] leading-snug break-words">
                       {scroll.name}
                     </h3>
+                    <p className="font-sans text-xs text-[var(--h-muted)] mt-0.5 tabular-nums">
+                      {scroll.tag} · {scroll.exercises.length} exercises · {totalTargetSets} sets
+                    </p>
                     {scroll.description && (
-                      <p className="font-sans text-[12px] text-[var(--h-muted)] leading-snug mt-1">
+                      <p className="font-sans text-xs text-[var(--h-muted)] leading-snug mt-1">
                         {scroll.description}
                       </p>
                     )}
-                    <span className="inline-flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--h-accent)] mt-1.5">
-                      {expanded ? 'Hide Trials' : 'Preview Trials'}
+                    <span className="inline-flex items-center gap-1 font-sans text-xs font-medium text-[var(--h-accent)] mt-2">
+                      {expanded ? 'Hide exercises' : 'Preview exercises'}
                       <ChevronDown
-                        className={`w-3 h-3 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
                       />
                     </span>
                   </button>
@@ -182,10 +177,10 @@ export function WarScrollsSection({
                         triggerForgeHaptic('tap');
                         onStartFromScroll(scroll);
                       }}
-                      className="min-h-9 px-3 py-1.5 bg-[var(--h-accent)] hover:bg-[var(--h-accent-hover)] text-[var(--h-accent-ink)] font-condensed text-xs font-extrabold uppercase tracking-[0.12em] inline-flex items-center gap-1 active:scale-95 transition-all cursor-pointer chamfer-sm"
+                      className="h-9 px-3.5 rounded-xl bg-[var(--h-accent)] hover:bg-[var(--h-accent-hover)] text-[var(--h-accent-ink)] font-sans text-xs font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
                     >
                       <Play className="w-3 h-3 fill-current" />
-                      Forge
+                      Start
                     </button>
 
                     {!scroll.isPreset && (
@@ -196,7 +191,7 @@ export function WarScrollsSection({
                           deleteCustomWarScroll(scopeId, scroll.id);
                         }}
                         aria-label={`Delete ${scroll.name}`}
-                        className="h-8 w-8 border border-[var(--h-rule)] bg-[var(--h-band)] hover:border-[var(--h-accent)] text-[var(--h-muted)] hover:text-[var(--h-accent)] flex items-center justify-center cursor-pointer"
+                        className="h-8 w-8 rounded-lg border border-[var(--h-rule)] bg-[var(--h-band)] hover:border-[var(--h-accent)] text-[var(--h-muted)] hover:text-[var(--h-accent)] flex items-center justify-center cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -205,14 +200,14 @@ export function WarScrollsSection({
                 </div>
 
                 {expanded && (
-                  <div className="px-3 pb-3 pt-2 border-t border-[var(--h-rule-soft)] bg-[var(--h-band)] space-y-1.5 animate-fade-in">
+                  <div className="px-3.5 pb-3.5 pt-2.5 border-t border-[var(--h-rule-soft)] bg-[var(--h-band)] space-y-2 animate-fade-in">
                     {scroll.exercises.map((ex, i) => (
                       <div
                         key={`${scroll.id}-${ex.exerciseId}-${i}`}
                         className="flex items-start justify-between gap-2"
                       >
                         <div className="flex items-baseline gap-1.5 min-w-0 flex-1">
-                          <span className="font-mono text-[10px] font-extrabold text-[var(--h-accent)] tabular-nums shrink-0">
+                          <span className="font-mono text-xs font-bold text-[var(--h-accent)] tabular-nums shrink-0">
                             {ex.targetSets}×
                           </span>
                           <span
@@ -224,8 +219,8 @@ export function WarScrollsSection({
                             {ex.exerciseName}
                           </span>
                         </div>
-                        <span className="font-mono text-[9px] uppercase text-[var(--h-muted)] shrink-0 mt-0.5 tabular-nums">
-                          {ex.targetReps ? `${ex.targetReps} REPS` : ex.primaryMuscle}
+                        <span className="font-mono text-[11px] text-[var(--h-muted)] shrink-0 mt-0.5 tabular-nums">
+                          {ex.targetReps ? `${ex.targetReps} reps` : ex.primaryMuscle}
                         </span>
                       </div>
                     ))}

@@ -368,14 +368,14 @@ export function UserCatalogView({
   return (
     <div className="pb-6">
       {/* Hall of Champions Header */}
-      <div className="px-4 pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-surface)] flex items-end justify-between gap-2">
+      <div className="px-4 pt-5 pb-4 border-b border-[var(--h-rule)] bg-[var(--h-surface)] flex items-end justify-between gap-2">
         <div>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--h-accent)] block">
-            AGORA // HALL OF CHAMPIONS
-          </span>
-          <h2 className="font-display text-xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] leading-none mt-1">
+          <h2 className="font-display text-xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-none">
             Pantheon
           </h2>
+          <p className="font-sans text-[12px] text-[var(--h-muted)] mt-1">
+            Public lifters &amp; linked friends
+          </p>
         </div>
         {isAdmin ? (
           <Button
@@ -388,30 +388,28 @@ export function UserCatalogView({
             }}
           >
             <Plus className="w-3.5 h-3.5" />
-            Add Champion
+            Add Member
           </Button>
         ) : (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-[var(--h-band)] border border-[var(--h-rule)] font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--h-muted)] shrink-0">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--h-band)] border border-[var(--h-rule)] font-sans text-[11px] font-semibold text-[var(--h-muted)] shrink-0">
             <Globe className="w-3 h-3 text-[var(--h-gold)]" />
-            PUBLIC &amp; LINKED
+            Public &amp; Linked
           </span>
         )}
       </div>
 
-      {/* Link Private Champion by Secret ID-Code Bar */}
+      {/* Link Private Friend by Secret ID-Code Bar */}
       <form
         onSubmit={handleAddFriend}
-        className="px-4 py-3 border-b border-[var(--h-rule)] bg-[var(--h-surface)] space-y-2"
+        className="px-4 py-3.5 border-b border-[var(--h-rule)] bg-[var(--h-surface)] space-y-2"
       >
-        <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor="add-companion-code-input"
-            className="font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] flex items-center gap-1.5"
-          >
-            <KeyRound className="w-3 h-3 text-[var(--h-accent)]" />
-            LINK PRIVATE CHAMPION BY SECRET ID-CODE
-          </label>
-        </div>
+        <label
+          htmlFor="add-companion-code-input"
+          className="font-sans text-[12px] font-semibold text-[var(--h-muted)] flex items-center gap-1.5"
+        >
+          <KeyRound className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+          Add friend by secret code
+        </label>
         <div className="flex gap-2">
           <input
             id="add-companion-code-input"
@@ -420,7 +418,7 @@ export function UserCatalogView({
             onChange={(e) => setFriendCodeInput(e.target.value.toUpperCase())}
             placeholder="HRC-XXXX-XXXX"
             maxLength={16}
-            className="flex-1 h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase tracking-[0.12em] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
+            className="flex-1 h-10 px-3.5 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs uppercase tracking-[0.12em] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent-soft)] transition-all"
           />
           <Button
             id="add-companion-submit-btn"
@@ -436,10 +434,10 @@ export function UserCatalogView({
         {friendNotice && (
           <p
             className={[
-              'px-2.5 py-1.5 font-mono text-[10px] border',
+              'px-3 py-2 rounded-xl font-sans text-[12px] border',
               friendNotice.tone === 'ok'
                 ? 'bg-[var(--h-done-bg)] border-[var(--h-done-border)] text-[var(--h-done-text)]'
-                : 'bg-[var(--h-accent-soft)] border-[var(--h-accent-border)] text-[var(--h-ink)]',
+                : 'bg-[var(--h-accent-soft)] border-[var(--h-accent)]/30 text-[var(--h-ink)]',
             ].join(' ')}
           >
             {friendNotice.text}
@@ -450,7 +448,7 @@ export function UserCatalogView({
       {/* Search & Multi-Facet Filters */}
       <div className="px-4 py-3.5 border-b border-[var(--h-rule)] bg-[var(--h-band)] space-y-2.5">
         <div className="relative">
-          <Search className="w-4 h-4 text-[var(--h-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[var(--h-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             id="user-catalog-search"
             type="search"
@@ -458,31 +456,31 @@ export function UserCatalogView({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
               isAdmin
-                ? 'SEARCH CHAMPION, @HANDLE, CITY, HOBBY, OR EMAIL...'
-                : 'SEARCH CHAMPION, @HANDLE, CITY, OR HOBBY...'
+                ? 'Search name, @handle, city, hobby, or email...'
+                : 'Search name, @handle, city, or hobby...'
             }
-            className="w-full h-10 pl-9 pr-9 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
+            className="w-full h-10 pl-10 pr-9 rounded-xl bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-sans text-[13px] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent-soft)] transition-all"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
               aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Scope Chips: ALL / LINKED / PUBLIC */}
+        {/* Scope Chips */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
             {(
               [
-                { id: 'all', label: 'ALL VISIBLE' },
-                { id: 'friends', label: 'LINKED' },
-                { id: 'public', label: 'PUBLIC' },
+                { id: 'all', label: 'All' },
+                { id: 'friends', label: 'Linked' },
+                { id: 'public', label: 'Public' },
               ] as const
             ).map((sc) => (
               <button
@@ -490,10 +488,10 @@ export function UserCatalogView({
                 type="button"
                 onClick={() => setScopeFilter(sc.id)}
                 className={[
-                  'px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider border cursor-pointer',
+                  'px-3 py-1 rounded-full font-sans text-[11px] font-semibold border cursor-pointer transition-colors',
                   scopeFilter === sc.id
-                    ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
-                    : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)]',
+                    ? 'bg-[var(--h-ink)] border-[var(--h-ink)] text-[var(--h-canvas)]'
+                    : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
                 ].join(' ')}
               >
                 {sc.label}
@@ -501,10 +499,10 @@ export function UserCatalogView({
             ))}
           </div>
 
-          <div className="flex items-center gap-2 font-mono text-[10px] uppercase text-[var(--h-muted)] tabular-nums shrink-0">
+          <div className="flex items-center gap-2 font-sans text-[11px] text-[var(--h-muted)] tabular-nums shrink-0">
             <span className="inline-flex items-center gap-1">
               <SlidersHorizontal className="w-3 h-3 text-[var(--h-accent)]" />
-              {users.length} {users.length === 1 ? 'CHAMPION' : 'CHAMPIONS'}
+              {users.length} {users.length === 1 ? 'member' : 'members'}
             </span>
             {hasFilters && (
               <button
@@ -517,9 +515,9 @@ export function UserCatalogView({
                   setStatusFilter('all');
                   setScopeFilter('all');
                 }}
-                className="text-[var(--h-gold)] font-bold hover:underline cursor-pointer"
+                className="text-[var(--h-accent)] font-semibold hover:underline cursor-pointer"
               >
-                RESET
+                Reset
               </button>
             )}
           </div>
@@ -564,20 +562,20 @@ export function UserCatalogView({
         </div>
 
         {isAdmin && (
-          <div className="flex items-center gap-1 pt-0.5">
+          <div className="flex items-center gap-1.5 pt-0.5">
             {(['all', 'active', 'suspended'] as const).map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
                 className={[
-                  'px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider border cursor-pointer',
+                  'px-2.5 py-1 rounded-full font-sans text-[11px] font-semibold capitalize border cursor-pointer transition-colors',
                   statusFilter === st
-                    ? 'bg-[var(--h-badge-bg)] border-[var(--h-badge-bg)] text-[var(--h-badge-ink)]'
+                    ? 'bg-[var(--h-ink)] border-[var(--h-ink)] text-[var(--h-canvas)]'
                     : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)]',
                 ].join(' ')}
               >
-                STATUS: {st}
+                {st === 'all' ? 'All statuses' : st}
               </button>
             ))}
           </div>
@@ -587,13 +585,13 @@ export function UserCatalogView({
       {/* Results List */}
       {error ? (
         <div className="p-4">
-          <div className="p-3 bg-[var(--h-accent-soft)] border-l-4 border-l-[var(--h-accent)] font-mono text-xs text-[var(--h-ink)]">
+          <div className="p-3.5 rounded-xl bg-[var(--h-accent-soft)] border border-[var(--h-accent)]/30 font-sans text-[13px] text-[var(--h-ink)]">
             {error}
           </div>
         </div>
       ) : loading ? (
-        <div className="px-4 py-12 text-center font-mono text-[11px] uppercase tracking-widest text-[var(--h-muted)]">
-          CONSULTING THE HALL OF CHAMPIONS...
+        <div className="px-4 py-12 text-center font-sans text-[13px] text-[var(--h-muted)]">
+          Loading Pantheon...
         </div>
       ) : users.length === 0 ? (
         <div className="p-4">
@@ -601,25 +599,25 @@ export function UserCatalogView({
             icon={<Users className="w-6 h-6" />}
             title={
               scopeFilter === 'friends'
-                ? 'No Linked Champions Yet'
-                : 'No Champions Found'
+                ? 'No linked friends yet'
+                : 'No members found'
             }
             description={
               scopeFilter === 'friends'
-                ? 'Enter a Champion’s secret ID-code above to view their private profile and training progress.'
-                : 'No visible Champions match the active filters.'
+                ? 'Enter a friend’s secret code above to link and view their progress.'
+                : 'No visible members match the active filters.'
             }
           />
         </div>
       ) : (
-        <ul className="divide-y divide-[var(--h-rule)] bg-[var(--h-canvas)]">
+        <ul className="divide-y divide-[var(--h-rule-soft)] bg-[var(--h-canvas)]">
           {users.map((user) => {
             const isSelf = currentUser.id === user.id;
             const vitalsParts = [
-              user.age ? `${user.age}Y` : null,
-              user.heightCm ? `${user.heightCm}CM` : null,
+              user.age ? `${user.age}y` : null,
+              user.heightCm ? `${user.heightCm}cm` : null,
               user.bodyweight
-                ? `${user.bodyweight}${user.unitPreference.toUpperCase()}`
+                ? `${user.bodyweight}${user.unitPreference}`
                 : null,
             ].filter(Boolean);
             const socialsCount = getPopulatedSocials(user.socialLinks).length;
@@ -630,62 +628,62 @@ export function UserCatalogView({
                   onClick={() => openUserDetail(user)}
                   className="w-full text-left px-4 py-3.5 hover:bg-[var(--h-hover)] transition-colors flex items-start gap-3 cursor-pointer"
                 >
-                  {/* Circular Profile Avatar */}
                   <UserAvatar
                     src={user.avatarUrl}
                     name={user.displayName}
                     role={user.role}
                     status={user.status}
-                    size={42}
+                    size={44}
                     ring={isSelf}
                   />
 
-                  {/* Main Metadata */}
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-condensed text-base font-extrabold uppercase tracking-wide text-[var(--h-ink)] truncate">
+                      <span className="font-sans text-[14px] font-bold text-[var(--h-ink)] truncate">
                         {user.displayName}
                       </span>
                       {isSelf && (
-                        <span className="px-1.5 py-0.5 bg-[var(--h-done-bg)] border border-[var(--h-done-border)] text-[var(--h-done-text)] font-mono text-[8px] font-extrabold uppercase">
-                          YOU
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--h-done-bg)] border border-[var(--h-done-border)] text-[var(--h-done-text)] font-sans text-[10px] font-semibold">
+                          You
                         </span>
                       )}
                       {user.isFriend && (
-                        <span className="px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] font-mono text-[8px] font-extrabold uppercase">
-                          LINKED
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] font-sans text-[10px] font-semibold">
+                          Linked
                         </span>
                       )}
-                      <span
-                        className={[
-                          'px-1.5 py-0.5 font-mono text-[8px] font-extrabold uppercase tracking-wider',
-                          roleBadgeClass(user.role),
-                        ].join(' ')}
-                      >
-                        {formatChampionRole(user.role)}
-                      </span>
-                      {user.profileVisibility === 'private' && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] text-[var(--h-muted)] font-mono text-[8px] font-bold uppercase">
-                          <Lock className="w-2.5 h-2.5" />
-                          PRIVATE
+                      {user.role !== 'member' && (
+                        <span
+                          className={[
+                            'px-2 py-0.5 rounded-full font-sans text-[10px] font-semibold',
+                            roleBadgeClass(user.role),
+                          ].join(' ')}
+                        >
+                          {formatChampionRole(user.role)}
                         </span>
+                      )}
+                      {user.profileVisibility === 'private' && (
+                        <Lock
+                          className="w-3 h-3 text-[var(--h-faint)] shrink-0"
+                          aria-label="Private profile"
+                        />
                       )}
                       {user.status === 'suspended' && (
-                        <span className="px-1.5 py-0.5 bg-[var(--h-accent-soft)] border border-[var(--h-accent-border)] text-[var(--h-accent)] font-mono text-[8px] font-extrabold uppercase">
-                          SUSPENDED
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--h-accent-soft)] text-[var(--h-accent)] font-sans text-[10px] font-semibold">
+                          Suspended
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 font-mono text-[10px] text-[var(--h-muted)] flex-wrap">
-                      <span className="text-[var(--h-ink-body)] font-semibold">
+                    <div className="flex items-center gap-1.5 font-sans text-[12px] text-[var(--h-muted)] flex-wrap">
+                      <span className="text-[var(--h-ink-body)] font-medium">
                         @{user.username}
                       </span>
                       {user.address ? (
                         <>
                           <span className="text-[var(--h-faint)]">·</span>
-                          <span className="inline-flex items-center gap-1 text-[var(--h-ink-body)]">
-                            <MapPin className="w-2.5 h-2.5 text-[var(--h-accent)] shrink-0" />
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="w-3 h-3 text-[var(--h-accent)] shrink-0" />
                             {user.address}
                           </span>
                         </>
@@ -694,7 +692,7 @@ export function UserCatalogView({
                           <span className="text-[var(--h-faint)]">·</span>
                           <span className="inline-flex items-center gap-1 truncate">
                             {user.emailMasked && (
-                              <Lock className="w-2.5 h-2.5 text-[var(--h-faint)] shrink-0" />
+                              <Lock className="w-3 h-3 text-[var(--h-faint)] shrink-0" />
                             )}
                             {user.email}
                           </span>
@@ -702,30 +700,33 @@ export function UserCatalogView({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5 font-mono text-[9px] uppercase tracking-wider">
-                      <span className="px-1.5 py-0.5 bg-[var(--h-surface)] border border-[var(--h-rule)] text-[var(--h-ink-body)]">
-                        {user.primaryGoal}
-                      </span>
-                      <span className="px-1.5 py-0.5 bg-[var(--h-surface)] border border-[var(--h-rule)] text-[var(--h-muted)]">
-                        {user.experienceLevel}
-                      </span>
+                    <div className="flex items-center gap-1.5 flex-wrap font-sans text-[11px] text-[var(--h-muted)]">
+                      <span className="capitalize">{user.primaryGoal}</span>
+                      <span>·</span>
+                      <span className="capitalize">{user.experienceLevel}</span>
                       {vitalsParts.length > 0 && (
-                        <span className="px-1.5 py-0.5 bg-[var(--h-band)] border border-[var(--h-rule)] text-[var(--h-ink-body)] tabular-nums">
-                          {vitalsParts.join(' · ')}
-                        </span>
+                        <>
+                          <span>·</span>
+                          <span className="font-mono text-[10.5px] tabular-nums">
+                            {vitalsParts.join(' · ')}
+                          </span>
+                        </>
                       )}
                       {socialsCount > 0 && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] font-bold">
-                          <Link2 className="w-2.5 h-2.5" />
-                          {socialsCount} {socialsCount === 1 ? 'SOCIAL' : 'SOCIALS'}
-                        </span>
+                        <>
+                          <span>·</span>
+                          <span className="inline-flex items-center gap-1 text-[var(--h-gold)] font-medium">
+                            <Link2 className="w-3 h-3" />
+                            {socialsCount}
+                          </span>
+                        </>
                       )}
                     </div>
 
-                    <div className="font-mono text-[9px] text-[var(--h-faint)] uppercase tabular-nums pt-0.5">
+                    <div className="font-mono text-[10px] text-[var(--h-faint)] tabular-nums">
                       {user.workoutsCount}{' '}
-                      {user.workoutsCount === 1 ? 'LABOUR' : 'LABOURS'} · LAST
-                      LOGIN: {formatShortTimestamp(user.lastLoginAt)}
+                      {user.workoutsCount === 1 ? 'workout' : 'workouts'} · Last
+                      active {formatShortTimestamp(user.lastLoginAt)}
                     </div>
                   </div>
 
@@ -742,10 +743,10 @@ export function UserCatalogView({
         id="user-detail-drawer"
         open={Boolean(selectedUser)}
         onClose={() => setSelectedUser(null)}
-        title={selectedUser?.displayName ?? 'Champion Dossier'}
+        title={selectedUser?.displayName ?? 'Member Profile'}
         subtitle={
           selectedUser
-            ? `@${selectedUser.username} // ${selectedUser.profileVisibility.toUpperCase()} · ${formatChampionRole(selectedUser.role).toUpperCase()}`
+            ? `@${selectedUser.username} · ${selectedUser.profileVisibility} · ${formatChampionRole(selectedUser.role)}`
             : undefined
         }
         footer={
@@ -766,7 +767,7 @@ export function UserCatalogView({
               fullWidth
               onClick={() => setSelectedUser(null)}
             >
-              Close Dossier
+              Close
             </Button>
           </div>
         }
@@ -774,9 +775,9 @@ export function UserCatalogView({
         {selectedUser && (
           <div className="space-y-4">
             {/* Training Progress Snapshot */}
-            <div className="p-3.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-accent)] space-y-3">
+            <div className="p-4 rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] flex items-center gap-1.5">
+                <span className="font-sans text-[12px] font-bold text-[var(--h-accent)] flex items-center gap-1.5">
                   <Trophy className="w-3.5 h-3.5" />
                   TRAINING PROGRESS
                 </span>

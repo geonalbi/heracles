@@ -129,11 +129,11 @@ const NAV_STATIONS: Array<{
   label: string;
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
 }> = [
-  { id: 'workout', code: '01', label: 'LABOUR', Icon: ForgedAnvilIcon },
-  { id: 'exercises', code: '02', label: 'CODEX', Icon: DoricCodexIcon },
-  { id: 'history', code: '03', label: 'STELE', Icon: CarvedSteleIcon },
-  { id: 'reports', code: '04', label: 'ATLAS', Icon: AtlasAstrolabeIcon },
-  { id: 'agora', code: '05', label: 'AGORA', Icon: PantheonHelmIcon },
+  { id: 'workout', code: '01', label: 'Workout', Icon: ForgedAnvilIcon },
+  { id: 'exercises', code: '02', label: 'Exercises', Icon: DoricCodexIcon },
+  { id: 'history', code: '03', label: 'History', Icon: CarvedSteleIcon },
+  { id: 'reports', code: '04', label: 'Atlas', Icon: AtlasAstrolabeIcon },
+  { id: 'agora', code: '05', label: 'Agora', Icon: PantheonHelmIcon },
 ];
 
 const GUEST_SESSION_KEY = 'heracles_guest_session_active';
@@ -964,26 +964,21 @@ export default function App() {
         {/* HERACLES Brand Masthead + Compact Identity Strip */}
         {!(tab === 'workout' && activeWorkout) && (
           <>
-            <div className="safe-x py-2.5 border-b-2 border-[var(--h-accent)] bg-[var(--h-surface)] flex items-center justify-between gap-2">
+            <div className="safe-x py-3 border-b border-[var(--h-rule-soft)] bg-[var(--h-surface)] flex items-center justify-between gap-2">
               <button
                 id="open-crest-picker-btn"
                 type="button"
                 onClick={() => setCrestPickerOpen(true)}
-                title="Customize app crest & Home Screen icon"
-                aria-label="Customize app crest and Home Screen icon"
-                className="flex items-center gap-2 min-w-0 text-left group cursor-pointer active:scale-[0.98] transition-transform"
+                title="Customize app icon"
+                aria-label="Customize app icon"
+                className="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer active:scale-[0.98] transition-transform"
               >
                 <span className="w-[34px] h-[34px] rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)] group-hover:border-[var(--h-accent)] transition-colors shrink-0 block">
                   <HeraclesLogo size={34} framed />
                 </span>
-                <div className="min-w-0">
-                  <span className="font-display text-sm sm:text-lg font-extrabold uppercase tracking-[0.04em] sm:tracking-[0.12em] text-[var(--h-ink)] group-hover:text-[var(--h-accent)] transition-colors leading-none block truncate">
-                    HERACLES
-                  </span>
-                  <span className="font-mono text-[8px] sm:text-[8.5px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--h-muted)] block mt-0.5 truncate">
-                    XII LABOURS · FORGE
-                  </span>
-                </div>
+                <span className="font-display text-base sm:text-lg font-extrabold uppercase tracking-[0.06em] text-[var(--h-ink)] group-hover:text-[var(--h-accent)] transition-colors leading-none block truncate">
+                  HERACLES
+                </span>
               </button>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -994,10 +989,10 @@ export default function App() {
                       playForgeSound('nav');
                       setTab('workout');
                     }}
-                    className="min-h-9 inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider chamfer-sm cursor-pointer shrink-0"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 rounded-full bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-sans text-xs font-semibold cursor-pointer shrink-0 active:scale-95 transition-transform"
                   >
-                    <span className="h-2 w-2 bg-[var(--h-surface)] animate-pulse" />
-                    LIVE
+                    <span className="h-2 w-2 rounded-full bg-[var(--h-surface)] animate-pulse" />
+                    Live
                   </button>
                 )}
                 <ThemeModeSwitcher mode={themeMode} onChange={handleChangeTheme} />
@@ -1041,46 +1036,45 @@ export default function App() {
               </div>
             </div>
 
-            {/* Slim Identity & Auth Strip */}
-            <div className="safe-x py-1.5 border-b border-[var(--h-rule)] bg-[var(--h-band)] flex items-center justify-between gap-2">
+            {/* Slim Identity & Quick Controls Strip */}
+            <div className="safe-x py-1.5 border-b border-[var(--h-rule)] bg-[var(--h-canvas)] flex items-center justify-between gap-2">
               {currentUser ? (
                 <>
                   <button
                     id="identity-strip-account-btn"
                     type="button"
                     onClick={() => openAgora('account')}
-                    className="min-h-9 inline-flex items-center gap-1.5 font-mono text-[10px] text-[var(--h-ink)] hover:text-[var(--h-accent)] transition-colors min-w-0 cursor-pointer"
+                    className="min-h-8 inline-flex items-center gap-1.5 font-sans text-xs text-[var(--h-ink)] hover:text-[var(--h-accent)] transition-colors min-w-0 cursor-pointer"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-[var(--h-accent)] shrink-0" />
-                    <span className="font-bold truncate">@{currentUser.username}</span>
-                    <span className="px-1 py-0.5 bg-[var(--h-surface)] border border-[var(--h-rule)] text-[8.5px] font-extrabold uppercase text-[var(--h-muted)] shrink-0">
-                      {currentUser.role}
-                    </span>
-                    <span className="text-[9px] text-[var(--h-muted)] uppercase hidden sm:inline">
-                      · {currentUser.unitPreference}
-                    </span>
+                    <ShieldCheck className="w-3.5 h-3.5 text-[var(--h-muted)] shrink-0" />
+                    <span className="font-semibold truncate">@{currentUser.username}</span>
+                    {currentUser.role !== 'member' && (
+                      <span className="px-1.5 py-0.5 rounded-md bg-[var(--h-band)] text-[10px] font-semibold capitalize text-[var(--h-muted)] shrink-0">
+                        {currentUser.role}
+                      </span>
+                    )}
                   </button>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       id="identity-strip-sound-btn"
                       type="button"
                       onClick={handleToggleForgeSound}
                       aria-label={
                         forgeSoundEnabled
-                          ? 'Mute Forge sound effects'
-                          : 'Enable Forge sound effects'
+                          ? 'Mute sound effects'
+                          : 'Enable sound effects'
                       }
                       aria-pressed={forgeSoundEnabled}
                       title={
                         forgeSoundEnabled
-                          ? 'Forge Sound FX: ON'
-                          : 'Forge Sound FX: OFF'
+                          ? 'Sound effects: On'
+                          : 'Sound effects: Off'
                       }
                       className={[
-                        'h-8 w-8 border flex items-center justify-center transition-colors active:scale-95 cursor-pointer shrink-0',
+                        'h-8 w-8 rounded-full border flex items-center justify-center transition-colors active:scale-95 cursor-pointer shrink-0',
                         forgeSoundEnabled
-                          ? 'border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-[var(--h-accent)] hover:border-[var(--h-accent)]'
-                          : 'border-[var(--h-rule)] bg-[var(--h-canvas)] text-[var(--h-faint)] hover:text-[var(--h-ink)]',
+                          ? 'border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-[var(--h-ink)] hover:border-[var(--h-accent)]'
+                          : 'border-[var(--h-rule)] bg-transparent text-[var(--h-faint)] hover:text-[var(--h-ink)]',
                       ].join(' ')}
                     >
                       {forgeSoundEnabled ? (
@@ -1092,11 +1086,10 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => openAgora('pantheon')}
-                      className="min-h-9 px-1.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
+                      className="min-h-8 px-2 font-sans text-xs font-medium text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
                     >
-                      PANTHEON
+                      Friends
                     </button>
-                    <span className="text-[var(--h-faint)]">/</span>
                     <button
                       id="identity-strip-signout-btn"
                       type="button"
@@ -1104,40 +1097,40 @@ export default function App() {
                         playForgeSound('remove');
                         void handleQuickSignOut();
                       }}
-                      className="min-h-9 px-1.5 inline-flex items-center gap-1 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-accent)] hover:underline cursor-pointer"
+                      className="min-h-8 px-2 inline-flex items-center gap-1 font-sans text-xs font-medium text-[var(--h-muted)] hover:text-[var(--h-accent)] cursor-pointer"
                     >
-                      <LogOut className="w-3 h-3" />
-                      OUT
+                      <LogOut className="w-3.5 h-3.5" />
+                      Sign out
                     </button>
                   </div>
                 </>
               ) : (
                 <>
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-wider text-[var(--h-muted)] truncate">
-                    <User className="w-3 h-3 text-[var(--h-faint)] shrink-0" />
-                    GUEST LEDGER
+                  <span className="inline-flex items-center gap-1.5 font-sans text-xs text-[var(--h-muted)] truncate">
+                    <User className="w-3.5 h-3.5 text-[var(--h-faint)] shrink-0" />
+                    Guest mode · Local only
                   </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       id="identity-strip-sound-btn"
                       type="button"
                       onClick={handleToggleForgeSound}
                       aria-label={
                         forgeSoundEnabled
-                          ? 'Mute Forge sound effects'
-                          : 'Enable Forge sound effects'
+                          ? 'Mute sound effects'
+                          : 'Enable sound effects'
                       }
                       aria-pressed={forgeSoundEnabled}
                       title={
                         forgeSoundEnabled
-                          ? 'Forge Sound FX: ON'
-                          : 'Forge Sound FX: OFF'
+                          ? 'Sound effects: On'
+                          : 'Sound effects: Off'
                       }
                       className={[
-                        'h-9 w-9 border flex items-center justify-center transition-colors active:scale-95 cursor-pointer shrink-0',
+                        'h-8 w-8 rounded-full border flex items-center justify-center transition-colors active:scale-95 cursor-pointer shrink-0',
                         forgeSoundEnabled
-                          ? 'border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-[var(--h-accent)] hover:border-[var(--h-accent)]'
-                          : 'border-[var(--h-rule)] bg-[var(--h-canvas)] text-[var(--h-faint)] hover:text-[var(--h-ink)]',
+                          ? 'border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-[var(--h-ink)] hover:border-[var(--h-accent)]'
+                          : 'border-[var(--h-rule)] bg-transparent text-[var(--h-faint)] hover:text-[var(--h-ink)]',
                       ].join(' ')}
                     >
                       {forgeSoundEnabled ? (
@@ -1150,9 +1143,9 @@ export default function App() {
                       id="identity-strip-signin-btn"
                       type="button"
                       onClick={handleReturnToGate}
-                      className="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider hover:bg-[var(--h-accent-hover)] active:scale-95 transition-all cursor-pointer chamfer-sm shrink-0"
+                      className="h-8 inline-flex items-center gap-1.5 px-3 rounded-full bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-sans text-xs font-semibold hover:bg-[var(--h-accent-hover)] active:scale-95 transition-all cursor-pointer shrink-0"
                     >
-                      <LogIn className="w-3 h-3" />
+                      <LogIn className="w-3.5 h-3.5" />
                       Sign In
                     </button>
                   </div>
@@ -1264,40 +1257,40 @@ export default function App() {
           )}
         </main>
 
-        {/* Floating Rest Chronograph Tape */}
+        {/* Floating Rest Timer Pill */}
         {showFloatingTimer && (
           <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-lg px-4 z-30 pointer-events-none">
             <button
               type="button"
               onClick={handleOpenRestSheet}
               className={[
-                'pointer-events-auto w-full px-3.5 py-2.5 border-l-4 border-y border-r shadow-lg shadow-black/25 flex items-center justify-between font-mono text-xs font-extrabold uppercase cursor-pointer',
+                'pointer-events-auto w-full min-h-11 px-4 rounded-xl border shadow-lg shadow-black/20 flex items-center justify-between font-sans text-xs font-semibold cursor-pointer active:scale-[0.99] transition-transform',
                 restTimer.status === 'completed'
-                  ? 'bg-[var(--h-done-bg)] border-[var(--h-done-accent)] text-[var(--h-done-text)]'
-                  : 'bg-[var(--h-badge-bg)] border-[var(--h-accent)] text-[var(--h-badge-ink)]',
+                  ? 'bg-[var(--h-done-accent)] border-[var(--h-done-accent)] text-[var(--h-done-ink)]'
+                  : 'bg-[var(--h-badge-bg)] border-[var(--h-rule-strong)] text-[var(--h-badge-ink)]',
               ].join(' ')}
             >
               <span className="inline-flex items-center gap-2">
                 <Timer className="w-4 h-4 text-[var(--h-accent)]" />
                 {restTimer.status === 'completed'
-                  ? 'REST COMPLETE'
+                  ? 'Rest complete'
                   : restTimer.status === 'paused'
-                    ? 'REST PAUSED'
-                    : 'REST ACTIVE'}
+                    ? 'Rest paused'
+                    : 'Rest timer'}
               </span>
-              <span className="text-sm tabular-nums">
+              <span className="font-mono text-sm font-bold tabular-nums">
                 {formatTimerSeconds(restTimer.remainingSec)}
               </span>
             </button>
           </div>
         )}
 
-        {/* Bespoke 5-Station Bottom Control Rail */}
+        {/* Native 5-Station Bottom Tab Bar */}
         <nav
           aria-label="Primary navigation"
-          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)] border-t border-[var(--h-rule-strong)] z-30 safe-bottom safe-x-nav"
+          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)]/95 backdrop-blur-md border-t border-[var(--h-rule)] z-30 safe-bottom safe-x-nav"
         >
-          <div className="grid grid-cols-5 h-16 divide-x divide-[var(--h-rule-soft)]">
+          <div className="grid grid-cols-5 h-16">
             {NAV_STATIONS.map((station) => {
               const active = tab === station.id;
               const StationIcon = station.Icon;
@@ -1314,38 +1307,39 @@ export default function App() {
                   }}
                   aria-current={active ? 'page' : undefined}
                   className={[
-                    'relative flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer px-0.5',
+                    'relative flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer px-1',
                     active
-                      ? 'bg-[var(--h-accent-soft)] text-[var(--h-ink)]'
-                      : 'text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-canvas)]',
+                      ? 'text-[var(--h-accent)]'
+                      : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
                   ].join(' ')}
                 >
-                  {active && (
-                    <span className="absolute top-0 left-0 right-0 h-[3px] bg-[var(--h-accent)]" />
-                  )}
-
                   <span
                     className={[
-                      'relative inline-flex items-center justify-center',
-                      active ? 'text-[var(--h-accent)]' : 'text-[var(--h-muted)]',
+                      'relative inline-flex items-center justify-center h-7 w-11 rounded-full transition-colors',
+                      active ? 'bg-[var(--h-accent-soft)]' : '',
                     ].join(' ')}
                   >
                     <StationIcon className="w-[18px] h-[18px]" />
                     {station.id === 'workout' && activeWorkout && (
                       <span
                         aria-hidden="true"
-                        className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-[var(--h-done-accent)] ring-2 ring-[var(--h-surface)]"
+                        className="absolute top-0.5 right-2 h-2 w-2 rounded-full bg-[var(--h-done-accent)] ring-2 ring-[var(--h-surface)]"
                       />
                     )}
                     {station.id === 'agora' && currentUser && (
                       <span
                         aria-hidden="true"
-                        className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-[var(--h-accent)] ring-2 ring-[var(--h-surface)]"
+                        className="absolute top-0.5 right-2 h-2 w-2 rounded-full bg-[var(--h-accent)] ring-2 ring-[var(--h-surface)]"
                       />
                     )}
                   </span>
 
-                  <span className="font-condensed text-[11.5px] font-extrabold uppercase tracking-[0.12em] leading-none">
+                  <span
+                    className={[
+                      'font-sans text-[10.5px] leading-none',
+                      active ? 'font-bold text-[var(--h-ink)]' : 'font-medium',
+                    ].join(' ')}
+                  >
                     {station.label}
                   </span>
                 </button>

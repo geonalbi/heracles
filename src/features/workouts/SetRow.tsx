@@ -164,13 +164,13 @@ export function SetRow({
   };
 
   return (
-    <div className="relative overflow-hidden">
+    <div className="relative overflow-hidden rounded-xl">
       {/* Native-style Swipe Action Underlay */}
       {swipeX !== 0 && (
         <div
           aria-hidden="true"
           className={[
-            'absolute inset-0 flex items-center justify-between px-4 font-mono text-[10px] font-extrabold uppercase tracking-wider pointer-events-none',
+            'absolute inset-0 flex items-center justify-between px-4 font-sans text-xs font-semibold pointer-events-none',
             swipeX > 0
               ? willEarnPR && !set.completed
                 ? 'bg-[var(--h-gold)] text-[#1a1308]'
@@ -182,13 +182,13 @@ export function SetRow({
             {willEarnPR && !set.completed ? (
               <LaurelMedalIcon className="w-4 h-4" />
             ) : (
-              <Check className="w-4 h-4 stroke-[3]" />
+              <Check className="w-4 h-4 stroke-[2.5]" />
             )}
-            {set.completed ? 'Undo Set' : willEarnPR ? 'Stamp PR!' : 'Seal Set'}
+            {set.completed ? 'Undo' : willEarnPR ? 'New PR!' : 'Complete'}
           </span>
           {canDelete && (
             <span className="inline-flex items-center gap-1.5">
-              Remove
+              Delete
               <Trash2 className="w-3.5 h-3.5" />
             </span>
           )}
@@ -205,12 +205,12 @@ export function SetRow({
           transition: swiping ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
         className={[
-          'relative border-l-2',
+          'relative rounded-xl transition-colors',
           hasPRMedal
-            ? 'bg-[var(--h-gold-bg)] border-l-[var(--h-gold)]'
+            ? 'bg-[var(--h-gold-bg)]'
             : set.completed
-              ? 'bg-[var(--h-done-bg)] border-l-[var(--h-done-accent)]'
-              : 'bg-[var(--h-canvas)] border-l-transparent',
+              ? 'bg-[var(--h-done-bg)]'
+              : 'bg-[var(--h-canvas)]',
         ].join(' ')}
       >
         <div className="grid grid-cols-[44px_minmax(48px,1fr)_68px_60px_44px] items-center gap-1.5 px-2 py-1.5">
@@ -224,7 +224,7 @@ export function SetRow({
             aria-label={`Change set type (currently ${set.setType})`}
             aria-expanded={menuOpen}
             className={[
-              'h-11 w-11 border font-mono text-xs font-extrabold flex items-center justify-center transition-colors cursor-pointer',
+              'h-10 w-10 mx-auto rounded-xl border font-mono text-xs font-bold flex items-center justify-center transition-colors cursor-pointer',
               SET_TYPE_META[set.setType].badgeClass,
             ].join(' ')}
           >
@@ -237,7 +237,7 @@ export function SetRow({
                 type="button"
                 onClick={handleApplyPrevious}
                 title="Tap to copy previous weight & reps"
-                className="w-full py-1.5 px-1 font-mono text-xs text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-band)] tabular-nums transition-colors cursor-pointer truncate"
+                className="w-full py-1.5 px-1 rounded-lg font-mono text-xs text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-band)] tabular-nums transition-colors cursor-pointer truncate"
               >
                 {formatWeight(previousSet.weightKg)}×{previousSet.reps}
               </button>
@@ -287,18 +287,18 @@ export function SetRow({
             aria-pressed={set.completed}
             aria-label={set.completed ? 'Mark set incomplete' : 'Complete set'}
             className={[
-              'relative h-11 w-11 flex items-center justify-center transition-all active:scale-90 cursor-pointer border',
+              'relative h-10 w-10 mx-auto rounded-xl flex items-center justify-center transition-all active:scale-90 cursor-pointer border',
               hasPRMedal
-                ? 'bg-[var(--h-gold)] border-[var(--h-gold)] text-[#1a1308]'
+                ? 'bg-[var(--h-gold)] border-[var(--h-gold)] text-[#1a1308] shadow-sm'
                 : set.completed
                   ? 'bg-[var(--h-done-accent)] border-[var(--h-done-accent)] text-[var(--h-accent-ink)]'
-                  : 'bg-[var(--h-surface)] text-[var(--h-muted)] border-[var(--h-rule-strong)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)]',
+                  : 'bg-[var(--h-surface)] text-[var(--h-muted)] border-[var(--h-rule-strong)] hover:text-[var(--h-ink)] hover:border-[var(--h-ink)]/40',
             ].join(' ')}
           >
             {hasPRMedal ? (
               <LaurelMedalIcon className="w-5 h-5 animate-pr-stamp" />
             ) : (
-              <Check className="w-5 h-5 stroke-[3]" />
+              <Check className="w-5 h-5 stroke-[2.5]" />
             )}
           </button>
         </div>
@@ -307,27 +307,27 @@ export function SetRow({
         {hasPRMedal && prBadge && (
           <div
             data-pr-medal-badge="true"
-            className="px-2.5 pb-2 pt-0.5 flex items-center justify-between gap-2 animate-pr-stamp"
+            className="px-3 pb-2 pt-0.5 flex items-center justify-between gap-2 animate-pr-stamp"
           >
             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[9px] font-extrabold uppercase tracking-wider shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-gold)] text-[#1a1308] font-sans text-[10px] font-bold tracking-wide shrink-0">
                 <LaurelMedalIcon className="w-3 h-3 shrink-0" />
                 {prBadge.shortLabel}
               </span>
               {prBadge.kinds.slice(1).map((extra) => (
                 <span
                   key={extra}
-                  className="px-1.5 py-0.5 border border-[var(--h-gold-border)] bg-[var(--h-surface)] font-mono text-[8.5px] font-extrabold uppercase tracking-wider text-[var(--h-gold)] shrink-0"
+                  className="px-1.5 py-0.5 rounded-full border border-[var(--h-gold-border)] bg-[var(--h-surface)] font-sans text-[10px] font-semibold text-[var(--h-gold)] shrink-0"
                 >
                   +{EXTRA_KIND_LABEL[extra] ?? extra}
                 </span>
               ))}
-              <span className="font-mono text-[10px] font-bold text-[var(--h-ink)] tabular-nums truncate">
+              <span className="font-mono text-[11px] font-semibold text-[var(--h-ink)] tabular-nums truncate">
                 {prBadge.detailText}
               </span>
             </div>
             {prBadge.previousText && (
-              <span className="font-mono text-[9px] uppercase text-[var(--h-muted)] tabular-nums shrink-0 hidden xs:inline sm:inline">
+              <span className="font-mono text-[10px] text-[var(--h-muted)] tabular-nums shrink-0 hidden xs:inline sm:inline">
                 {prBadge.previousText}
               </span>
             )}
@@ -342,7 +342,7 @@ export function SetRow({
       )}
 
       {menuOpen && (
-        <div className="mx-2 mb-2 p-2 bg-[var(--h-band)] border border-[var(--h-rule-strong)] flex flex-wrap items-center justify-between gap-1.5 animate-fade-in">
+        <div className="mx-2 mb-2 p-2 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] flex flex-wrap items-center justify-between gap-1.5 animate-fade-in">
           <div className="flex items-center gap-1.5">
             {(['normal', 'warmup', 'drop'] as SetType[]).map((type) => {
               const active = set.setType === type;
@@ -357,10 +357,10 @@ export function SetRow({
                     setMenuOpen(false);
                   }}
                   className={[
-                    'px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer',
+                    'px-2.5 py-1.5 rounded-lg font-sans text-xs font-medium transition-colors cursor-pointer',
                     active
                       ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)]'
-                      : 'bg-[var(--h-surface)] border border-[var(--h-rule-strong)] text-[var(--h-ink)] hover:border-[var(--h-accent)]',
+                      : 'bg-[var(--h-surface)] border border-[var(--h-rule)] text-[var(--h-ink)] hover:border-[var(--h-rule-strong)]',
                   ].join(' ')}
                 >
                   {SET_TYPE_META[type].label}
@@ -378,10 +378,10 @@ export function SetRow({
                 onDelete();
               }}
               aria-label="Remove set"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-[var(--h-muted)] hover:text-[var(--h-ink)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-sans text-xs font-medium text-[var(--h-muted)] hover:text-[var(--h-accent)] border border-[var(--h-rule)] bg-[var(--h-surface)] transition-colors cursor-pointer"
             >
-              <X className="w-3 h-3" />
-              Remove
+              <X className="w-3.5 h-3.5" />
+              Delete
             </button>
           )}
         </div>

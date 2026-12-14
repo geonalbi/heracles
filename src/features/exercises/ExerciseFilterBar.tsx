@@ -112,22 +112,22 @@ export function ExerciseFilterBar({
     <div className="space-y-2.5">
       {/* Search Input */}
       <div className="relative">
-        <Search className="w-4 h-4 text-[var(--h-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="w-4 h-4 text-[var(--h-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           id={`${idPrefix}-search-input`}
           type="search"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="SEARCH CODEX OF TRIALS..."
+          placeholder="Search exercises..."
           aria-label="Search exercises by name"
-          className="w-full h-11 pl-9 pr-11 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] transition-colors"
+          className="w-full h-11 pl-10 pr-10 rounded-xl bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-sans text-sm text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent)]/15 transition-all"
         />
         {query && (
           <button
             type="button"
             onClick={() => onQueryChange('')}
             aria-label="Clear search"
-            className="absolute right-0.5 top-1/2 -translate-y-1/2 h-10 w-10 flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] active:scale-90 transition-transform cursor-pointer"
+            className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] active:scale-90 transition-transform cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -143,10 +143,10 @@ export function ExerciseFilterBar({
           options={muscleOptions}
           ariaLabel="Filter by primary muscle group"
           sheetTitle="Target Muscle"
-          sheetSubtitle="CHOOSE PRIMARY MUSCLE GROUP"
+          sheetSubtitle="Filter by primary muscle group"
           presentation="sheet"
           columns={2}
-          prefixLabel="MUSCLE"
+          prefixLabel="Muscle"
           icon={<Crosshair className="w-3.5 h-3.5" />}
         />
 
@@ -157,10 +157,10 @@ export function ExerciseFilterBar({
           options={equipmentOptions}
           ariaLabel="Filter by equipment"
           sheetTitle="Equipment"
-          sheetSubtitle="CHOOSE IMPLEMENT OR MACHINE"
+          sheetSubtitle="Filter by equipment type"
           presentation="sheet"
           columns={2}
-          prefixLabel="GEAR"
+          prefixLabel="Equipment"
           icon={<Dumbbell className="w-3.5 h-3.5" />}
         />
       </div>
@@ -171,13 +171,13 @@ export function ExerciseFilterBar({
           type="button"
           onClick={() => onMuscleChange('All')}
           className={[
-            'min-h-9 min-w-11 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer shrink-0 border',
+            'h-8 px-3 rounded-full font-sans text-xs font-medium whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer shrink-0 border',
             selectedMuscle === 'All'
-              ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
+              ? 'bg-[var(--h-ink)] border-[var(--h-ink)] text-[var(--h-canvas)]'
               : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
           ].join(' ')}
         >
-          ALL
+          All
         </button>
         {MUSCLE_GROUPS.map((muscle) => {
           const active = selectedMuscle === muscle;
@@ -187,9 +187,9 @@ export function ExerciseFilterBar({
               type="button"
               onClick={() => onMuscleChange(active ? 'All' : muscle)}
               className={[
-                'min-h-9 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer shrink-0 border',
+                'h-8 px-3 rounded-full font-sans text-xs font-medium whitespace-nowrap transition-all duration-150 active:scale-95 cursor-pointer shrink-0 border',
                 active
-                  ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
+                  ? 'bg-[var(--h-ink)] border-[var(--h-ink)] text-[var(--h-canvas)]'
                   : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
               ].join(' ')}
             >
@@ -199,19 +199,19 @@ export function ExerciseFilterBar({
         })}
       </div>
 
-      {/* Telemetry Count & Reset */}
-      <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)] pt-0.5">
+      {/* Count & Reset */}
+      <div className="flex items-center justify-between font-sans text-xs text-[var(--h-muted)] pt-0.5">
         <span className="inline-flex items-center gap-1.5 tabular-nums">
-          <SlidersHorizontal className="w-3 h-3 text-[var(--h-accent)]" />
-          {resultCount} / {totalCount} TRIALS
+          <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--h-muted)]" />
+          {resultCount} of {totalCount} exercises
         </span>
         {hasFilters && (
           <button
             type="button"
             onClick={handleReset}
-            className="text-[var(--h-gold)] font-bold hover:underline active:scale-95 transition-transform cursor-pointer"
+            className="text-[var(--h-accent)] font-semibold hover:underline active:scale-95 transition-transform cursor-pointer"
           >
-            RESET FILTERS
+            Reset
           </button>
         )}
       </div>

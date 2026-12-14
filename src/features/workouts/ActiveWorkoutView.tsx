@@ -157,85 +157,76 @@ export function ActiveWorkoutView({
 
     return (
       <div className="pb-8">
-        {/* Editorial Magazine Cover Launcher */}
-        <section className="relative px-5 pt-7 pb-6 bg-[var(--h-surface)] overflow-hidden">
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-[var(--h-accent)]" />
-
+        {/* Clean Editorial Cover Launcher */}
+        <section className="px-5 pt-6 pb-6 bg-[var(--h-surface)] border-b border-[var(--h-rule-soft)]">
           <div className="space-y-5">
-            {/* Editorial Issue Bar */}
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--h-rule-soft)]">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-ink-body)] tabular-nums">
+            {/* Readiness & Champion Epithet Row */}
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--h-band)] font-sans text-xs font-medium text-[var(--h-ink-body)] tabular-nums">
                 <span
                   className={`h-2 w-2 rounded-full ${readinessDotClass} shrink-0`}
                 />
-                READINESS {readinessPct}%
+                Readiness {readinessPct}%
               </span>
-              <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[var(--h-gold)] truncate">
-                {currentUser ? championEpithet : 'THE XII LABOURS'}
+              <span className="font-sans text-xs font-semibold text-[var(--h-gold)] truncate">
+                {currentUser ? championEpithet : 'HERACLES Logbook'}
               </span>
             </div>
 
-            {/* Asymmetric Cover Masthead */}
+            {/* Cover Masthead */}
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <h1 className="font-display text-[32px] sm:text-[36px] font-extrabold uppercase tracking-[0.01em] text-[var(--h-ink)] leading-[0.95]">
-                  Forge Your
-                  <br />
-                  <span className="text-[var(--h-accent)]">Next Labour</span>
+                <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-[1.06]">
+                  Ready to <span className="text-[var(--h-accent)]">train?</span>
                 </h1>
-                <p className="font-sans text-[13.5px] text-[var(--h-muted)] leading-relaxed mt-3 max-w-[240px]">
-                  Carve every set into stone. Track raw tonnage, command your
-                  recovery, and build your monument.
+                <p className="font-sans text-sm text-[var(--h-muted)] leading-relaxed mt-2 max-w-[245px]">
+                  Log sets fast, track personal records, and monitor muscle recovery.
                 </p>
               </div>
-              <span className="w-[74px] h-[74px] rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] stone-slab shrink-0 block mt-0.5">
-                <HeraclesLogo size={74} framed />
+              <span className="w-[68px] h-[68px] rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] shadow-sm shrink-0 block mt-0.5">
+                <HeraclesLogo size={68} framed />
               </span>
             </div>
 
-            {/* Grounded Tactile Hero CTA */}
+            {/* Primary Start CTA */}
             <Button
               id="start-workout-btn"
               variant="primary"
               size="lg"
               sound="forgeStart"
               fullWidth
-              className="stone-slab"
               onClick={() => {
                 triggerForgeHaptic('tap');
                 onStartWorkout();
               }}
             >
               <ForgedAnvilIcon className="w-5 h-5" />
-              Begin New Labour
+              Start Workout
             </Button>
           </div>
         </section>
 
-        {/* Classical Greek Key Meander Hairline */}
-        <div className="greek-key-rule" aria-hidden="true" />
-
-        {/* Clean Hairline Twin Telemetry Band */}
-        <div className="grid grid-cols-2 border-b border-[var(--h-rule)] bg-[var(--h-canvas)]">
+        {/* Twin Overview Cards */}
+        <div className="grid grid-cols-2 gap-3 px-4 py-4 border-b border-[var(--h-rule)] bg-[var(--h-canvas)]">
           <button
             type="button"
             onClick={() => {
               playForgeSound('nav');
               onGoToHistory();
             }}
-            className="text-left px-5 py-4 border-r border-[var(--h-rule)] hover:bg-[var(--h-band)] transition-colors cursor-pointer"
+            className="text-left p-4 rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-rule-strong)] active:scale-[0.99] transition-all cursor-pointer"
           >
-            <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)]">
+            <span className="inline-flex items-center gap-1.5 font-sans text-xs font-medium text-[var(--h-muted)]">
               <CarvedSteleIcon className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
-              STELE
+              Workouts
             </span>
-            <p className="font-condensed text-4xl font-extrabold text-[var(--h-ink)] tabular-nums leading-none mt-2">
+            <p className="font-condensed text-3xl font-extrabold text-[var(--h-ink)] tabular-nums leading-none mt-2">
               {completedWorkoutsCount}
             </p>
             <p className="font-sans text-[11.5px] text-[var(--h-muted)] mt-1.5 truncate">
               {latestCompletedWorkout
-                ? `Last carved ${formatWorkoutDate(latestCompletedWorkout.finishedAt ?? latestCompletedWorkout.startedAt)}`
-                : 'Stele uncarved'}
+                ? `Last ${formatWorkoutDate(latestCompletedWorkout.finishedAt ?? latestCompletedWorkout.startedAt)}`
+                : 'No workouts yet'}
             </p>
           </button>
 
@@ -245,17 +236,17 @@ export function ActiveWorkoutView({
               playForgeSound('nav');
               onGoToExercises();
             }}
-            className="text-left px-5 py-4 hover:bg-[var(--h-band)] transition-colors cursor-pointer"
+            className="text-left p-4 rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-rule-strong)] active:scale-[0.99] transition-all cursor-pointer"
           >
-            <span className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)]">
+            <span className="inline-flex items-center gap-1.5 font-sans text-xs font-medium text-[var(--h-muted)]">
               <DoricCodexIcon className="w-3.5 h-3.5 text-[var(--h-accent)] shrink-0" />
-              CODEX
+              Exercises
             </span>
-            <p className="font-condensed text-4xl font-extrabold text-[var(--h-accent)] tabular-nums leading-none mt-2">
+            <p className="font-condensed text-3xl font-extrabold text-[var(--h-ink)] tabular-nums leading-none mt-2">
               {exercises.length}
             </p>
             <p className="font-sans text-[11.5px] text-[var(--h-muted)] mt-1.5 truncate">
-              Browse or forge trials
+              Browse or create custom
             </p>
           </button>
         </div>
@@ -274,39 +265,41 @@ export function ActiveWorkoutView({
           onStartMuscleLabour={onStartMuscleLabour}
         />
 
-        {/* Most Recent Carved Labour Band */}
+        {/* Most Recent Workout Card */}
         {latestCompletedWorkout && (
-          <section className="border-b border-[var(--h-rule)] bg-[var(--h-band)] px-4 py-4 space-y-2">
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider">
-              <span className="text-[var(--h-gold)] font-bold">
-                LATEST CARVED LABOUR
-              </span>
-              <span className="text-[var(--h-muted)]">
-                {formatWorkoutDate(
-                  latestCompletedWorkout.finishedAt ??
-                    latestCompletedWorkout.startedAt,
-                )}
-              </span>
-            </div>
-            <p className="font-display text-base font-extrabold uppercase text-[var(--h-ink)] leading-snug break-words [overflow-wrap:anywhere]">
-              {latestCompletedWorkout.title}
-            </p>
-            <div className="flex items-center gap-4 font-mono text-[11px] text-[var(--h-muted)] tabular-nums">
-              <span>
-                {latestCompletedWorkout.exercises.length}{' '}
-                {latestCompletedWorkout.exercises.length === 1
-                  ? 'TRIAL'
-                  : 'TRIALS'}
-              </span>
-              <span>
-                {countCompletedSets(latestCompletedWorkout)}{' '}
-                {countCompletedSets(latestCompletedWorkout) === 1
-                  ? 'SET'
-                  : 'SETS'}
-              </span>
-              <span className="text-[var(--h-accent)] font-bold">
-                {formatVolume(calculateWorkoutVolume(latestCompletedWorkout))}
-              </span>
+          <section className="px-4 py-4">
+            <div className="rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-4 space-y-2">
+              <div className="flex items-center justify-between font-sans text-xs">
+                <span className="text-[var(--h-muted)] font-medium">
+                  Latest workout
+                </span>
+                <span className="font-mono text-[11px] text-[var(--h-muted)]">
+                  {formatWorkoutDate(
+                    latestCompletedWorkout.finishedAt ??
+                      latestCompletedWorkout.startedAt,
+                  )}
+                </span>
+              </div>
+              <p className="font-sans text-base font-bold text-[var(--h-ink)] leading-snug break-words [overflow-wrap:anywhere]">
+                {latestCompletedWorkout.title}
+              </p>
+              <div className="flex items-center gap-4 font-mono text-xs text-[var(--h-muted)] tabular-nums">
+                <span>
+                  {latestCompletedWorkout.exercises.length}{' '}
+                  {latestCompletedWorkout.exercises.length === 1
+                    ? 'exercise'
+                    : 'exercises'}
+                </span>
+                <span>
+                  {countCompletedSets(latestCompletedWorkout)}{' '}
+                  {countCompletedSets(latestCompletedWorkout) === 1
+                    ? 'set'
+                    : 'sets'}
+                </span>
+                <span className="text-[var(--h-ink)] font-semibold">
+                  {formatVolume(calculateWorkoutVolume(latestCompletedWorkout))}
+                </span>
+              </div>
             </div>
           </section>
         )}
@@ -538,10 +531,10 @@ export function ActiveWorkoutView({
 
   return (
     <div className="pb-8">
-      {/* Sticky Bone Telemetry Header */}
-      <div className="sticky top-0 z-20 bg-[var(--h-surface)] sm:bg-[var(--h-surface)]/95 sm:backdrop-blur-md border-b-2 border-[var(--h-accent)]">
-        <div className="safe-x py-2.5 flex items-center justify-between gap-2 border-b border-[var(--h-rule)]">
-          <div className="flex items-center gap-1.5 min-w-0">
+      {/* Sticky Live Workout Header */}
+      <div className="sticky top-0 z-20 bg-[var(--h-surface)]/95 backdrop-blur-md border-b border-[var(--h-rule)]">
+        <div className="safe-x py-2.5 flex items-center justify-between gap-2 border-b border-[var(--h-rule-soft)]">
+          <div className="flex items-center gap-2 min-w-0">
             {currentUser && (
               <button
                 id="workout-header-avatar-btn"
@@ -552,7 +545,7 @@ export function ActiveWorkoutView({
                 }}
                 aria-label={`Open ${currentUser.displayName} profile`}
                 title={`${currentUser.displayName} (@${currentUser.username})`}
-                className="relative h-10 w-10 rounded-full flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
+                className="relative h-9 w-9 rounded-full flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
               >
                 <UserAvatar
                   src={currentUser.avatarUrl}
@@ -563,16 +556,16 @@ export function ActiveWorkoutView({
                 />
               </button>
             )}
-            <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-[var(--h-accent-soft)] border border-[var(--h-accent-border)] shrink-0">
-              <span className="h-2 w-2 bg-[var(--h-accent)] animate-pulse shrink-0" />
-              <span className="font-mono text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--h-accent)] whitespace-nowrap">
-                LIVE<span className="hidden sm:inline"> LABOUR</span>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--h-accent-soft)] shrink-0">
+              <span className="h-2 w-2 rounded-full bg-[var(--h-accent)] animate-pulse shrink-0" />
+              <span className="font-sans text-xs font-semibold text-[var(--h-accent)] whitespace-nowrap">
+                Live
               </span>
             </div>
             {sessionPRs.totalMedals > 0 && (
               <span
                 id="live-pr-counter-badge"
-                className="inline-flex items-center gap-1 px-2 py-1 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[10px] font-extrabold uppercase tracking-wider shrink-0 animate-pr-stamp"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--h-gold)] text-[#1a1308] font-sans text-xs font-bold shrink-0 animate-pr-stamp"
               >
                 <LaurelMedalIcon className="w-3.5 h-3.5 shrink-0" />
                 {sessionPRs.totalMedals}{' '}
@@ -587,14 +580,14 @@ export function ActiveWorkoutView({
               type="button"
               onClick={onOpenRestTimer}
               className={[
-                'h-11 px-3 border font-mono text-xs font-bold tabular-nums inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer uppercase',
+                'h-10 px-3 rounded-xl border font-mono text-xs font-semibold tabular-nums inline-flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer',
                 restTimer.status === 'running'
                   ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
                   : restTimer.status === 'completed'
                     ? 'bg-[var(--h-done-accent)] border-[var(--h-done-accent)] text-[var(--h-done-ink)]'
                     : restTimer.status === 'paused'
                       ? 'bg-[var(--h-gold-bg)] border-[var(--h-gold)] text-[var(--h-gold)]'
-                      : 'bg-[var(--h-canvas)] border-[var(--h-rule-strong)] text-[var(--h-ink)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)]',
+                      : 'bg-[var(--h-canvas)] border-[var(--h-rule-strong)] text-[var(--h-ink)] hover:border-[var(--h-ink)]/40',
               ].join(' ')}
               aria-label="Open rest timer"
             >
@@ -602,8 +595,8 @@ export function ActiveWorkoutView({
               {restTimer.status === 'running' || restTimer.status === 'paused'
                 ? formatTimerSeconds(restTimer.remainingSec)
                 : restTimer.status === 'completed'
-                  ? 'DONE'
-                  : 'REST'}
+                  ? 'Done'
+                  : 'Rest'}
             </button>
 
             <Button
@@ -617,33 +610,33 @@ export function ActiveWorkoutView({
           </div>
         </div>
 
-        {/* Ruled 3-Cell Live Telemetry Bar */}
-        <div className="grid grid-cols-3 divide-x divide-[var(--h-rule)] bg-[var(--h-band)]">
-          <div className="px-3 py-1.5">
-            <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
-              ELAPSED
+        {/* Clean 3-Stat Live Telemetry Strip */}
+        <div className="grid grid-cols-3 divide-x divide-[var(--h-rule-soft)] bg-[var(--h-canvas)]">
+          <div className="px-3 py-2">
+            <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
+              Duration
             </span>
-            <span className="font-mono text-sm font-extrabold text-[var(--h-ink)] tabular-nums">
+            <span className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums">
               {formatTimerSeconds(elapsedSec)}
             </span>
           </div>
 
-          <div className="px-3 py-1.5">
-            <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
-              VOLUME
+          <div className="px-3 py-2">
+            <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
+              Volume
             </span>
             <RollingNumber
               value={totalVolume}
               formatter={formatVolume}
-              className="font-mono text-sm font-extrabold text-[var(--h-accent)] tabular-nums truncate block"
+              className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums truncate block"
             />
           </div>
 
-          <div className="px-3 py-1.5">
-            <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
-              SETS
+          <div className="px-3 py-2">
+            <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
+              Sets
             </span>
-            <span className="font-mono text-sm font-extrabold text-[var(--h-ink)] tabular-nums">
+            <span className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums">
               <RollingNumber value={completedSetsCount} />
               <span className="text-[var(--h-muted)]">/{totalSetsCount}</span>
             </span>
@@ -664,8 +657,8 @@ export function ActiveWorkoutView({
               onChange={(e) =>
                 onUpdateWorkout((prev) => ({ ...prev, title: e.target.value }))
               }
-              placeholder="SESSION TITLE..."
-              className="w-full min-h-11 bg-transparent font-display text-xl sm:text-2xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none border-b border-transparent focus:border-[var(--h-accent)] pb-1 transition-colors"
+              placeholder="Workout name..."
+              className="w-full min-h-11 bg-transparent font-sans text-xl sm:text-2xl font-bold tracking-[-0.015em] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none border-b border-transparent focus:border-[var(--h-accent)] pb-1 transition-colors"
             />
           </label>
           <button
@@ -674,7 +667,7 @@ export function ActiveWorkoutView({
             onClick={handleRerollActiveTitle}
             title="Generate a funny session name from your lifts"
             aria-label="Generate funny workout name"
-            className="h-10 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+            className="h-9 px-3 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-ink)]/40 active:scale-95 transition-all font-sans text-xs font-semibold text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <Dices className="w-3.5 h-3.5 text-[var(--h-gold)]" />
             Name
@@ -682,8 +675,8 @@ export function ActiveWorkoutView({
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <span className="font-mono text-[10px] font-bold text-[var(--h-muted)] uppercase tracking-widest mr-1 shrink-0">
-            TIMER:
+          <span className="font-sans text-xs font-medium text-[var(--h-muted)] mr-1 shrink-0">
+            Rest:
           </span>
           {[60, 90, 120, 180].map((sec) => {
             const isActivePreset =
@@ -694,26 +687,26 @@ export function ActiveWorkoutView({
                 type="button"
                 onClick={() => onQuickStartRest(sec)}
                 className={[
-                  'min-h-9 min-w-11 px-2.5 py-1.5 border font-mono text-[11px] font-bold tabular-nums transition-all active:scale-95 cursor-pointer shrink-0',
+                  'h-8 min-w-11 px-2.5 rounded-full border font-mono text-xs font-semibold tabular-nums transition-all active:scale-95 cursor-pointer shrink-0',
                   isActivePreset
                     ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
-                    : 'bg-[var(--h-surface)] border-[var(--h-rule-strong)] text-[var(--h-ink)] hover:border-[var(--h-accent)] hover:bg-[var(--h-accent-soft)] hover:text-[var(--h-accent)]',
+                    : 'bg-[var(--h-surface)] border-[var(--h-rule-strong)] text-[var(--h-ink)] hover:border-[var(--h-ink)]/40',
                 ].join(' ')}
               >
-                {sec}S
+                {sec}s
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Ruled Exercise Ledger Blocks */}
+      {/* Exercise List */}
       {activeWorkout.exercises.length === 0 ? (
         <div className="p-4">
           <EmptyState
             icon={<ForgedAnvilIcon className="w-6 h-6" />}
-            title="No Trials Assigned"
-            description="Summon movements from the Codex to begin carving sets and iron tonnage."
+            title="No exercises added yet"
+            description="Pick exercises from the library to start logging sets and weight."
             action={
               <Button
                 id="empty-add-exercise-btn"
@@ -722,7 +715,7 @@ export function ActiveWorkoutView({
                 onClick={() => setPickerOpen(true)}
               >
                 <Plus className="w-4 h-4" />
-                Summon Trial
+                Add Exercise
               </Button>
             }
           />
@@ -761,13 +754,13 @@ export function ActiveWorkoutView({
         </div>
       )}
 
-      {/* Champion Notes */}
+      {/* Workout Notes */}
       <div className="px-4 py-4 border-t border-[var(--h-rule)] bg-[var(--h-band)]">
         <label
           htmlFor="workout-notes-input"
-          className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-2"
+          className="block font-sans text-xs font-semibold text-[var(--h-muted)] mb-2"
         >
-          CHAMPION&apos;S FIELD NOTES (OPTIONAL)
+          Notes (optional)
         </label>
         <textarea
           id="workout-notes-input"
@@ -777,8 +770,8 @@ export function ActiveWorkoutView({
           onChange={(e) =>
             onUpdateWorkout((prev) => ({ ...prev, notes: e.target.value }))
           }
-          placeholder="Bar speed, grip, cues for the next trial..."
-          className="w-full bg-[var(--h-surface)] border border-[var(--h-rule-strong)] p-2.5 font-sans text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] resize-none"
+          placeholder="Bar speed, grip, cues for next time..."
+          className="w-full rounded-xl bg-[var(--h-surface)] border border-[var(--h-rule-strong)] p-3 font-sans text-sm text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] resize-none"
         />
       </div>
 
@@ -793,7 +786,7 @@ export function ActiveWorkoutView({
           onClick={() => setPickerOpen(true)}
         >
           <Plus className="w-5 h-5" />
-          Add Trial
+          Add Exercise
         </Button>
 
         <Button
@@ -805,7 +798,7 @@ export function ActiveWorkoutView({
           onClick={() => setDiscardModalOpen(true)}
         >
           <X className="w-4 h-4" />
-          Abandon Labour
+          Discard Workout
         </Button>
       </div>
 
@@ -818,13 +811,13 @@ export function ActiveWorkoutView({
         onCreateExercise={onCreateExercise}
       />
 
-      {/* Seal Labour Confirmation Modal */}
+      {/* Finish Workout Confirmation Modal */}
       <Modal
         id="finish-workout-modal"
         open={finishModalOpen}
         onClose={() => setFinishModalOpen(false)}
-        title="Seal This Labour?"
-        subtitle="INSCRIBE YOUR DEED INTO THE STELE"
+        title="Finish Workout?"
+        subtitle="Save this session to your workout history"
         footer={
           <div className="flex items-center gap-2.5">
             <Button
@@ -833,7 +826,7 @@ export function ActiveWorkoutView({
               className="flex-1"
               onClick={() => setFinishModalOpen(false)}
             >
-              Keep Forging
+              Keep Training
             </Button>
             {validCompletedSetsCount > 0 && (
               <Button
@@ -845,7 +838,7 @@ export function ActiveWorkoutView({
                 onClick={handleConfirmFinish}
               >
                 <CheckCircle2 className="w-4 h-4" />
-                {finishing ? 'Carving...' : 'Inscribe Labour'}
+                {finishing ? 'Saving...' : 'Save Workout'}
               </Button>
             )}
           </div>
@@ -853,29 +846,29 @@ export function ActiveWorkoutView({
       >
         {validCompletedSetsCount === 0 ? (
           <p className="font-sans text-sm text-[var(--h-ink-body)] leading-relaxed">
-            No completed sets recorded yet. Check off at least one valid set
-            before inscribing this labour onto your Stele, or abandon it.
+            No completed sets yet. Check off at least one set with reps before
+            saving this workout, or discard it.
           </p>
         ) : (
           <div className="space-y-4">
-            {/* Auto-Forged Funny Stele Title Editor */}
-            <div className="p-3 border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-gold)] bg-[var(--h-surface)] space-y-2">
+            {/* Auto-Generated Funny Workout Title Editor */}
+            <div className="p-3.5 rounded-2xl border border-[var(--h-rule-strong)] bg-[var(--h-surface)] space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="seal-workout-title-input"
-                  className="inline-flex items-center gap-1 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)]"
+                  className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold text-[var(--h-gold)]"
                 >
-                  <Sparkles className="w-3 h-3 shrink-0" />
-                  ORACLE STELE TITLE
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  Session Title
                 </label>
                 <button
                   id="seal-reroll-title-btn"
                   type="button"
                   onClick={handleRerollSealTitle}
-                  className="min-h-8 px-2 py-1 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  className="h-8 px-2.5 rounded-lg border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-ink)]/40 active:scale-95 transition-all font-sans text-xs font-medium text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
                 >
-                  <Dices className="w-3 h-3 text-[var(--h-accent)]" />
-                  Reroll
+                  <Dices className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+                  New Name
                 </button>
               </div>
               <input
@@ -885,35 +878,35 @@ export function ActiveWorkoutView({
                 value={sealTitleDraft}
                 onChange={(e) => setSealTitleDraft(e.target.value)}
                 placeholder={suggestedTitleInfo.title}
-                className="w-full h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-display text-base font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+                className="w-full h-11 px-3 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-sans text-base font-bold text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
               />
               {suggestedTitleInfo.reason && (
-                <p className="font-mono text-[9.5px] uppercase tracking-wider text-[var(--h-muted)] leading-snug break-words">
-                  BASED ON: {suggestedTitleInfo.reason}
+                <p className="font-sans text-xs text-[var(--h-muted)] leading-snug break-words">
+                  Based on: {suggestedTitleInfo.reason}
                 </p>
               )}
             </div>
 
-            <div className="grid grid-cols-3 border border-[var(--h-rule)] divide-x divide-[var(--h-rule)] bg-[var(--h-surface)]">
+            <div className="grid grid-cols-3 rounded-2xl border border-[var(--h-rule)] divide-x divide-[var(--h-rule)] bg-[var(--h-surface)] overflow-hidden">
               <div className="p-3 text-center">
-                <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
-                  FORGE TIME
+                <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
+                  Duration
                 </span>
                 <span className="font-condensed text-2xl font-extrabold text-[var(--h-ink)] tabular-nums mt-0.5 block">
                   {formatTimerSeconds(elapsedSec)}
                 </span>
               </div>
               <div className="p-3 text-center">
-                <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
-                  TONNAGE
+                <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
+                  Volume
                 </span>
                 <span className="font-condensed text-2xl font-extrabold text-[var(--h-accent)] tabular-nums mt-0.5 block">
                   {formatVolume(totalVolume)}
                 </span>
               </div>
               <div className="p-3 text-center">
-                <span className="block font-mono text-[9px] uppercase tracking-widest text-[var(--h-muted)]">
-                  SEALED SETS
+                <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
+                  Sets
                 </span>
                 <span className="font-condensed text-2xl font-extrabold text-[var(--h-ink)] tabular-nums mt-0.5 block">
                   {validCompletedSetsCount}
@@ -925,18 +918,18 @@ export function ActiveWorkoutView({
             {sessionPRs.totalMedals > 0 && (
               <div
                 id="seal-pr-summary-card"
-                className="border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] p-3 space-y-2.5"
+                className="rounded-2xl border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] p-3.5 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)]">
+                  <span className="inline-flex items-center gap-1.5 font-sans text-xs font-bold text-[var(--h-gold)]">
                     <LaurelMedalIcon className="w-4 h-4 shrink-0" />
                     {sessionPRs.brokenCount > 0
-                      ? 'PERSONAL RECORDS SHATTERED'
-                      : 'NEW PERSONAL BESTS SET'}
+                      ? 'Personal Records Broken'
+                      : 'New Personal Bests'}
                   </span>
-                  <span className="px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[9px] font-extrabold uppercase tabular-nums shrink-0">
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--h-gold)] text-[#1a1308] font-mono text-[10px] font-bold tabular-nums shrink-0">
                     {sessionPRs.totalMedals}{' '}
-                    {sessionPRs.totalMedals === 1 ? 'MEDAL' : 'MEDALS'}
+                    {sessionPRs.totalMedals === 1 ? 'PR' : 'PRs'}
                   </span>
                 </div>
 
@@ -944,11 +937,11 @@ export function ActiveWorkoutView({
                   {sessionPRs.records.map((rec) => (
                     <li
                       key={rec.setId}
-                      className="px-2.5 py-2 bg-[var(--h-surface)] border border-[var(--h-gold-border)] flex items-start justify-between gap-2"
+                      className="px-3 py-2 rounded-xl bg-[var(--h-surface)] border border-[var(--h-gold-border)] flex items-start justify-between gap-2"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[8.5px] font-extrabold uppercase tracking-wider shrink-0">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-gold)] text-[#1a1308] font-sans text-[10px] font-bold shrink-0">
                             <LaurelMedalIcon className="w-3 h-3 shrink-0" />
                             {rec.shortLabel}
                           </span>
@@ -961,7 +954,7 @@ export function ActiveWorkoutView({
                             {rec.exerciseName}
                           </span>
                         </div>
-                        <p className="font-mono text-[10.5px] font-bold text-[var(--h-ink)] tabular-nums">
+                        <p className="font-mono text-xs font-semibold text-[var(--h-ink)] tabular-nums">
                           {rec.detailText}
                           {rec.previousText && (
                             <span className="text-[var(--h-muted)] font-normal ml-1.5">
@@ -977,12 +970,12 @@ export function ActiveWorkoutView({
             )}
 
             {uncheckedSetsCount > 0 && (
-              <p className="font-sans text-xs text-[var(--h-gold)] border-l-2 border-l-[var(--h-gold)] bg-[var(--h-gold-bg)] px-3 py-2 leading-relaxed">
+              <p className="font-sans text-xs text-[var(--h-gold)] rounded-xl border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] px-3 py-2.5 leading-relaxed">
                 {uncheckedSetsCount}{' '}
                 {uncheckedSetsCount === 1
                   ? 'unchecked set will'
                   : 'unchecked sets will'}{' '}
-                be left uncarved from the Stele.
+                not be saved.
               </p>
             )}
 
@@ -993,10 +986,10 @@ export function ActiveWorkoutView({
                 playForgeSound('click');
                 setPosterPreviewOpen(true);
               }}
-              className="w-full min-h-10 px-3 py-2 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-[0.99] transition-all font-mono text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--h-ink)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-11 px-3 py-2 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-ink)]/40 active:scale-[0.99] transition-all font-sans text-xs font-semibold text-[var(--h-ink)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Share2 className="w-3.5 h-3.5 text-[var(--h-accent)]" />
-              Preview 9:16 Stele Story Poster
+              <Share2 className="w-4 h-4 text-[var(--h-accent)]" />
+              Preview 9:16 Story Poster
             </button>
           </div>
         )}
@@ -1019,13 +1012,13 @@ export function ActiveWorkoutView({
         gender={currentUser?.gender ?? 'neutral'}
       />
 
-      {/* Abandon Labour Modal */}
+      {/* Discard Workout Modal */}
       <Modal
         id="discard-workout-modal"
         open={discardModalOpen}
         onClose={() => setDiscardModalOpen(false)}
-        title="Abandon Active Labour?"
-        subtitle="THIS TRIAL WILL BE ERASED"
+        title="Discard Workout?"
+        subtitle="This active session will be deleted"
         footer={
           <div className="flex items-center gap-2.5">
             <Button
@@ -1034,7 +1027,7 @@ export function ActiveWorkoutView({
               className="flex-1"
               onClick={() => setDiscardModalOpen(false)}
             >
-              Return
+              Cancel
             </Button>
             <Button
               id="confirm-discard-workout-btn"
@@ -1046,14 +1039,14 @@ export function ActiveWorkoutView({
                 setDiscardModalOpen(false);
               }}
             >
-              Abandon Labour
+              Discard
             </Button>
           </div>
         }
       >
         <p className="font-sans text-sm text-[var(--h-ink-body)] leading-relaxed">
-          All sets forged during this active session will be erased. Your
-          inscribed Stele remains untouched.
+          All sets logged in this active session will be lost. Your past
+          workouts remain untouched.
         </p>
       </Modal>
     </div>

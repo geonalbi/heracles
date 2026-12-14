@@ -22,10 +22,10 @@ export function OracleRoastModal({
 
   const accentBorder =
     roast.tone === 'crimson'
-      ? 'border-l-[var(--h-accent)] bg-[var(--h-accent-soft)] border-[var(--h-accent-border)]'
+      ? 'bg-[var(--h-accent-soft)] border-[var(--h-accent-border)]'
       : isCleanVerdict
-        ? 'border-l-[var(--h-done-accent)] bg-[var(--h-done-bg)] border-[var(--h-done-border)]'
-        : 'border-l-[var(--h-gold)] bg-[var(--h-gold-bg)] border-[var(--h-gold-border)]';
+        ? 'bg-[var(--h-done-bg)] border-[var(--h-done-border)]'
+        : 'bg-[var(--h-gold-bg)] border-[var(--h-gold-border)]';
 
   const badgeTone =
     roast.tone === 'crimson'
@@ -40,7 +40,7 @@ export function OracleRoastModal({
       open={open}
       onClose={onClose}
       title="Oracle's Verdict"
-      subtitle="ATLAS & STELE REALITY CHECK"
+      subtitle="Based on your Atlas & workout calendar"
       footer={
         isCleanVerdict ? (
           <Button
@@ -84,20 +84,20 @@ export function OracleRoastModal({
       }
     >
       <div className="space-y-3.5">
-        <div className={`p-4 border border-l-4 space-y-2.5 ${accentBorder}`}>
+        <div className={`p-4 rounded-2xl border space-y-2.5 ${accentBorder}`}>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase tracking-wider ${badgeTone}`}
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-sans text-[11px] font-bold ${badgeTone}`}
             >
               <ShieldAlert className="w-3 h-3 shrink-0" />
               {roast.badge}
             </span>
-            <span className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-muted)] tabular-nums">
+            <span className="font-mono text-[11px] font-medium text-[var(--h-muted)] tabular-nums">
               {roast.statPill}
             </span>
           </div>
 
-          <h3 className="font-display text-lg font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug">
+          <h3 className="font-sans text-lg font-bold text-[var(--h-ink)] leading-snug">
             {roast.title}
           </h3>
 
@@ -106,9 +106,9 @@ export function OracleRoastModal({
           </p>
         </div>
 
-        <div className="p-3 bg-[var(--h-surface)] border border-[var(--h-rule)] space-y-1">
-          <span className="font-mono text-[9px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)] block">
-            ORACLE PRESCRIPTION
+        <div className="p-3.5 rounded-xl bg-[var(--h-surface)] border border-[var(--h-rule)] space-y-1">
+          <span className="font-sans text-xs font-semibold text-[var(--h-gold)] block">
+            Oracle Prescription
           </span>
           <p className="font-sans text-xs text-[var(--h-muted)] leading-relaxed">
             {roast.prescription}

@@ -12,7 +12,6 @@ interface VolumeBarChartProps {
 }
 
 export function VolumeBarChart({
-  sectionIndex = '01',
   title,
   subtitle,
   buckets,
@@ -47,14 +46,11 @@ export function VolumeBarChart({
     <section className="border-t border-[var(--h-rule)] bg-[var(--h-canvas)] safe-x py-5 space-y-3.5">
       <div className="flex items-end justify-between gap-2">
         <div className="min-w-0">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
-            {sectionIndex} // TONNAGE TELEMETRY
-          </span>
-          <h3 className="font-display text-base font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] mt-0.5">
+          <h3 className="font-display text-base font-extrabold tracking-[-0.01em] text-[var(--h-ink)]">
             {title}
           </h3>
           {subtitle && (
-            <p className="font-mono text-[10px] text-[var(--h-muted)] mt-0.5">
+            <p className="font-sans text-[12px] text-[var(--h-muted)] mt-0.5">
               {subtitle}
             </p>
           )}
@@ -63,34 +59,34 @@ export function VolumeBarChart({
           <button
             type="button"
             onClick={() => onSelectBucket(activeBucket)}
-            className="min-h-10 px-3 py-2 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-bold uppercase tracking-wider hover:bg-[var(--h-accent-hover)] active:scale-95 transition-all cursor-pointer shrink-0 chamfer-sm"
+            className="min-h-9 px-3.5 py-1.5 rounded-xl bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-sans text-[12px] font-semibold hover:bg-[var(--h-accent-hover)] active:scale-95 transition-all cursor-pointer shrink-0"
           >
-            {actionLabel ?? 'OPEN →'}
+            {actionLabel ?? 'Open →'}
           </button>
         )}
       </div>
 
-      {/* Inverted Telemetry Readout Strip */}
+      {/* Selected Bucket Readout Strip */}
       {activeBucket && (
-        <div className="bg-[var(--h-badge-bg)] text-[var(--h-badge-ink)] px-3 py-2 flex items-center justify-between gap-2 chamfer-sm">
-          <div className="min-w-0">
-            <span className="font-condensed text-sm font-extrabold uppercase tracking-wider">
+        <div className="rounded-xl bg-[var(--h-surface)] border border-[var(--h-rule)] px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div className="min-w-0 flex items-center gap-2 flex-wrap">
+            <span className="font-sans text-[13px] font-bold text-[var(--h-ink)]">
               {activeBucket.sublabel ?? activeBucket.label}
             </span>
-            <span className="font-mono text-[10px] font-semibold text-[var(--h-badge-muted)] ml-2 tabular-nums">
+            <span className="font-mono text-[11px] font-medium text-[var(--h-muted)] tabular-nums">
               {activeBucket.workoutsCount}{' '}
-              {activeBucket.workoutsCount === 1 ? 'LABOUR' : 'LABOURS'} /{' '}
-              {activeBucket.setsCount} SETS
+              {activeBucket.workoutsCount === 1 ? 'workout' : 'workouts'} ·{' '}
+              {activeBucket.setsCount} sets
             </span>
           </div>
-          <span className="font-mono text-xs font-extrabold text-[var(--h-badge-accent)] tabular-nums shrink-0">
+          <span className="font-mono text-[13px] font-bold text-[var(--h-accent)] tabular-nums shrink-0">
             {formatVolume(activeBucket.volumeKg)}
           </span>
         </div>
       )}
 
       {/* Theme-Aware Pillar SVG Chart */}
-      <div className="w-full overflow-x-auto no-scrollbar border border-[var(--h-rule)] bg-[var(--h-surface)] pt-2 pb-1 px-1">
+      <div className="w-full overflow-x-auto no-scrollbar rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] pt-2 pb-1 px-1">
         <svg
           viewBox={`0 0 ${svgWidth} ${chartHeight}`}
           className="w-full h-auto block select-none"

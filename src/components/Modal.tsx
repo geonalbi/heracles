@@ -108,30 +108,30 @@ export function Modal({
       <div
         data-modal-dialog="true"
         className={[
-          'w-full max-w-lg bg-[var(--h-canvas)] border-t-2 border-t-[var(--h-accent)] sm:border border-[var(--h-rule-strong)]',
-          'shadow-2xl shadow-black/40 flex flex-col overflow-hidden',
+          'w-full max-w-lg bg-[var(--h-canvas)] rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--h-rule-strong)]',
+          'shadow-2xl shadow-black/30 flex flex-col overflow-hidden',
           closing ? 'animate-sheet-down' : 'animate-sheet-up',
           maxHeightClass,
         ].join(' ')}
       >
-        {/* Subtle tactile handle indicator on mobile */}
-        <div className="sm:hidden flex justify-center pt-2 bg-[var(--h-band)] shrink-0">
-          <span className="w-9 h-1 bg-[var(--h-rule-strong)] opacity-60" />
+        {/* Native-style sheet drag pill on mobile */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 bg-[var(--h-surface)] shrink-0">
+          <span className="w-10 h-1 rounded-full bg-[var(--h-rule-strong)] opacity-75" />
         </div>
 
-        <div className="flex items-start justify-between gap-3 safe-x pt-3 sm:pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-band)] shrink-0">
+        <div className="flex items-start justify-between gap-3 safe-x pt-3 sm:pt-4 pb-3.5 border-b border-[var(--h-rule-soft)] bg-[var(--h-surface)] shrink-0">
           <div className="min-w-0 flex-1 pt-0.5">
             <h2
               className={
                 titleClassName ??
-                'font-display text-sm sm:text-base font-extrabold uppercase tracking-[0.04em] text-[var(--h-ink)] leading-snug whitespace-normal break-words [overflow-wrap:anywhere] [text-wrap:balance]'
+                'font-sans text-base sm:text-lg font-bold tracking-[-0.01em] text-[var(--h-ink)] leading-snug whitespace-normal break-words [overflow-wrap:anywhere] [text-wrap:balance]'
               }
             >
               {title}
             </h2>
             {subtitle && (
-              <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-[var(--h-muted)] mt-1 leading-snug break-words">
-                {subtitle}
+              <p className="font-sans text-xs text-[var(--h-muted)] mt-0.5 leading-snug break-words">
+                {subtitle.replace(/\s*\/\/\s*/g, ' · ')}
               </p>
             )}
           </div>
@@ -142,7 +142,7 @@ export function Modal({
               onCloseRef.current();
             }}
             aria-label="Close dialog"
-            className="h-11 w-11 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink-body)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] active:scale-95 transition-all cursor-pointer shrink-0"
+            className="h-9 w-9 rounded-full bg-[var(--h-band)] flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-hover)] active:scale-95 transition-all cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -157,7 +157,7 @@ export function Modal({
         </div>
 
         {footer && (
-          <div className="safe-x py-3 border-t border-[var(--h-rule)] bg-[var(--h-band)] safe-bottom shrink-0">
+          <div className="safe-x py-3.5 border-t border-[var(--h-rule-soft)] bg-[var(--h-surface)] safe-bottom shrink-0">
             {footer}
           </div>
         )}

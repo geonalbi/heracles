@@ -33,7 +33,7 @@ export function ExerciseDetailModal({
       onClose={onClose}
       title={exercise.name}
       titleClassName={getExerciseNameClass(exercise.name, 'hero')}
-      subtitle={`${exercise.primaryMuscle} // ${exercise.equipment}`}
+      subtitle={`${exercise.primaryMuscle} · ${exercise.equipment}`}
       footer={
         <div className="space-y-2">
           {exercise.isCustom && (onEditCustom || onDeleteCustom) && (
@@ -51,7 +51,7 @@ export function ExerciseDetailModal({
                   aria-label={`Edit custom exercise ${exercise.name}`}
                 >
                   <Pencil className="w-4 h-4 text-[var(--h-accent)]" />
-                  Edit Trial
+                  Edit Exercise
                 </Button>
               )}
               {onDeleteCustom && (
@@ -83,31 +83,31 @@ export function ExerciseDetailModal({
             >
               <Plus className="w-4 h-4" />
               {hasActiveWorkout
-                ? 'Add to Active Labour'
-                : 'Begin Labour with Trial'}
+                ? 'Add to Active Workout'
+                : 'Start Workout with Exercise'}
             </Button>
           )}
         </div>
       }
     >
       <div className="space-y-4">
-        {/* Sharp Metadata Stamps */}
-        <div className="flex flex-wrap gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] text-[var(--h-ink)]">
-            <Dumbbell className="w-3 h-3 text-[var(--h-accent)]" />
+        {/* Clean Metadata Pills */}
+        <div className="flex flex-wrap gap-1.5 font-sans text-xs font-medium">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--h-band)] text-[var(--h-ink)]">
+            <Dumbbell className="w-3.5 h-3.5 text-[var(--h-muted)]" />
             {exercise.equipment}
           </span>
-          <span className="px-2.5 py-1 bg-[var(--h-accent)] text-[var(--h-accent-ink)]">
-            PRIMARY: {exercise.primaryMuscle}
+          <span className="px-2.5 py-1 rounded-full bg-[var(--h-accent-soft)] text-[var(--h-accent)] font-semibold">
+            {exercise.primaryMuscle}
           </span>
           {exercise.isCustom && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)]">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--h-gold-bg)] text-[var(--h-gold)] font-semibold">
               <Hammer className="w-3 h-3 shrink-0" />
               {exercise.forgerName
-                ? `FORGED BY ${exercise.forgerName}${exercise.forgerUsername ? ` (@${exercise.forgerUsername})` : ''}`
+                ? `Created by ${exercise.forgerName}${exercise.forgerUsername ? ` (@${exercise.forgerUsername})` : ''}`
                 : exercise.forgerUsername
-                  ? `FORGED BY @${exercise.forgerUsername}`
-                  : 'COMMUNITY FORGED'}
+                  ? `Created by @${exercise.forgerUsername}`
+                  : 'Custom Exercise'}
             </span>
           )}
         </div>
@@ -115,14 +115,14 @@ export function ExerciseDetailModal({
         {/* Secondary Muscles */}
         {exercise.secondaryMuscles.length > 0 && (
           <div>
-            <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-1.5">
-              SECONDARY ARMOR
+            <h3 className="font-sans text-xs font-semibold text-[var(--h-muted)] mb-1.5">
+              Secondary muscles
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {exercise.secondaryMuscles.map((muscle) => (
                 <span
                   key={muscle}
-                  className="px-2.5 py-1 bg-[var(--h-surface)] border border-[var(--h-rule)] font-mono text-[10px] uppercase text-[var(--h-ink-body)]"
+                  className="px-2.5 py-1 rounded-full bg-[var(--h-surface)] border border-[var(--h-rule)] font-sans text-xs text-[var(--h-ink-body)]"
                 >
                   {muscle}
                 </span>
@@ -133,48 +133,48 @@ export function ExerciseDetailModal({
 
         {/* Instructions */}
         <div>
-          <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-1.5">
-            EXECUTION DOCTRINE
+          <h3 className="font-sans text-xs font-semibold text-[var(--h-muted)] mb-1.5">
+            Instructions
           </h3>
-          <p className="text-sm text-[var(--h-ink-body)] leading-relaxed bg-[var(--h-surface)] border-l-2 border-l-[var(--h-accent)] border-y border-r border-[var(--h-rule)] p-3.5">
+          <p className="font-sans text-sm text-[var(--h-ink-body)] leading-relaxed bg-[var(--h-surface)] rounded-2xl border border-[var(--h-rule)] p-3.5">
             {exercise.instructions}
           </p>
         </div>
 
         {/* Recent Performance */}
         <div>
-          <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-1.5 flex items-center gap-1.5">
-            <History className="w-3.5 h-3.5 text-[var(--h-gold)]" />
-            PRIOR FEAT
+          <h3 className="font-sans text-xs font-semibold text-[var(--h-muted)] mb-1.5 flex items-center gap-1.5">
+            <History className="w-3.5 h-3.5 text-[var(--h-muted)]" />
+            Last time
           </h3>
           {lastPerformance ? (
-            <div className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-3 space-y-2">
-              <p className="font-mono text-[10px] uppercase text-[var(--h-muted)]">
-                INSCRIBED {formatWorkoutDate(lastPerformance.workoutDate)}
+            <div className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-3.5 space-y-2">
+              <p className="font-sans text-xs text-[var(--h-muted)]">
+                {formatWorkoutDate(lastPerformance.workoutDate)}
               </p>
               <div className="grid grid-cols-2 gap-1.5">
                 {lastPerformance.sets.map((s, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between px-2.5 py-1.5 bg-[var(--h-band)] border border-[var(--h-rule-soft)] font-mono text-[11px] tabular-nums"
+                    className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[var(--h-band)] font-mono text-xs tabular-nums"
                   >
-                    <span className="text-[var(--h-accent)] font-bold">
+                    <span className="text-[var(--h-muted)] font-semibold">
                       {s.setType === 'warmup'
                         ? 'W'
                         : s.setType === 'drop'
                           ? 'D'
-                          : `0${idx + 1}`}
+                          : idx + 1}
                     </span>
                     <span className="text-[var(--h-ink)] font-bold">
-                      {formatWeight(s.weightKg)} KG × {s.reps}
+                      {formatWeight(s.weightKg)} kg × {s.reps}
                     </span>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <p className="font-mono text-[11px] text-[var(--h-muted)] bg-[var(--h-surface)] border border-[var(--h-rule)] p-3">
-              NO COMPLETED FEATS INSCRIBED YET.
+            <p className="font-sans text-xs text-[var(--h-muted)] rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-3.5">
+              No sets logged for this exercise yet.
             </p>
           )}
         </div>

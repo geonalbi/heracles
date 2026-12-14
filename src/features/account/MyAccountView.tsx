@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Camera,
   Check,
+  ChevronRight,
   Construction,
   Copy,
   Crown,
@@ -23,6 +24,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  UserRound,
 } from 'lucide-react';
 import {
   useEffect,
@@ -428,10 +430,30 @@ export function MyAccountView({
   const activeShapeMeta = getCrestShapeMeta(activeCrest.shape);
   const activePaletteMeta = getCrestPaletteMeta(activeCrest.palette);
   const [crestPickerOpen, setCrestPickerOpen] = useState(false);
+  const [openSheet, setOpenSheet] = useState<
+    'profile' | 'security' | 'privacy' | null
+  >(null);
   const championTitle = useMemo(
     () => generateChampionTitle(completedWorkouts, 0, gender),
     [completedWorkouts, gender],
   );
+  const profileSummary = useMemo(() => {
+    const parts: string[] = [];
+    const expLabel = PROFILE_EXPERIENCE_OPTIONS.find(
+      (o) => o.value === experienceLevel,
+    )?.label;
+    const goalLabel = PROFILE_GOAL_OPTIONS.find(
+      (o) => o.value === primaryGoal,
+    )?.label;
+    if (expLabel) parts.push(expLabel);
+    if (goalLabel) parts.push(goalLabel);
+    if (bodyweight.trim()) {
+      parts.push(`${bodyweight.trim()} ${unitPreference}`);
+    } else {
+      parts.push(unitPreference.toUpperCase());
+    }
+    return parts.join(' · ');
+  }, [experienceLevel, primaryGoal, bodyweight, unitPreference]);
 
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -561,107 +583,105 @@ export function MyAccountView({
     }
   };
 
-  return (
-    <div className="safe-x py-5 space-y-5 pb-8">
-      {/* Identity Hero Strip with Circular Profile Photo */}
-      <section className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-accent)] p-4 space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="relative shrink-0">
-              <UserAvatar
-                src={user.avatarUrl}
-                name={user.displayName}
-                role={user.role}
-                status={user.status}
-                size={58}
-                ring
-              />
-              <button
-                id="account-upload-avatar-btn"
-                type="button"
-                disabled={avatarBusy}
-                onClick={() => galleryInputRef.current?.click()}
-                aria-label="Choose and crop profile photo"
-                title="Choose & crop profile photo"
-                className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full bg-[var(--h-ink)] text-[var(--h-canvas)] border-2 border-[var(--h-surface)] flex items-center justify-center hover:bg-[var(--h-accent)] active:scale-90 transition-all cursor-pointer disabled:opacity-50"
-              >
-                <Camera className="w-3.5 h-3.5" />
-              </button>
-              <input
-                ref={galleryInputRef}
-                id="account-avatar-gallery-input"
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarFilePicked}
-                className="hidden"
-              />
-              <input
-                ref={cameraInputRef}
-                id="account-avatar-camera-input"
-                type="file"
-                accept="image/*"
-                capture="user"
-                onChange={handleAvatarFilePicked}
-                className="hidden"
-              />
-            </div>
+  const inputClass =
+    'w-full h-11 px-3.5 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-sans text-base sm:text-[13px] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent-soft)] transition-all';
+  const numInputClass =
+    'w-full h-11 px-3 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-[13px] text-[var(--h-ink)] tabular-nums placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent-soft)] transition-all';
+  const labelClass =
+    'block font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-1.5';
 
-            <div className="min-w-0">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--h-accent)] block">
-                CHAMPION PROFILE // {formatChampionRole(user.role).toUpperCase()}
-              </span>
-              <h2 className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] truncate mt-0.5">
+  return (
+    <div className="safe-x py-5 space-y-4 pb-10">
+      {/* Athlete Hero Card */}
+      <section className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-5 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="relative shrink-0">
+            <UserAvatar
+              src={user.avatarUrl}
+              name={user.displayName}
+              role={user.role}
+              status={user.status}
+              size={64}
+              ring
+            />
+            <button
+              id="account-upload-avatar-btn"
+              type="button"
+              disabled={avatarBusy}
+              onClick={() => galleryInputRef.current?.click()}
+              aria-label="Choose and crop profile photo"
+              title="Choose & crop profile photo"
+              className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full bg-[var(--h-ink)] text-[var(--h-canvas)] border-2 border-[var(--h-surface)] flex items-center justify-center hover:bg-[var(--h-accent)] active:scale-90 transition-all cursor-pointer disabled:opacity-50"
+            >
+              <Camera className="w-3.5 h-3.5" />
+            </button>
+            <input
+              ref={galleryInputRef}
+              id="account-avatar-gallery-input"
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarFilePicked}
+              className="hidden"
+            />
+            <input
+              ref={cameraInputRef}
+              id="account-avatar-camera-input"
+              type="file"
+              accept="image/*"
+              capture="user"
+              onChange={handleAvatarFilePicked}
+              className="hidden"
+            />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] truncate">
                 {user.displayName}
               </h2>
-              <p className="font-mono text-[11px] text-[var(--h-muted)] truncate mt-0.5">
-                @{user.username} · {user.email}
-              </p>
+              {user.role !== 'member' && (
+                <span className="px-2 py-0.5 rounded-full bg-[var(--h-accent-soft)] font-sans text-[10px] font-semibold text-[var(--h-accent)] shrink-0">
+                  {formatChampionRole(user.role)}
+                </span>
+              )}
             </div>
+            <p className="font-sans text-[12px] text-[var(--h-muted)] truncate mt-0.5">
+              @{user.username} · {user.email}
+            </p>
+            <p className="font-sans text-[11px] text-[var(--h-faint)] truncate mt-1">
+              {profileSummary}
+            </p>
           </div>
-
-          <Button
-            id="account-signout-btn"
-            variant="danger"
-            size="sm"
-            className="shrink-0 whitespace-nowrap"
-            disabled={sessionBusy}
-            onClick={() => void handleLogoutCurrent()}
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign Out
-          </Button>
         </div>
 
-        {/* Atlas-Forged Funny Champion Epithet Ribbon */}
+        {/* Champion Epithet Ribbon */}
         <div
           id="profile-champion-title"
-          className="px-3 py-2 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] flex items-center justify-between gap-2"
+          className="px-3.5 py-3 rounded-xl bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] flex items-start gap-2.5"
         >
-          <div className="flex items-start gap-2 min-w-0 flex-1">
-            <Crown className="w-4 h-4 text-[var(--h-gold)] shrink-0 mt-0.5" />
-            <div className="min-w-0 flex-1">
-              <span className="font-mono text-[8.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)] block">
-                ATLAS EPITHET // {championTitle.badge}
-              </span>
-              <p className="font-display text-[12.5px] sm:text-sm font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug break-words">
-                &ldquo;{championTitle.title}&rdquo;
-              </p>
-              <p className="font-mono text-[9.5px] text-[var(--h-muted)] leading-snug break-words mt-0.5">
-                {championTitle.subtitle}
-              </p>
-            </div>
+          <Crown className="w-4 h-4 text-[var(--h-gold)] shrink-0 mt-0.5" />
+          <div className="min-w-0 flex-1">
+            <span className="font-sans text-[11px] font-semibold text-[var(--h-gold)] block">
+              Champion Epithet · {championTitle.badge}
+            </span>
+            <p className="font-display text-sm font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-snug break-words mt-0.5">
+              &ldquo;{championTitle.title}&rdquo;
+            </p>
+            <p className="font-sans text-[11px] text-[var(--h-muted)] leading-snug break-words mt-0.5">
+              {championTitle.subtitle}
+            </p>
           </div>
         </div>
 
-        {/* Photo Source Actions (Gallery / Camera + Crop) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--h-rule-soft)]">
-          <div className="flex items-center gap-2">
+        {/* Photo Actions + Quick Friend Code Copy */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--h-rule-soft)]">
+          <div className="flex items-center gap-1.5">
             <button
               id="account-photo-gallery-btn"
               type="button"
               disabled={avatarBusy}
               onClick={() => galleryInputRef.current?.click()}
-              className="min-h-9 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] active:scale-95 transition-all font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="min-h-8 px-3 rounded-full border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] active:scale-95 transition-all font-sans text-[12px] font-semibold text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <ImageIcon className="w-3.5 h-3.5 text-[var(--h-accent)]" />
               Gallery
@@ -671,41 +691,947 @@ export function MyAccountView({
               type="button"
               disabled={avatarBusy}
               onClick={() => cameraInputRef.current?.click()}
-              className="min-h-9 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] active:scale-95 transition-all font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="min-h-8 px-3 rounded-full border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] active:scale-95 transition-all font-sans text-[12px] font-semibold text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Camera className="w-3.5 h-3.5 text-[var(--h-accent)]" />
               Camera
             </button>
-          </div>
-
-          <div className="flex items-center gap-2 font-mono text-[10px] text-[var(--h-muted)]">
-            <span className="hidden sm:inline truncate">
-              {user.avatarUrl?.startsWith('data:image/')
-                ? 'Custom photo'
-                : user.avatarUrl
-                  ? 'Account photo'
-                  : 'Crop before saving'}
-            </span>
             {user.avatarUrl && (
               <button
                 type="button"
                 disabled={avatarBusy}
                 onClick={() => void handleClearAvatar()}
-                className="min-h-9 px-2 text-[var(--h-accent)] font-bold uppercase tracking-wider hover:underline shrink-0 cursor-pointer disabled:opacity-50"
+                className="min-h-8 px-2.5 rounded-full font-sans text-[12px] font-semibold text-[var(--h-muted)] hover:text-[var(--h-accent)] transition-colors cursor-pointer disabled:opacity-50"
               >
                 Reset
               </button>
             )}
           </div>
+
+          {user.friendCode && (
+            <button
+              type="button"
+              onClick={() => void handleCopyFriendCode()}
+              title="Copy your friend code"
+              className="min-h-8 px-3 rounded-full bg-[var(--h-band)] border border-[var(--h-rule)] hover:border-[var(--h-accent)] active:scale-95 transition-all inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span className="font-mono text-[11px] font-bold text-[var(--h-ink)] tracking-wider">
+                {user.friendCode}
+              </span>
+              {codeCopied ? (
+                <Check className="w-3.5 h-3.5 text-[var(--h-done-accent)]" />
+              ) : (
+                <Copy className="w-3 h-3 text-[var(--h-muted)]" />
+              )}
+            </button>
+          )}
         </div>
 
         {avatarNotice && (
-          <p className="font-mono text-[10px] font-bold text-[var(--h-done-accent)]">
+          <p className="font-sans text-[12px] font-medium text-[var(--h-done-text)]">
             {avatarNotice}
           </p>
         )}
       </section>
 
+      {/* Grouped Native Settings List */}
+      <section className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] divide-y divide-[var(--h-rule-soft)] overflow-hidden">
+        <button
+          id="account-open-profile-sheet-btn"
+          type="button"
+          onClick={() => {
+            playForgeSound('click');
+            setProfileMessage(null);
+            setProfileError(null);
+            setOpenSheet('profile');
+          }}
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--h-band)] active:bg-[var(--h-band)] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule-soft)] flex items-center justify-center shrink-0">
+              <UserRound className="w-4 h-4 text-[var(--h-accent)]" />
+            </span>
+            <div className="min-w-0">
+              <span className="font-sans text-[14px] font-semibold text-[var(--h-ink)] block truncate">
+                Edit Profile &amp; Body Stats
+              </span>
+              <span className="font-sans text-[12px] text-[var(--h-muted)] block truncate mt-0.5">
+                {profileSummary} · Title style, bio &amp; socials
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[var(--h-faint)] shrink-0" />
+        </button>
+
+        <button
+          id="account-open-security-sheet-btn"
+          type="button"
+          onClick={() => {
+            playForgeSound('click');
+            setPwMessage(null);
+            setPwError(null);
+            setSessionFeedback(null);
+            setOpenSheet('security');
+          }}
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--h-band)] active:bg-[var(--h-band)] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule-soft)] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4 text-[var(--h-accent)]" />
+            </span>
+            <div className="min-w-0">
+              <span className="font-sans text-[14px] font-semibold text-[var(--h-ink)] block truncate">
+                Sign-In &amp; Security
+              </span>
+              <span className="font-sans text-[12px] text-[var(--h-muted)] block truncate mt-0.5">
+                Password, connected accounts &amp; {sessions.length} active{' '}
+                {sessions.length === 1 ? 'session' : 'sessions'}
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[var(--h-faint)] shrink-0" />
+        </button>
+
+        <button
+          id="account-open-crest-picker-btn"
+          type="button"
+          onClick={() => {
+            playForgeSound('click');
+            setCrestPickerOpen(true);
+          }}
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--h-band)] active:bg-[var(--h-band)] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] shrink-0 block">
+              <HeraclesLogo size={36} framed />
+            </span>
+            <div className="min-w-0">
+              <span className="font-sans text-[14px] font-semibold text-[var(--h-ink)] block truncate">
+                App Icon &amp; Crest
+              </span>
+              <span className="font-sans text-[12px] text-[var(--h-muted)] block truncate mt-0.5">
+                {activeShapeMeta.label} · {activePaletteMeta.label}
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[var(--h-faint)] shrink-0" />
+        </button>
+
+        <button
+          id="account-open-privacy-sheet-btn"
+          type="button"
+          onClick={() => {
+            playForgeSound('click');
+            setPrivacyFeedback(null);
+            setExportNotice(null);
+            setOpenSheet('privacy');
+          }}
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--h-band)] active:bg-[var(--h-band)] transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule-soft)] flex items-center justify-center shrink-0">
+              <Lock className="w-4 h-4 text-[var(--h-gold)]" />
+            </span>
+            <div className="min-w-0">
+              <span className="font-sans text-[14px] font-semibold text-[var(--h-ink)] block truncate">
+                Privacy &amp; Data
+              </span>
+              <span className="font-sans text-[12px] text-[var(--h-muted)] block truncate mt-0.5">
+                {profileVisibility === 'public' ? 'Public' : 'Private'} profile
+                · Friend code, export &amp; deletion
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[var(--h-faint)] shrink-0" />
+        </button>
+      </section>
+
+      {/* Sign Out */}
+      <Button
+        id="account-signout-btn"
+        variant="danger"
+        size="lg"
+        fullWidth
+        disabled={sessionBusy}
+        onClick={() => void handleLogoutCurrent()}
+      >
+        <LogOut className="w-4 h-4" />
+        Sign Out
+      </Button>
+
+      {/* Sheet 1: Edit Profile & Body Stats */}
+      <Modal
+        id="account-profile-modal"
+        open={openSheet === 'profile'}
+        onClose={() => setOpenSheet(null)}
+        title="Edit Profile & Body Stats"
+        subtitle="Identity, vitals, training goal & social links"
+      >
+        <form onSubmit={handleSaveProfile} className="space-y-4">
+          {profileError && (
+            <div className="p-3 rounded-xl bg-[var(--h-accent-soft)] border border-[var(--h-accent)]/30 font-sans text-[12px] text-[var(--h-ink)]">
+              {profileError}
+            </div>
+          )}
+          {profileMessage && (
+            <div className="p-3 rounded-xl bg-[var(--h-done-bg)] border border-[var(--h-done-border)] font-sans text-[12px] font-medium text-[var(--h-done-text)] flex items-center gap-2">
+              <Check className="w-4 h-4 shrink-0" />
+              {profileMessage}
+            </div>
+          )}
+
+          {/* Identity */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="profile-display-name" className={labelClass}>
+                Display name
+              </label>
+              <input
+                id="profile-display-name"
+                type="text"
+                required
+                maxLength={60}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="profile-username" className={labelClass}>
+                Username (@handle)
+              </label>
+              <input
+                id="profile-username"
+                type="text"
+                required
+                maxLength={24}
+                value={username}
+                onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          {/* Gender / Title Style */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-sans text-[12px] font-semibold text-[var(--h-muted)]">
+                Title style
+              </span>
+              <span className="font-sans text-[11px] font-medium text-[var(--h-gold)] truncate">
+                {PROFILE_GENDER_OPTIONS.find((o) => o.value === gender)?.hint}
+              </span>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Gender and mythic title style"
+              className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] p-1"
+            >
+              {PROFILE_GENDER_OPTIONS.map((opt) => {
+                const active = gender === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    id={`profile-gender-${opt.value}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => {
+                      playForgeSound('ironTap');
+                      setGender(opt.value);
+                    }}
+                    className={[
+                      'min-h-9 px-2 py-1.5 rounded-lg font-sans text-[12px] font-semibold transition-all active:scale-95 cursor-pointer',
+                      active
+                        ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm border border-[var(--h-rule)]'
+                        : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                    ].join(' ')}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="font-sans text-[11px] text-[var(--h-faint)] leading-snug">
+              Tailors your Champion Epithet and auto-generated workout titles.
+            </p>
+          </div>
+
+          {/* Physical Vitals */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <label htmlFor="profile-age" className={labelClass}>
+                Age
+              </label>
+              <input
+                id="profile-age"
+                type="number"
+                inputMode="numeric"
+                min="13"
+                max="120"
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                placeholder="26"
+                className={numInputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="profile-height" className={labelClass}>
+                Height (cm)
+              </label>
+              <input
+                id="profile-height"
+                type="number"
+                inputMode="decimal"
+                step="0.5"
+                min="90"
+                max="260"
+                value={heightCm}
+                onChange={(e) => setHeightCm(e.target.value)}
+                placeholder="180"
+                className={numInputClass}
+              />
+              {heightCm.trim() !== '' &&
+                Number.isFinite(Number.parseFloat(heightCm)) &&
+                Number.parseFloat(heightCm) >= 90 &&
+                Number.parseFloat(heightCm) <= 260 && (
+                  <span className="block font-mono text-[10px] text-[var(--h-faint)] mt-1 tabular-nums">
+                    {formatHeightCm(
+                      Number.parseFloat(heightCm),
+                      unitPreference,
+                    )}
+                  </span>
+                )}
+            </div>
+            <div>
+              <label htmlFor="profile-bodyweight" className={labelClass}>
+                Weight ({unitPreference})
+              </label>
+              <input
+                id="profile-bodyweight"
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                min="20"
+                max="500"
+                value={bodyweight}
+                onChange={(e) => setBodyweight(e.target.value)}
+                placeholder="82"
+                className={numInputClass}
+              />
+            </div>
+          </div>
+
+          {/* Training Preferences */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label htmlFor="profile-unit" className={labelClass}>
+                Units
+              </label>
+              <HeraclesSelect
+                id="profile-unit"
+                value={unitPreference}
+                onChange={setUnitPreference}
+                options={PROFILE_UNIT_OPTIONS}
+                ariaLabel="Unit preference"
+                presentation="rollout"
+              />
+            </div>
+            <div>
+              <label htmlFor="profile-experience" className={labelClass}>
+                Experience
+              </label>
+              <HeraclesSelect
+                id="profile-experience"
+                value={experienceLevel}
+                onChange={setExperienceLevel}
+                options={PROFILE_EXPERIENCE_OPTIONS}
+                ariaLabel="Experience level"
+                presentation="rollout"
+              />
+            </div>
+            <div>
+              <label htmlFor="profile-goal" className={labelClass}>
+                Primary goal
+              </label>
+              <HeraclesSelect
+                id="profile-goal"
+                value={primaryGoal}
+                onChange={setPrimaryGoal}
+                options={PROFILE_GOAL_OPTIONS}
+                ariaLabel="Primary goal"
+                presentation="rollout"
+              />
+            </div>
+          </div>
+
+          {/* Location */}
+          <div>
+            <label
+              htmlFor="profile-address"
+              className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-1.5"
+            >
+              <MapPin className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+              Location
+            </label>
+            <input
+              id="profile-address"
+              type="text"
+              maxLength={120}
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Athens, Greece · Home Gym or City"
+              className={inputClass}
+            />
+          </div>
+
+          {/* Bio */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label
+                htmlFor="profile-bio"
+                className="font-sans text-[12px] font-semibold text-[var(--h-muted)]"
+              >
+                Bio
+              </label>
+              <span className="font-mono text-[10px] text-[var(--h-faint)] tabular-nums">
+                {bio.length} / 320
+              </span>
+            </div>
+            <textarea
+              id="profile-bio"
+              rows={2}
+              maxLength={320}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Training focus, PR goals, or motto..."
+              className="w-full p-3 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-sans text-base sm:text-[13px] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] resize-none focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent-soft)] transition-all"
+            />
+          </div>
+
+          {/* Hobbies */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label
+                htmlFor="profile-hobbies"
+                className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-muted)]"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[var(--h-gold)]" />
+                Hobbies &amp; interests
+              </label>
+              <span className="font-sans text-[11px] text-[var(--h-faint)]">
+                Comma-separated
+              </span>
+            </div>
+            <input
+              id="profile-hobbies"
+              type="text"
+              maxLength={240}
+              value={hobbies}
+              onChange={(e) => setHobbies(e.target.value)}
+              placeholder="Calisthenics, Trail Running, Boxing, Chess..."
+              className={inputClass}
+            />
+            {parseHobbiesList(hobbies).length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {parseHobbiesList(hobbies).map((hobby) => (
+                  <span
+                    key={hobby}
+                    className="px-2.5 py-0.5 rounded-full bg-[var(--h-band)] border border-[var(--h-rule)] font-sans text-[11px] font-medium text-[var(--h-ink-body)]"
+                  >
+                    {hobby}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Linked Socials */}
+          <SocialLinksPicker
+            key={socialPickerResetKey}
+            socialLinks={currentSocialLinks}
+            saving={profileSaving}
+            onCommit={handleCommitSocialLinks}
+            onPendingDraftChange={(draft) => {
+              pendingSocialDraftRef.current = draft;
+            }}
+          />
+
+          <Button
+            id="save-profile-btn"
+            type="submit"
+            sound="none"
+            fullWidth
+            size="lg"
+            disabled={profileSaving}
+          >
+            <Save className="w-4 h-4" />
+            {profileSaving ? 'Saving Profile...' : 'Save Profile'}
+          </Button>
+        </form>
+      </Modal>
+
+      {/* Sheet 2: Sign-In & Security */}
+      <Modal
+        id="account-security-modal"
+        open={openSheet === 'security'}
+        onClose={() => setOpenSheet(null)}
+        title="Sign-In & Security"
+        subtitle="Connected accounts, password & active sessions"
+      >
+        <div className="space-y-6">
+          {/* Connected Sign-In Methods */}
+          <div className="space-y-2.5">
+            <h4 className="font-sans text-[12px] font-semibold text-[var(--h-muted)]">
+              Sign-in methods
+            </h4>
+
+            <div className="p-3.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <Mail className="w-4 h-4 text-[var(--h-accent)] shrink-0" />
+                <div className="min-w-0">
+                  <span className="font-sans text-[13px] font-semibold text-[var(--h-ink)] block">
+                    Email &amp; Password
+                  </span>
+                  <span className="font-sans text-[11px] text-[var(--h-muted)] truncate block">
+                    {user.email}
+                  </span>
+                </div>
+              </div>
+              <span
+                className={[
+                  'px-2.5 py-0.5 rounded-full font-sans text-[11px] font-semibold border shrink-0',
+                  user.hasPassword
+                    ? 'bg-[var(--h-done-bg)] border-[var(--h-done-border)] text-[var(--h-done-text)]'
+                    : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)]',
+                ].join(' ')}
+              >
+                {user.hasPassword ? 'Active' : 'Not set'}
+              </span>
+            </div>
+
+            {providers.map((prov) => {
+              const linked = user.providers.includes(prov.provider);
+              const isAppleUnderConstruction =
+                prov.provider === 'apple' && !prov.configured && !linked;
+              if (isAppleUnderConstruction) {
+                return (
+                  <button
+                    key={prov.provider}
+                    id="account-oauth-apple-construction"
+                    type="button"
+                    onClick={() => handleConnectProvider(prov)}
+                    aria-label="Apple sign-in under construction"
+                    className="apple-construction-btn w-full rounded-xl overflow-hidden border transition-all active:scale-[0.99] cursor-pointer text-left"
+                  >
+                    <span
+                      className="apple-caution-tape w-full block"
+                      aria-hidden="true"
+                    />
+                    <div className="p-3.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <ProviderGlyph
+                          provider={prov.provider}
+                          className="w-4 h-4 text-[var(--h-muted)] opacity-75 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <span className="font-sans text-[13px] font-semibold text-[var(--h-muted)] line-through decoration-[var(--h-gold)] block">
+                            {prov.label}
+                          </span>
+                          <span className="font-sans text-[11px] text-[var(--h-gold)] block">
+                            Forging in workshop
+                          </span>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-sans text-[10px] font-semibold border bg-[var(--h-gold-bg)] border-[var(--h-gold-border)] text-[var(--h-gold)] shrink-0">
+                        <Construction className="w-3 h-3 shrink-0" />
+                        Under Construction
+                      </span>
+                    </div>
+                  </button>
+                );
+              }
+              return (
+                <div
+                  key={prov.provider}
+                  className="p-3.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] flex items-center justify-between gap-2"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <ProviderGlyph
+                      provider={prov.provider}
+                      className="w-4 h-4 text-[var(--h-ink)] shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <span className="font-sans text-[13px] font-semibold text-[var(--h-ink)] block">
+                        {prov.label}
+                      </span>
+                      <span className="font-sans text-[11px] text-[var(--h-muted)] block">
+                        {linked
+                          ? 'Connected to your account'
+                          : prov.provider === 'meta' && prov.configured
+                            ? 'Invited Meta Dev testers only'
+                            : prov.configured
+                              ? 'Ready to connect'
+                              : 'Not configured'}
+                      </span>
+                    </div>
+                  </div>
+                  {linked ? (
+                    <span className="px-2.5 py-0.5 rounded-full bg-[var(--h-done-bg)] border border-[var(--h-done-border)] text-[var(--h-done-text)] font-sans text-[11px] font-semibold shrink-0">
+                      Linked
+                    </span>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => handleConnectProvider(prov)}
+                    >
+                      <Link2 className="w-3.5 h-3.5" />
+                      {prov.configured ? 'Connect' : 'Setup'}
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Change / Set Password */}
+          <form
+            onSubmit={handleChangePassword}
+            className="pt-5 border-t border-[var(--h-rule-soft)] space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="font-sans text-[13px] font-bold text-[var(--h-ink)]">
+                {user.hasPassword ? 'Change Password' : 'Set Account Password'}
+              </h4>
+              <button
+                type="button"
+                onClick={() => setShowPasswords((v) => !v)}
+                className="inline-flex items-center gap-1 font-sans text-[12px] font-semibold text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
+              >
+                {showPasswords ? (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5" /> Hide
+                  </>
+                ) : (
+                  <>
+                    <Eye className="w-3.5 h-3.5" /> Show
+                  </>
+                )}
+              </button>
+            </div>
+
+            {pwError && (
+              <div className="p-3 rounded-xl bg-[var(--h-accent-soft)] border border-[var(--h-accent)]/30 font-sans text-[12px] text-[var(--h-ink)]">
+                {pwError}
+              </div>
+            )}
+            {pwMessage && (
+              <div className="p-3 rounded-xl bg-[var(--h-done-bg)] border border-[var(--h-done-border)] font-sans text-[12px] text-[var(--h-done-text)]">
+                {pwMessage}
+              </div>
+            )}
+
+            {user.hasPassword && (
+              <div>
+                <label htmlFor="pw-current" className={labelClass}>
+                  Current password
+                </label>
+                <input
+                  id="pw-current"
+                  type={showPasswords ? 'text' : 'password'}
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="pw-new" className={labelClass}>
+                New password
+              </label>
+              <input
+                id="pw-new"
+                type={showPasswords ? 'text' : 'password'}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Min 8 chars, 1 letter & 1 number"
+                className={inputClass}
+              />
+              <PasswordStrengthMeter password={newPassword} />
+            </div>
+
+            <Button
+              type="submit"
+              variant="secondary"
+              fullWidth
+              disabled={pwSaving}
+            >
+              <KeyRound className="w-4 h-4" />
+              {pwSaving
+                ? 'Updating...'
+                : 'Update Password & Revoke Other Sessions'}
+            </Button>
+          </form>
+
+          {/* Active Sessions */}
+          <div className="pt-5 border-t border-[var(--h-rule-soft)] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="font-sans text-[13px] font-bold text-[var(--h-ink)]">
+                Active Sessions ({sessions.length})
+              </h4>
+              {sessions.length > 1 && (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={sessionBusy}
+                  onClick={() => void handleLogoutOthers()}
+                >
+                  Sign Out Others
+                </Button>
+              )}
+            </div>
+
+            {sessionFeedback && (
+              <div className="p-2.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] font-sans text-[12px] text-[var(--h-ink)]">
+                {sessionFeedback}
+              </div>
+            )}
+
+            <ul className="space-y-2">
+              {sessions.map((s) => (
+                <li
+                  key={s.id}
+                  className="p-3 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] flex items-start justify-between gap-2.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <MonitorSmartphone className="w-3.5 h-3.5 text-[var(--h-accent)] shrink-0" />
+                      <span className="font-mono text-[11px] font-semibold text-[var(--h-ink)] truncate">
+                        {s.ipAddress}
+                      </span>
+                      {s.isCurrent && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-done-bg)] border border-[var(--h-done-border)] text-[var(--h-done-text)] font-sans text-[10px] font-semibold">
+                          This device
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-sans text-[11px] text-[var(--h-muted)] truncate mt-1">
+                      {s.userAgent}
+                    </p>
+                    <p className="font-mono text-[10px] text-[var(--h-faint)] mt-0.5 tabular-nums">
+                      Started {formatDate(s.createdAt)} · Expires{' '}
+                      {formatDate(s.expiresAt)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={sessionBusy}
+                    onClick={() => void handleRevokeSession(s.id)}
+                    aria-label="Revoke session"
+                    className="px-2.5 py-1.5 rounded-lg border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] font-sans text-[11px] font-semibold text-[var(--h-muted)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    Revoke
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Sheet 3: Privacy & Data */}
+      <Modal
+        id="account-privacy-modal"
+        open={openSheet === 'privacy'}
+        onClose={() => setOpenSheet(null)}
+        title="Privacy & Data"
+        subtitle="Profile visibility, friend code, export & deletion"
+      >
+        <div id="account-stronghold-section" className="space-y-5">
+          {/* Pantheon Visibility */}
+          <div className="space-y-2.5">
+            <span className="font-sans text-[12px] font-semibold text-[var(--h-muted)] block">
+              Pantheon visibility
+            </span>
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] p-1">
+              <button
+                id="visibility-public-btn"
+                type="button"
+                disabled={visibilityBusy}
+                onClick={() => void handleToggleVisibility('public')}
+                className={[
+                  'py-2 px-3 rounded-lg font-sans text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
+                  profileVisibility === 'public'
+                    ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm border border-[var(--h-rule)]'
+                    : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                ].join(' ')}
+              >
+                <Globe className="w-3.5 h-3.5 shrink-0" />
+                Public
+              </button>
+              <button
+                id="visibility-private-btn"
+                type="button"
+                disabled={visibilityBusy}
+                onClick={() => void handleToggleVisibility('private')}
+                className={[
+                  'py-2 px-3 rounded-lg font-sans text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
+                  profileVisibility === 'private'
+                    ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm border border-[var(--h-rule)]'
+                    : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                ].join(' ')}
+              >
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+                Private
+              </button>
+            </div>
+            <p className="font-sans text-[12px] text-[var(--h-muted)] leading-relaxed">
+              {profileVisibility === 'public'
+                ? 'Signed-in members can see your profile and training progress in the Pantheon.'
+                : 'Hidden from the Pantheon. Only friends with your secret ID-code can link and view your progress.'}
+            </p>
+          </div>
+
+          {/* Secret Friend Code */}
+          {user.friendCode && (
+            <div className="p-3.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-sans text-[11px] font-semibold text-[var(--h-muted)]">
+                  Your secret friend code
+                </span>
+                <span className="font-sans text-[11px] font-medium text-[var(--h-gold)]">
+                  Share with friends only
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <code
+                  id="my-secret-friend-code"
+                  className="font-mono text-sm font-bold tracking-[0.12em] text-[var(--h-ink)] select-all whitespace-nowrap"
+                >
+                  {user.friendCode}
+                </code>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    id="copy-friend-code-btn"
+                    type="button"
+                    onClick={() => void handleCopyFriendCode()}
+                    className="px-2.5 py-1.5 rounded-lg bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-accent)] font-sans text-[11px] font-semibold text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {codeCopied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[var(--h-done-accent)]" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                  <button
+                    id="rotate-friend-code-btn"
+                    type="button"
+                    disabled={codeBusy}
+                    onClick={() => void handleRotateFriendCode()}
+                    title="Generate a new secret ID-code"
+                    className="px-2.5 py-1.5 rounded-lg bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-accent)] font-sans text-[11px] font-semibold text-[var(--h-muted)] hover:text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${codeBusy ? 'animate-spin' : ''}`}
+                    />
+                    New
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {privacyFeedback && (
+            <p className="p-3 rounded-xl bg-[var(--h-done-bg)] border border-[var(--h-done-border)] font-sans text-[12px] text-[var(--h-done-text)]">
+              {privacyFeedback}
+            </p>
+          )}
+
+          {/* Data Export & Account Erasure */}
+          <div className="pt-4 border-t border-[var(--h-rule-soft)] space-y-3">
+            <div>
+              <h4 className="font-sans text-[13px] font-bold text-[var(--h-ink)]">
+                Data ownership &amp; security
+              </h4>
+              <p className="font-sans text-[12px] text-[var(--h-muted)] mt-1 leading-relaxed">
+                Passwords are scrypt-salted, sessions use SHA-256 HttpOnly
+                cookies, and you can export or erase all your data anytime.
+              </p>
+            </div>
+
+            {exportNotice && (
+              <div className="p-3 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)] font-sans text-[12px] text-[var(--h-ink)]">
+                {exportNotice}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <Button
+                id="account-export-data-btn"
+                variant="secondary"
+                size="md"
+                fullWidth
+                disabled={exportBusy}
+                sound="none"
+                onClick={() => void handleExportMyData()}
+              >
+                <Download className="w-4 h-4 text-[var(--h-accent)] shrink-0" />
+                {exportBusy ? 'Exporting...' : 'Export My Data (JSON)'}
+              </Button>
+              <Button
+                id="account-open-delete-modal-btn"
+                variant="danger"
+                size="md"
+                fullWidth
+                onClick={() => {
+                  setDeleteConfirm('');
+                  setDeletePassword('');
+                  setDeleteError(null);
+                  setOpenSheet(null);
+                  setDeleteModalOpen(true);
+                }}
+              >
+                <Trash2 className="w-4 h-4 shrink-0" />
+                Delete Account
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-[var(--h-rule-soft)] font-sans text-[12px] font-medium">
+              <a
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[var(--h-muted)] hover:text-[var(--h-ink)] underline underline-offset-4"
+              >
+                Privacy Policy
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href="/data-deletion"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[var(--h-muted)] hover:text-[var(--h-ink)] underline underline-offset-4"
+              >
+                Data Deletion Info
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Avatar Cropper */}
       {pendingCrop && (
         <AvatarCropModal
           key={pendingCrop.id}
@@ -718,865 +1644,37 @@ export function MyAccountView({
         />
       )}
 
-      {/* Brand Crest & Home Screen App Icon Selector */}
-      <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="w-12 h-12 rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] shadow-sm shrink-0 block">
-            <HeraclesLogo size={48} framed />
-          </span>
-          <div className="min-w-0">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
-              BRAND CREST // APP ICON
-            </span>
-            <h3 className="font-display text-sm sm:text-base font-extrabold uppercase text-[var(--h-ink)] truncate">
-              {activeShapeMeta.label} · {activePaletteMeta.label}
-            </h3>
-            <p className="font-mono text-[10px] text-[var(--h-muted)] truncate">
-              4 emblems × 4 colorways for app &amp; Home Screen
-            </p>
-          </div>
-        </div>
-        <Button
-          id="account-open-crest-picker-btn"
-          variant="secondary"
-          size="md"
-          className="shrink-0"
-          onClick={() => setCrestPickerOpen(true)}
-        >
-          Change
-        </Button>
-      </section>
-
+      {/* Brand Crest Picker */}
       <CrestPickerModal
         open={crestPickerOpen}
         onClose={() => setCrestPickerOpen(false)}
       />
 
-      {/* Section 1: Privacy Visibility & Secret Champion ID-Code */}
-      <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3.5">
-        <div className="border-b border-[var(--h-rule-soft)] pb-2">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
-            01 // PRIVACY &amp; CHAMPION SEAL
-          </span>
-          <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
-            Pantheon Visibility &amp; Secret ID-Code
-          </h3>
-        </div>
-
-        <div className="grid grid-cols-2 gap-1.5 bg-[var(--h-band)] border border-[var(--h-rule-strong)] p-1">
-          <button
-            id="visibility-public-btn"
-            type="button"
-            disabled={visibilityBusy}
-            onClick={() => void handleToggleVisibility('public')}
-            className={[
-              'py-2.5 px-2 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 transition-colors cursor-pointer',
-              profileVisibility === 'public'
-                ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
-                : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
-            ].join(' ')}
-          >
-            <Globe className="w-3.5 h-3.5 shrink-0" />
-            Public
-          </button>
-          <button
-            id="visibility-private-btn"
-            type="button"
-            disabled={visibilityBusy}
-            onClick={() => void handleToggleVisibility('private')}
-            className={[
-              'py-2.5 px-2 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 transition-colors cursor-pointer',
-              profileVisibility === 'private'
-                ? 'bg-[var(--h-badge-bg)] text-[var(--h-badge-ink)] chamfer-sm'
-                : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
-            ].join(' ')}
-          >
-            <Lock className="w-3.5 h-3.5 shrink-0" />
-            Private
-          </button>
-        </div>
-
-        <p className="font-mono text-[10px] text-[var(--h-muted)] leading-relaxed">
-          {profileVisibility === 'public'
-            ? 'PUBLIC: Signed-in Champions can see your profile and training progress in the Hall of Champions.'
-            : 'PRIVATE: Hidden from the Hall of Champions. Only Champions you share your secret ID-code with can link and view your progress.'}
-        </p>
-
-        {/* Secret ID-Code Display */}
-        {user.friendCode && (
-          <div className="p-3 bg-[var(--h-band)] border border-[var(--h-rule-strong)] space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]">
-                YOUR SECRET ID-CODE
-              </span>
-              <span className="font-mono text-[9px] uppercase text-[var(--h-gold)] font-bold">
-                SHARE WITH CHAMPIONS ONLY
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <code
-                id="my-secret-friend-code"
-                className="font-mono text-sm font-extrabold tracking-[0.12em] text-[var(--h-ink)] select-all whitespace-nowrap"
-              >
-                {user.friendCode}
-              </code>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  id="copy-friend-code-btn"
-                  type="button"
-                  onClick={() => void handleCopyFriendCode()}
-                  className="px-2.5 py-1.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-accent)] font-mono text-[10px] font-bold uppercase text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer"
-                >
-                  {codeCopied ? (
-                    <>
-                      <Check className="w-3 h-3 text-[var(--h-done-accent)]" />
-                      COPIED
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3 h-3" />
-                      COPY
-                    </>
-                  )}
-                </button>
-                <button
-                  id="rotate-friend-code-btn"
-                  type="button"
-                  disabled={codeBusy}
-                  onClick={() => void handleRotateFriendCode()}
-                  title="Generate a new secret ID-code"
-                  className="px-2 py-1.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-accent)] font-mono text-[10px] font-bold uppercase text-[var(--h-muted)] hover:text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                >
-                  <RefreshCw
-                    className={`w-3 h-3 ${codeBusy ? 'animate-spin' : ''}`}
-                  />
-                  NEW
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {privacyFeedback && (
-          <p className="p-2.5 bg-[var(--h-done-bg)] border border-[var(--h-done-border)] font-mono text-[10px] text-[var(--h-done-text)]">
-            {privacyFeedback}
-          </p>
-        )}
-      </section>
-
-      {/* Section 2: Champion Dossier, Vitals & Linked Socials */}
-      <form
-        onSubmit={handleSaveProfile}
-        className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-4"
-      >
-        <div className="flex items-center justify-between border-b border-[var(--h-rule-soft)] pb-2">
-          <div>
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
-              02 // CHAMPION DOSSIER
-            </span>
-            <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
-              Profile, Vitals &amp; Socials
-            </h3>
-          </div>
-        </div>
-
-        {profileError && (
-          <div className="p-2.5 bg-[var(--h-accent-soft)] border-l-4 border-l-[var(--h-accent)] font-mono text-[11px] text-[var(--h-ink)]">
-            {profileError}
-          </div>
-        )}
-        {profileMessage && (
-          <div className="p-2.5 bg-[var(--h-done-bg)] border border-[var(--h-done-border)] font-mono text-[11px] text-[var(--h-done-text)] flex items-center gap-1.5">
-            <Check className="w-3.5 h-3.5 shrink-0" />
-            {profileMessage}
-          </div>
-        )}
-
-        {/* Identity */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label
-              htmlFor="profile-display-name"
-              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-            >
-              CHAMPION NAME
-            </label>
-            <input
-              id="profile-display-name"
-              type="text"
-              required
-              maxLength={60}
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="profile-username"
-              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-            >
-              USERNAME (@HANDLE)
-            </label>
-            <input
-              id="profile-username"
-              type="text"
-              required
-              maxLength={24}
-              value={username}
-              onChange={(e) => setUsername(e.target.value.toLowerCase())}
-              className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
-            />
-          </div>
-        </div>
-
-        {/* Gender // Mythic Title Style */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]">
-              GENDER // TITLE STYLE
-            </span>
-            <span className="font-mono text-[9px] text-[var(--h-gold)] truncate">
-              {PROFILE_GENDER_OPTIONS.find((o) => o.value === gender)?.hint}
-            </span>
-          </div>
-          <div
-            role="radiogroup"
-            aria-label="Gender and mythic title style"
-            className="grid grid-cols-3 gap-1.5 bg-[var(--h-band)] border border-[var(--h-rule-strong)] p-1"
-          >
-            {PROFILE_GENDER_OPTIONS.map((opt) => {
-              const active = gender === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  id={`profile-gender-${opt.value}`}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    playForgeSound('ironTap');
-                    setGender(opt.value);
-                  }}
-                  className={[
-                    'min-h-10 px-2 py-1.5 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] transition-all active:scale-95 cursor-pointer',
-                    active
-                      ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
-                      : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
-                  ].join(' ')}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-          <p className="font-mono text-[9.5px] text-[var(--h-faint)] leading-snug">
-            Tailors your Champion Epithet &amp; auto-generated Stele workout titles. Neutral = prefer not to say.
-          </p>
-        </div>
-
-        {/* Physical Vitals: Age, Height, Weight */}
-        <div className="grid grid-cols-3 gap-2.5">
-          <div>
-            <label
-              htmlFor="profile-age"
-              className="block font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--h-muted)] mb-1"
-            >
-              AGE
-            </label>
-            <input
-              id="profile-age"
-              type="number"
-              inputMode="numeric"
-              min="13"
-              max="120"
-              value={age}
-              onChange={(e) => setAge(e.target.value)}
-              placeholder="26"
-              className="w-full h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] tabular-nums focus:outline-none focus:border-[var(--h-accent)]"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="profile-height"
-              className="block font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--h-muted)] mb-1"
-            >
-              HEIGHT (CM)
-            </label>
-            <input
-              id="profile-height"
-              type="number"
-              inputMode="decimal"
-              step="0.5"
-              min="90"
-              max="260"
-              value={heightCm}
-              onChange={(e) => setHeightCm(e.target.value)}
-              placeholder="180"
-              className="w-full h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] tabular-nums focus:outline-none focus:border-[var(--h-accent)]"
-            />
-            {heightCm.trim() !== '' &&
-              Number.isFinite(Number.parseFloat(heightCm)) &&
-              Number.parseFloat(heightCm) >= 90 &&
-              Number.parseFloat(heightCm) <= 260 && (
-                <span className="block font-mono text-[8.5px] text-[var(--h-faint)] mt-0.5 tabular-nums">
-                  {formatHeightCm(Number.parseFloat(heightCm), unitPreference)}
-                </span>
-              )}
-          </div>
-          <div>
-            <label
-              htmlFor="profile-bodyweight"
-              className="block font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--h-muted)] mb-1"
-            >
-              WEIGHT ({unitPreference.toUpperCase()})
-            </label>
-            <input
-              id="profile-bodyweight"
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              min="20"
-              max="500"
-              value={bodyweight}
-              onChange={(e) => setBodyweight(e.target.value)}
-              placeholder="82"
-              className="w-full h-10 px-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] tabular-nums focus:outline-none focus:border-[var(--h-accent)]"
-            />
-          </div>
-        </div>
-
-        {/* Training Preferences */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div>
-            <label
-              htmlFor="profile-unit"
-              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-            >
-              UNITS
-            </label>
-            <HeraclesSelect
-              id="profile-unit"
-              value={unitPreference}
-              onChange={setUnitPreference}
-              options={PROFILE_UNIT_OPTIONS}
-              ariaLabel="Unit preference"
-              presentation="rollout"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="profile-experience"
-              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-            >
-              EXPERIENCE
-            </label>
-            <HeraclesSelect
-              id="profile-experience"
-              value={experienceLevel}
-              onChange={setExperienceLevel}
-              options={PROFILE_EXPERIENCE_OPTIONS}
-              ariaLabel="Experience level"
-              presentation="rollout"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="profile-goal"
-              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-            >
-              PRIMARY GOAL
-            </label>
-            <HeraclesSelect
-              id="profile-goal"
-              value={primaryGoal}
-              onChange={setPrimaryGoal}
-              options={PROFILE_GOAL_OPTIONS}
-              ariaLabel="Primary goal"
-              presentation="rollout"
-            />
-          </div>
-        </div>
-
-        {/* Address / Location */}
-        <div>
-          <label
-            htmlFor="profile-address"
-            className="flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-          >
-            <MapPin className="w-3 h-3 text-[var(--h-accent)]" />
-            ADDRESS / LOCATION
-          </label>
-          <input
-            id="profile-address"
-            type="text"
-            maxLength={120}
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="Athens, Greece · Home Gym or City"
-            className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
-          />
-        </div>
-
-        {/* Champion Bio */}
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label
-              htmlFor="profile-bio"
-              className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]"
-            >
-              CHAMPION BIO
-            </label>
-            <span className="font-mono text-[9px] text-[var(--h-faint)] tabular-nums">
-              {bio.length} / 320
-            </span>
-          </div>
-          <textarea
-            id="profile-bio"
-            rows={2}
-            maxLength={320}
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            placeholder="Training focus, PR goals, or motto..."
-            className="w-full p-2.5 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] resize-none focus:outline-none focus:border-[var(--h-accent)]"
-          />
-        </div>
-
-        {/* Hobbies & Interests */}
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label
-              htmlFor="profile-hobbies"
-              className="flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]"
-            >
-              <Sparkles className="w-3 h-3 text-[var(--h-gold)]" />
-              HOBBIES &amp; INTERESTS
-            </label>
-            <span className="font-mono text-[9px] text-[var(--h-faint)] tabular-nums">
-              COMMA-SEPARATED
-            </span>
-          </div>
-          <input
-            id="profile-hobbies"
-            type="text"
-            maxLength={240}
-            value={hobbies}
-            onChange={(e) => setHobbies(e.target.value)}
-            placeholder="Calisthenics, Trail Running, Boxing, Chess, Coffee..."
-            className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
-          />
-          {parseHobbiesList(hobbies).length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {parseHobbiesList(hobbies).map((hobby) => (
-                <span
-                  key={hobby}
-                  className="px-2 py-0.5 bg-[var(--h-band)] border border-[var(--h-rule-strong)] font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-ink-body)]"
-                >
-                  {hobby}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Linked Socials Dropdown Picker */}
-        <SocialLinksPicker
-          key={socialPickerResetKey}
-          socialLinks={currentSocialLinks}
-          saving={profileSaving}
-          onCommit={handleCommitSocialLinks}
-          onPendingDraftChange={(draft) => {
-            pendingSocialDraftRef.current = draft;
-          }}
-        />
-
-        <Button
-          id="save-profile-btn"
-          type="submit"
-          sound="none"
-          fullWidth
-          disabled={profileSaving}
-        >
-          <Save className="w-4 h-4" />
-          {profileSaving ? 'Saving Champion Dossier...' : 'Save Champion Profile'}
-        </Button>
-      </form>
-
-      {/* Section 3: Connected Sign-In Methods */}
-      <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3">
-        <div className="border-b border-[var(--h-rule-soft)] pb-2">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
-            03 // CREDENTIALS & OAUTH
-          </span>
-          <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
-            Sign-In Methods
-          </h3>
-        </div>
-
-        <div className="space-y-2">
-          <div className="p-3 bg-[var(--h-band)] border border-[var(--h-rule)] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Mail className="w-4 h-4 text-[var(--h-accent)] shrink-0" />
-              <div className="min-w-0">
-                <span className="font-condensed text-sm font-extrabold uppercase text-[var(--h-ink)] block">
-                  Email & Password
-                </span>
-                <span className="font-mono text-[10px] text-[var(--h-muted)] truncate block">
-                  {user.email}
-                </span>
-              </div>
-            </div>
-            <span
-              className={[
-                'px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase border shrink-0',
-                user.hasPassword
-                  ? 'bg-[var(--h-done-bg)] border-[var(--h-done-border)] text-[var(--h-done-text)]'
-                  : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)]',
-              ].join(' ')}
-            >
-              {user.hasPassword ? 'ACTIVE' : 'NOT SET'}
-            </span>
-          </div>
-
-          {providers.map((prov) => {
-            const linked = user.providers.includes(prov.provider);
-            const isAppleUnderConstruction =
-              prov.provider === 'apple' && !prov.configured && !linked;
-            if (isAppleUnderConstruction) {
-              return (
-                <button
-                  key={prov.provider}
-                  id="account-oauth-apple-construction"
-                  type="button"
-                  onClick={() => handleConnectProvider(prov)}
-                  aria-label="Apple sign-in under construction"
-                  className="apple-construction-btn w-full border transition-all active:scale-[0.99] cursor-pointer text-left"
-                >
-                  <span
-                    className="apple-caution-tape w-full block"
-                    aria-hidden="true"
-                  />
-                  <div className="p-3 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <ProviderGlyph
-                        provider={prov.provider}
-                        className="w-4 h-4 text-[var(--h-muted)] opacity-75 shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <span className="font-condensed text-sm font-extrabold uppercase text-[var(--h-muted)] line-through decoration-[var(--h-gold)] block">
-                          {prov.label}
-                        </span>
-                        <span className="font-mono text-[9px] uppercase text-[var(--h-gold)] block">
-                          FORGING IN WORKSHOP
-                        </span>
-                      </div>
-                    </div>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[8.5px] font-extrabold uppercase tracking-wider border bg-[var(--h-gold-bg)] border-[var(--h-gold-border)] text-[var(--h-gold)] shrink-0">
-                      <Construction className="w-3 h-3 shrink-0" />
-                      UNDER CONSTRUCTION
-                    </span>
-                  </div>
-                </button>
-              );
-            }
-            return (
-              <div
-                key={prov.provider}
-                className="p-3 bg-[var(--h-band)] border border-[var(--h-rule)] flex items-center justify-between gap-2"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <ProviderGlyph
-                    provider={prov.provider}
-                    className="w-4 h-4 text-[var(--h-ink)] shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <span className="font-condensed text-sm font-extrabold uppercase text-[var(--h-ink)] block">
-                      {prov.label}
-                    </span>
-                    <span className="font-mono text-[9px] uppercase text-[var(--h-muted)] block">
-                      {linked
-                        ? 'LINKED TO THIS ACCOUNT'
-                        : prov.provider === 'meta' && prov.configured
-                          ? 'INVITED META DEV TESTERS ONLY'
-                          : prov.configured
-                            ? 'READY TO CONNECT'
-                            : 'ENV CREDENTIALS REQUIRED'}
-                    </span>
-                  </div>
-                </div>
-                {linked ? (
-                  <span className="px-2 py-0.5 bg-[var(--h-done-bg)] border border-[var(--h-done-border)] text-[var(--h-done-text)] font-mono text-[9px] font-extrabold uppercase shrink-0">
-                    LINKED
-                  </span>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => handleConnectProvider(prov)}
-                  >
-                    <Link2 className="w-3.5 h-3.5" />
-                    {prov.configured ? 'Connect' : 'Setup'}
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Section 4: Change Password */}
-      <form
-        onSubmit={handleChangePassword}
-        className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3"
-      >
-        <div className="flex items-center justify-between border-b border-[var(--h-rule-soft)] pb-2">
-          <div>
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
-              04 // IRON SEAL
-            </span>
-            <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
-              {user.hasPassword ? 'Change Password' : 'Set Account Password'}
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowPasswords((v) => !v)}
-            className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
-          >
-            {showPasswords ? (
-              <>
-                <EyeOff className="w-3.5 h-3.5" /> HIDE
-              </>
-            ) : (
-              <>
-                <Eye className="w-3.5 h-3.5" /> SHOW
-              </>
-            )}
-          </button>
-        </div>
-
-        {pwError && (
-          <div className="p-2.5 bg-[var(--h-accent-soft)] border-l-4 border-l-[var(--h-accent)] font-mono text-[11px] text-[var(--h-ink)]">
-            {pwError}
-          </div>
-        )}
-        {pwMessage && (
-          <div className="p-2.5 bg-[var(--h-done-bg)] border border-[var(--h-done-border)] font-mono text-[11px] text-[var(--h-done-text)]">
-            {pwMessage}
-          </div>
-        )}
-
-        {user.hasPassword && (
-          <div>
-            <label
-              htmlFor="pw-current"
-              className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-            >
-              CURRENT PASSWORD
-            </label>
-            <input
-              id="pw-current"
-              type={showPasswords ? 'text' : 'password'}
-              required
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)]"
-            />
-          </div>
-        )}
-
-        <div>
-          <label
-            htmlFor="pw-new"
-            className="block font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-          >
-            NEW PASSWORD
-          </label>
-          <input
-            id="pw-new"
-            type={showPasswords ? 'text' : 'password'}
-            required
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Min 8 chars, 1 letter & 1 number"
-            className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-xs text-[var(--h-ink)]"
-          />
-          <PasswordStrengthMeter password={newPassword} />
-        </div>
-
-        <Button type="submit" variant="secondary" fullWidth disabled={pwSaving}>
-          <KeyRound className="w-4 h-4" />
-          {pwSaving ? 'Updating...' : 'Update Password & Revoke Other Sessions'}
-        </Button>
-      </form>
-
-      {/* Section 5: Active Sessions */}
-      <section className="bg-[var(--h-surface)] border border-[var(--h-rule)] p-4 space-y-3">
-        <div className="flex items-end justify-between gap-2 border-b border-[var(--h-rule-soft)] pb-2">
-          <div>
-            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
-              05 // SESSION LEDGER
-            </span>
-            <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
-              Active Sessions ({sessions.length})
-            </h3>
-          </div>
-          {sessions.length > 1 && (
-            <Button
-              variant="danger"
-              size="sm"
-              disabled={sessionBusy}
-              onClick={() => void handleLogoutOthers()}
-            >
-              Sign Out Others
-            </Button>
-          )}
-        </div>
-
-        {sessionFeedback && (
-          <div className="p-2 bg-[var(--h-band)] border border-[var(--h-rule)] font-mono text-[10px] text-[var(--h-ink)]">
-            {sessionFeedback}
-          </div>
-        )}
-
-        <ul className="space-y-2">
-          {sessions.map((s) => (
-            <li
-              key={s.id}
-              className="p-3 bg-[var(--h-band)] border border-[var(--h-rule)] flex items-start justify-between gap-2.5"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <MonitorSmartphone className="w-3.5 h-3.5 text-[var(--h-accent)] shrink-0" />
-                  <span className="font-mono text-[10px] font-bold text-[var(--h-ink)] truncate">
-                    {s.ipAddress}
-                  </span>
-                  {s.isCurrent && (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-done-bg)] border border-[var(--h-done-border)] text-[var(--h-done-text)] font-mono text-[8px] font-extrabold uppercase">
-                      <ShieldCheck className="w-2.5 h-2.5" />
-                      THIS DEVICE
-                    </span>
-                  )}
-                </div>
-                <p className="font-mono text-[10px] text-[var(--h-muted)] truncate mt-1">
-                  {s.userAgent}
-                </p>
-                <p className="font-mono text-[9px] text-[var(--h-faint)] uppercase mt-0.5 tabular-nums">
-                  STARTED {formatDate(s.createdAt)} · EXPIRES {formatDate(s.expiresAt)}
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={sessionBusy}
-                onClick={() => void handleRevokeSession(s.id)}
-                aria-label="Revoke session"
-                className="px-2 py-1 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] font-mono text-[9px] font-bold uppercase text-[var(--h-muted)] inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                <Trash2 className="w-3 h-3" />
-                Revoke
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Section 6: Stronghold & Privacy (Data Export + Permanent Self-Deletion) */}
-      <section
-        id="account-stronghold-section"
-        className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-gold)] p-4 space-y-3"
-      >
-        <div className="border-b border-[var(--h-rule-soft)] pb-2">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-gold)] block">
-            06 // STRONGHOLD &amp; PRIVACY
-          </span>
-          <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
-            Data Ownership &amp; Account Erasure
-          </h3>
-          <p className="font-mono text-[10px] text-[var(--h-muted)] mt-1 leading-relaxed">
-            Your passwords are scrypt-salted, sessions use SHA-256 HttpOnly cookies,
-            and you own every workout you carve.
-          </p>
-        </div>
-
-        {exportNotice && (
-          <div className="p-2.5 bg-[var(--h-band)] border border-[var(--h-rule)] font-mono text-[10px] text-[var(--h-ink)]">
-            {exportNotice}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <Button
-            id="account-export-data-btn"
-            variant="secondary"
-            size="md"
-            fullWidth
-            disabled={exportBusy}
-            sound="none"
-            onClick={() => void handleExportMyData()}
-          >
-            <Download className="w-4 h-4 text-[var(--h-accent)] shrink-0" />
-            {exportBusy ? 'Exporting...' : 'Export My Data (JSON)'}
-          </Button>
-          <Button
-            id="account-open-delete-modal-btn"
-            variant="danger"
-            size="md"
-            fullWidth
-            onClick={() => {
-              setDeleteConfirm('');
-              setDeletePassword('');
-              setDeleteError(null);
-              setDeleteModalOpen(true);
-            }}
-          >
-            <Trash2 className="w-4 h-4 shrink-0" />
-            Delete Account
-          </Button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-[var(--h-rule-soft)] font-mono text-[10px] font-bold uppercase tracking-wider">
-          <a
-            href="/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[var(--h-muted)] hover:text-[var(--h-ink)] underline underline-offset-4"
-          >
-            Privacy Policy
-            <ExternalLink className="w-3 h-3" />
-          </a>
-          <a
-            href="/data-deletion"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[var(--h-muted)] hover:text-[var(--h-ink)] underline underline-offset-4"
-          >
-            Data Deletion Info
-            <ExternalLink className="w-3 h-3" />
-          </a>
-        </div>
-      </section>
-
+      {/* Permanent Account Deletion Modal */}
       <Modal
         id="delete-account-modal"
         open={deleteModalOpen}
         onClose={() => !deleteBusy && setDeleteModalOpen(false)}
-        title="Shatter Account Permanently?"
-        subtitle="IRREVERSIBLE ACTION // ALL DATA ERASED"
+        title="Delete Account Permanently?"
+        subtitle="Irreversible action · All data erased"
       >
-        <form onSubmit={(e) => void handleDeleteMyAccount(e)} className="space-y-4">
-          <div className="p-3 bg-[var(--h-danger-bg)] border border-[var(--h-danger-border)] flex items-start gap-2.5">
+        <form
+          onSubmit={(e) => void handleDeleteMyAccount(e)}
+          className="space-y-4"
+        >
+          <div className="p-3.5 rounded-xl bg-[var(--h-danger-bg)] border border-[var(--h-danger-border)] flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-[var(--h-danger-ink)] shrink-0 mt-0.5" />
-            <p className="font-mono text-[11px] text-[var(--h-danger-ink)] leading-relaxed">
-              This permanently erases your Champion profile, all active sessions,
-              all Stele workouts, forged Codex exercises, and Pantheon links.
-              Export a JSON backup first if you want to keep a copy.
+            <p className="font-sans text-[12px] text-[var(--h-danger-ink)] leading-relaxed">
+              This permanently erases your profile, all active sessions, all
+              saved workouts, custom exercises, and Pantheon links. Export a
+              JSON backup first if you want to keep a copy.
             </p>
           </div>
 
           {deleteError && (
             <div
               role="alert"
-              className="px-3 py-2 bg-[var(--h-accent-soft)] border-l-4 border-l-[var(--h-accent)] font-mono text-[11px] text-[var(--h-ink)]"
+              className="px-3.5 py-2.5 rounded-xl bg-[var(--h-accent-soft)] border border-[var(--h-accent)]/30 font-sans text-[12px] text-[var(--h-ink)]"
             >
               {deleteError}
             </div>
@@ -1584,11 +1682,8 @@ export function MyAccountView({
 
           {user.hasPassword && (
             <div>
-              <label
-                htmlFor="delete-account-password"
-                className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-              >
-                CURRENT PASSWORD *
+              <label htmlFor="delete-account-password" className={labelClass}>
+                Current password
               </label>
               <input
                 id="delete-account-password"
@@ -1597,17 +1692,14 @@ export function MyAccountView({
                 value={deletePassword}
                 onChange={(e) => setDeletePassword(e.target.value)}
                 required
-                className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+                className={inputClass}
               />
             </div>
           )}
 
           <div>
-            <label
-              htmlFor="delete-account-confirm"
-              className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
-            >
-              TYPE <span className="text-[var(--h-accent)]">DELETE</span> TO CONFIRM *
+            <label htmlFor="delete-account-confirm" className={labelClass}>
+              Type <span className="text-[var(--h-accent)] font-bold">DELETE</span> to confirm
             </label>
             <input
               id="delete-account-confirm"
@@ -1617,7 +1709,7 @@ export function MyAccountView({
               onChange={(e) => setDeleteConfirm(e.target.value)}
               placeholder="DELETE"
               required
-              className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+              className={`${inputClass} uppercase font-mono`}
             />
           </div>
 
@@ -1638,7 +1730,7 @@ export function MyAccountView({
               className="flex-1"
               disabled={deleteBusy}
             >
-              {deleteBusy ? 'Erasing...' : 'Erase Forever'}
+              {deleteBusy ? 'Deleting...' : 'Delete Forever'}
             </Button>
           </div>
         </form>

@@ -22,22 +22,22 @@ const DEFAULT_VARIANT_SOUND: Record<ButtonVariant, ForgeSound> = {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--h-accent)] text-[var(--h-accent-ink)] hover:bg-[var(--h-accent-hover)] active:opacity-90 chamfer-sm',
+    'bg-[var(--h-accent)] text-[var(--h-accent-ink)] hover:bg-[var(--h-accent-hover)] active:opacity-90 shadow-sm shadow-black/10',
   secondary:
-    'bg-[var(--h-surface)] text-[var(--h-ink)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] hover:bg-[var(--h-hover)] active:bg-[var(--h-band)]',
+    'bg-[var(--h-surface)] text-[var(--h-ink)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)]/40 hover:bg-[var(--h-hover)] active:bg-[var(--h-band)]',
   ghost:
     'bg-transparent text-[var(--h-ink-body)] hover:bg-[var(--h-band)] hover:text-[var(--h-ink)]',
   danger:
-    'bg-[var(--h-band)] text-[var(--h-ink-body)] border border-[var(--h-rule-strong)] hover:bg-[var(--h-accent-soft)] hover:text-[var(--h-accent)] hover:border-[var(--h-accent-border)]',
+    'bg-[var(--h-surface)] text-[var(--h-accent)] border border-[var(--h-rule-strong)] hover:bg-[var(--h-accent-soft)] hover:border-[var(--h-accent-border)]',
   success:
-    'bg-[var(--h-badge-bg)] text-[var(--h-badge-ink)] hover:opacity-90 active:opacity-80 chamfer-sm',
+    'bg-[var(--h-badge-bg)] text-[var(--h-badge-ink)] hover:opacity-90 active:opacity-80 shadow-sm shadow-black/10',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-3 text-xs font-bold uppercase tracking-[0.12em] gap-1.5',
-  md: 'min-h-11 px-4 text-sm font-bold uppercase tracking-[0.12em] gap-2',
-  lg: 'min-h-13 px-5 text-base font-extrabold uppercase tracking-[0.14em] gap-2',
-  icon: 'h-11 w-11 p-0',
+  sm: 'min-h-9 px-3 rounded-lg text-xs font-semibold gap-1.5',
+  md: 'min-h-11 px-4 rounded-xl text-sm font-semibold gap-2',
+  lg: 'min-h-12 px-5 rounded-xl text-[15px] font-semibold gap-2',
+  icon: 'h-11 w-11 p-0 rounded-xl',
 };
 
 export function Button({
@@ -65,7 +65,7 @@ export function Button({
       disabled={disabled}
       onClick={handleClick}
       className={[
-        'inline-flex items-center justify-center select-none transition-all duration-150 active:scale-[0.985] cursor-pointer font-condensed',
+        'inline-flex items-center justify-center select-none transition-all duration-150 active:scale-[0.98] cursor-pointer font-sans',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--h-canvas)]',
         'disabled:opacity-40 disabled:pointer-events-none',
         VARIANT_CLASSES[variant],

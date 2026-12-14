@@ -108,9 +108,9 @@ export function NumericInput({
       onBlur={handleBlur}
       onChange={(e) => handleChange(e.target.value)}
       className={[
-        'w-full h-11 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-b-2 px-1.5 text-center',
+        'w-full h-11 rounded-xl bg-[var(--h-surface)] border border-[var(--h-rule-strong)] px-1.5 text-center',
         'font-mono text-base sm:text-sm font-bold text-[var(--h-ink)] tabular-nums placeholder:text-[var(--h-faint)]',
-        'focus:outline-none focus:border-[var(--h-accent)] focus:bg-[var(--h-input-focus)] transition-colors',
+        'focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent)]/15 focus:bg-[var(--h-input-focus)] transition-all',
         'disabled:opacity-45',
         className,
       ]

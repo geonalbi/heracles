@@ -135,11 +135,11 @@ export function CustomExerciseModal({
       id="custom-exercise-modal"
       open={open}
       onClose={handleClose}
-      title={isEditing ? 'Re-Forge Trial' : 'Forge Custom Trial'}
+      title={isEditing ? 'Edit Exercise' : 'New Exercise'}
       subtitle={
         isEditing
-          ? 'AMEND YOUR INSCRIPTION IN THE PUBLIC CODEX'
-          : 'INSCRIBE A NEW TRIAL INTO THE CODEX'
+          ? 'Update your custom exercise in the public catalog'
+          : 'Add a custom exercise to the public catalog'
       }
       footer={
         <div className="flex items-center gap-2.5">
@@ -160,12 +160,10 @@ export function CustomExerciseModal({
             className="flex-1"
           >
             {saving
-              ? isEditing
-                ? 'Saving...'
-                : 'Forging...'
+              ? 'Saving...'
               : isEditing
                 ? 'Save Changes'
-                : 'Forge Trial'}
+                : 'Create Exercise'}
           </Button>
         </div>
       }
@@ -176,7 +174,7 @@ export function CustomExerciseModal({
         className="space-y-4"
       >
         {error && (
-          <div className="px-3 py-2.5 bg-[var(--h-danger-bg)] border-l-4 border-l-[var(--h-accent)] font-mono text-[11px] text-[var(--h-danger-ink)]">
+          <div className="px-3.5 py-2.5 rounded-xl bg-[var(--h-danger-bg)] border border-[var(--h-danger-border)] font-sans text-[12px] text-[var(--h-danger-ink)]">
             {error}
           </div>
         )}
@@ -184,9 +182,9 @@ export function CustomExerciseModal({
         <div>
           <label
             htmlFor="custom-exercise-name"
-            className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-1.5"
+            className="block font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-1.5"
           >
-            TRIAL NAME *
+            Exercise name
           </label>
           <input
             id="custom-exercise-name"
@@ -199,7 +197,7 @@ export function CustomExerciseModal({
               if (error) setError(null);
             }}
             placeholder="e.g., Landmine Press"
-            className="w-full h-11 px-3 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-b-2 font-mono text-base sm:text-sm text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
+            className="w-full h-11 px-3.5 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-sans text-base sm:text-[13px] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent-soft)] transition-all"
           />
         </div>
 
@@ -207,9 +205,9 @@ export function CustomExerciseModal({
           <div>
             <label
               htmlFor="custom-exercise-muscle"
-              className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-1.5"
+              className="block font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-1.5"
             >
-              PRIMARY MUSCLE *
+              Primary muscle
             </label>
             <HeraclesSelect
               id="custom-exercise-muscle"
@@ -218,7 +216,7 @@ export function CustomExerciseModal({
               options={MUSCLE_SELECT_OPTIONS}
               ariaLabel="Primary muscle group"
               sheetTitle="Primary Muscle"
-              sheetSubtitle="SELECT PRIMARY TARGET"
+              sheetSubtitle="Select primary target"
               presentation="sheet"
               columns={2}
               className="h-11"
@@ -228,9 +226,9 @@ export function CustomExerciseModal({
           <div>
             <label
               htmlFor="custom-exercise-equipment"
-              className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-1.5"
+              className="block font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-1.5"
             >
-              EQUIPMENT *
+              Equipment
             </label>
             <HeraclesSelect
               id="custom-exercise-equipment"
@@ -239,7 +237,7 @@ export function CustomExerciseModal({
               options={EQUIPMENT_SELECT_OPTIONS}
               ariaLabel="Equipment type"
               sheetTitle="Equipment"
-              sheetSubtitle="SELECT IMPLEMENT OR MACHINE"
+              sheetSubtitle="Select equipment or machine"
               presentation="sheet"
               columns={2}
               className="h-11"
@@ -248,8 +246,8 @@ export function CustomExerciseModal({
         </div>
 
         <div>
-          <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-2">
-            SECONDARY ARMOR (OPTIONAL)
+          <span className="block font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-2">
+            Secondary muscles (optional)
           </span>
           <div className="flex flex-wrap gap-1.5">
             {MUSCLE_GROUPS.filter((m) => m !== primaryMuscle).map((muscle) => {
@@ -260,7 +258,7 @@ export function CustomExerciseModal({
                   type="button"
                   onClick={() => toggleSecondary(muscle)}
                   className={[
-                    'px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-all duration-150 active:scale-95 cursor-pointer border',
+                    'px-3 py-1.5 rounded-full font-sans text-[12px] font-semibold transition-all duration-150 active:scale-95 cursor-pointer border',
                     selected
                       ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
                       : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
@@ -276,9 +274,9 @@ export function CustomExerciseModal({
         <div>
           <label
             htmlFor="custom-exercise-instructions"
-            className="block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)] mb-1.5"
+            className="block font-sans text-[12px] font-semibold text-[var(--h-muted)] mb-1.5"
           >
-            EXECUTION DOCTRINE (OPTIONAL)
+            Instructions (optional)
           </label>
           <textarea
             id="custom-exercise-instructions"
@@ -287,7 +285,7 @@ export function CustomExerciseModal({
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
             placeholder="Setup position, cues, or tempo notes..."
-            className="w-full p-3 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] resize-none"
+            className="w-full p-3 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-sans text-base sm:text-[13px] text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] focus:ring-2 focus:ring-[var(--h-accent-soft)] resize-none transition-all"
           />
         </div>
       </form>

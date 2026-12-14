@@ -83,31 +83,31 @@ export function WorkoutExerciseCard({
 
   return (
     <section className="bg-[var(--h-canvas)] py-4">
-      {/* Ruled Exercise Header with Editorial Index */}
+      {/* Clean Exercise Header */}
       <div className="safe-x pb-2.5 flex items-start justify-between gap-2">
         <div className="flex items-start gap-2.5 min-w-0 flex-1">
-          <span className="font-condensed text-2xl sm:text-3xl font-extrabold text-[var(--h-accent)] leading-none tabular-nums shrink-0 mt-0.5">
-            {String(index).padStart(2, '0')}
+          <span className="h-7 w-7 rounded-lg bg-[var(--h-accent-soft)] text-[var(--h-accent)] font-mono text-xs font-bold flex items-center justify-center tabular-nums shrink-0 mt-0.5">
+            {index}
           </span>
           <div className="min-w-0 flex-1">
             <h2 className={getExerciseNameClass(exercise.exerciseName, 'hero')}>
               {exercise.exerciseName}
             </h2>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)]">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-1 font-sans text-xs text-[var(--h-muted)]">
               <span>{exercise.primaryMuscle}</span>
-              <span className="text-[var(--h-faint)]">/</span>
+              <span className="text-[var(--h-faint)]">·</span>
               <span>{exercise.equipment}</span>
               {completedCount > 0 && (
                 <>
-                  <span className="text-[var(--h-faint)]">/</span>
-                  <span className="text-[var(--h-gold)] font-bold tabular-nums">
+                  <span className="text-[var(--h-faint)]">·</span>
+                  <span className="font-mono text-[11px] text-[var(--h-ink)] font-semibold tabular-nums">
                     {formatVolume(exerciseVolume)}
                   </span>
                 </>
               )}
               {exercisePRCount > 0 && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] text-[9px] font-extrabold">
-                  <LaurelMedalIcon className="w-3.5 h-3.5 shrink-0" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] font-sans text-[10px] font-bold">
+                  <LaurelMedalIcon className="w-3 h-3 shrink-0" />
                   {exercisePRCount === 1 ? 'PB' : `${exercisePRCount} PBs`}
                 </span>
               )}
@@ -122,20 +122,19 @@ export function WorkoutExerciseCard({
             onRemoveExercise();
           }}
           aria-label={`Remove ${exercise.exerciseName} from workout`}
-          className="h-11 min-w-11 px-2 border border-transparent hover:border-[var(--h-rule-strong)] inline-flex items-center justify-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-hover)] active:scale-95 transition-all cursor-pointer shrink-0"
+          className="h-9 w-9 rounded-full inline-flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-accent)] hover:bg-[var(--h-band)] active:scale-95 transition-all cursor-pointer shrink-0"
         >
           <X className="w-4 h-4" />
-          <span className="sr-only sm:not-sr-only">Remove</span>
         </button>
       </div>
 
       {/* Previous Session Reference Bar */}
       {lastPerformance && (
-        <div className="mx-5 mb-2 px-2.5 py-1.5 border-l-2 border-l-[var(--h-gold)] bg-[var(--h-band)] flex items-center gap-2 font-mono text-[10px] text-[var(--h-muted)]">
-          <History className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
+        <div className="mx-5 mb-2 px-3 py-1.5 rounded-xl bg-[var(--h-band)] flex items-center gap-2 font-sans text-xs text-[var(--h-muted)]">
+          <History className="w-3.5 h-3.5 text-[var(--h-muted)] shrink-0" />
           <span className="truncate">
-            PREV ({formatWorkoutDate(lastPerformance.workoutDate)}):{' '}
-            <strong className="text-[var(--h-ink)] tabular-nums">
+            Last ({formatWorkoutDate(lastPerformance.workoutDate)}):{' '}
+            <strong className="font-mono text-[11px] text-[var(--h-ink)] tabular-nums">
               {lastPerformance.sets
                 .slice(0, 3)
                 .map((s) => `${formatWeight(s.weightKg)}×${s.reps}`)
@@ -146,19 +145,19 @@ export function WorkoutExerciseCard({
         </div>
       )}
 
-      {/* Live PR Hunter Target Nudge */}
+      {/* Live PR Target Nudge */}
       {prTarget && !prTarget.alreadyCrushedToday && (
         <div
           data-pr-hunter-strip="true"
-          className="mx-5 mb-2.5 px-2.5 py-2 border border-dashed border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] flex items-center justify-between gap-2"
+          className="mx-5 mb-2.5 px-3 py-2 rounded-xl border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] flex items-center justify-between gap-2"
         >
-          <div className="flex items-start gap-1.5 min-w-0 flex-1">
+          <div className="flex items-start gap-2 min-w-0 flex-1">
             <Crosshair className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <span className="font-mono text-[8.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--h-gold)] block leading-tight">
-                PR HUNTER → {prTarget.unlocksLabel}
+              <span className="font-sans text-[11px] font-semibold text-[var(--h-gold)] block leading-tight">
+                PR Target · {prTarget.unlocksLabel}
               </span>
-              <span className="font-mono text-[10.5px] font-extrabold text-[var(--h-ink)] tabular-nums leading-snug block break-words">
+              <span className="font-mono text-xs font-bold text-[var(--h-ink)] tabular-nums leading-snug block break-words">
                 {prTarget.headline}
               </span>
             </div>
@@ -174,7 +173,7 @@ export function WorkoutExerciseCard({
                   prTarget.suggestedReps,
                 );
               }}
-              className="min-h-8 px-2 py-1 bg-[var(--h-gold)] text-[#1a1308] font-mono text-[9px] font-extrabold uppercase tracking-wider active:scale-95 transition-all cursor-pointer shrink-0"
+              className="min-h-8 px-3 py-1 rounded-lg bg-[var(--h-gold)] text-[#1a1308] font-sans text-xs font-semibold active:scale-95 transition-all cursor-pointer shrink-0"
             >
               Load
             </button>
@@ -182,13 +181,13 @@ export function WorkoutExerciseCard({
         </div>
       )}
 
-      {/* Telemetry Table Header */}
-      <div className="grid grid-cols-[44px_minmax(48px,1fr)_68px_60px_44px] items-center gap-1.5 safe-x pb-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)]">
-        <span className="text-center">SET</span>
-        <span className="text-center">PREV</span>
-        <span className="text-center">KG</span>
-        <span className="text-center">REPS</span>
-        <span className="text-center">OK</span>
+      {/* Clean Column Labels */}
+      <div className="grid grid-cols-[44px_minmax(48px,1fr)_68px_60px_44px] items-center gap-1.5 safe-x pb-1.5 font-sans text-[11px] font-semibold text-[var(--h-muted)]">
+        <span className="text-center">Set</span>
+        <span className="text-center">Prev</span>
+        <span className="text-center">kg</span>
+        <span className="text-center">Reps</span>
+        <span className="text-center">Done</span>
       </div>
 
       {/* Set Rows */}
@@ -212,8 +211,8 @@ export function WorkoutExerciseCard({
         })}
       </div>
 
-      {/* Tactical Set Controls: Add Set + Plate Loader + Warmup Ramp */}
-      <div className="safe-x flex items-center gap-1.5">
+      {/* Set Controls: Add Set + Plate Calculator + Warmup */}
+      <div className="safe-x flex items-center gap-2">
         <Button
           variant="secondary"
           size="md"
@@ -221,7 +220,7 @@ export function WorkoutExerciseCard({
           className="flex-1"
           onClick={onAddSet}
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-4 h-4" />
           Add Set
         </Button>
 
@@ -232,11 +231,11 @@ export function WorkoutExerciseCard({
             playForgeSound('click');
             setPlateCalcOpen(true);
           }}
-          title="Olympic barbell plate loader"
+          title="Barbell plate calculator"
           aria-label={`Open plate calculator for ${exercise.exerciseName}`}
-          className="min-h-11 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[10px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
+          className="min-h-11 px-3 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-ink)]/40 active:scale-95 transition-all font-sans text-xs font-semibold text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
         >
-          <IronPlatesIcon className="w-4 h-4 text-[var(--h-accent)]" />
+          <IronPlatesIcon className="w-4 h-4 text-[var(--h-muted)]" />
           Plates
         </button>
 
@@ -248,12 +247,12 @@ export function WorkoutExerciseCard({
               playForgeSound('addPlate');
               onAddWarmupRamp();
             }}
-            title="Prepend 3 progressive warmup sets (50%, 70%, 85%)"
-            aria-label={`Add warmup ramp for ${exercise.exerciseName}`}
-            className="min-h-11 px-2.5 border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] hover:border-[var(--h-gold)] text-[var(--h-gold)] active:scale-95 transition-all font-mono text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer shrink-0"
+            title="Add 3 progressive warmup sets (50%, 70%, 85%)"
+            aria-label={`Add warmup sets for ${exercise.exerciseName}`}
+            className="min-h-11 px-3 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-gold-border)] hover:text-[var(--h-gold)] text-[var(--h-ink)] active:scale-95 transition-all font-sans text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <Flame className="w-3.5 h-3.5" />
-            Ramp
+            <Flame className="w-3.5 h-3.5 text-[var(--h-gold)]" />
+            Warmup
           </button>
         )}
       </div>

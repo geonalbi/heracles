@@ -62,11 +62,11 @@ export function AgoraHubView({
 
   return (
     <div>
-      {/* Crisp Sub-Navigation (Oracle / OAuth & DB is Admin-Only) */}
-      <div className="px-4 py-2.5 border-b border-[var(--h-rule)] bg-[var(--h-band)]">
+      {/* Clean Segmented Sub-Navigation (Oracle is Admin-Only) */}
+      <div className="px-4 py-3 border-b border-[var(--h-rule-soft)] bg-[var(--h-surface)]">
         <div
           className={[
-            'grid gap-1 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] p-1',
+            'grid gap-1 bg-[var(--h-band)] border border-[var(--h-rule)] rounded-xl p-1',
             isAdmin ? 'grid-cols-3' : 'grid-cols-2',
           ].join(' ')}
         >
@@ -78,9 +78,9 @@ export function AgoraHubView({
               onSubTabChange('account');
             }}
             className={[
-              'py-2 px-1 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] transition-colors cursor-pointer flex items-center justify-center gap-1',
+              'py-2 px-2 rounded-lg font-sans text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5',
               effectiveSubTab === 'account'
-                ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
+                ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm'
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
             ].join(' ')}
           >
@@ -96,9 +96,9 @@ export function AgoraHubView({
               onSubTabChange('pantheon');
             }}
             className={[
-              'py-2 px-1 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] transition-colors cursor-pointer flex items-center justify-center gap-1',
+              'py-2 px-2 rounded-lg font-sans text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5',
               effectiveSubTab === 'pantheon'
-                ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
+                ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm'
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
             ].join(' ')}
           >
@@ -116,9 +116,9 @@ export function AgoraHubView({
                 onRefreshStats();
               }}
               className={[
-                'py-2 px-1 font-condensed text-xs font-extrabold uppercase tracking-[0.12em] transition-colors cursor-pointer flex items-center justify-center gap-1',
+                'py-2 px-2 rounded-lg font-sans text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5',
                 effectiveSubTab === 'oracle'
-                  ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] chamfer-sm'
+                  ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm'
                   : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
               ].join(' ')}
             >

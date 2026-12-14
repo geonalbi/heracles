@@ -116,15 +116,17 @@ export function ReportsView({
 
   return (
     <div className="pb-6">
-      {/* Editorial Header Band */}
-      <header className="safe-x pt-4 pb-3 bg-[var(--h-canvas)] space-y-1">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
-          ATLAS // BURDEN OF THE HEAVENS
-        </span>
+      {/* Clean Atlas Header */}
+      <header className="safe-x pt-4 pb-3 bg-[var(--h-surface)] border-b border-[var(--h-rule-soft)]">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-display text-lg sm:text-2xl font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-[1.08] min-w-0 flex-1">
-            Feats &amp; Telemetry
-          </h1>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-sans text-xl font-bold tracking-[-0.015em] text-[var(--h-ink)] leading-tight">
+              Atlas Stats
+            </h1>
+            <p className="font-sans text-xs text-[var(--h-muted)] mt-0.5">
+              Consistency, volume &amp; muscle balance
+            </p>
+          </div>
 
           <button
             id="copy-report-summary-btn"
@@ -134,36 +136,36 @@ export function ReportsView({
               (mode === 'monthly' && monthlyReport.totalWorkouts === 0) ||
               (mode === 'annual' && annualReport.totalWorkouts === 0)
             }
-            className="h-11 px-3.5 shrink-0 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-ink)] active:scale-95 text-[var(--h-ink)] font-mono text-[10px] font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 disabled:opacity-35 transition-all cursor-pointer"
+            className="h-9 px-3 shrink-0 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-canvas)] hover:border-[var(--h-ink)]/40 active:scale-95 text-[var(--h-ink)] font-sans text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-35 transition-all cursor-pointer"
           >
             {copied ? (
               <>
                 <Check className="w-3.5 h-3.5 text-[var(--h-done-accent)]" />
-                COPIED
+                Copied
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-[var(--h-accent)]" />
-                SCROLL
+                <Copy className="w-3.5 h-3.5 text-[var(--h-muted)]" />
+                Copy
               </>
             )}
           </button>
         </div>
       </header>
 
-      {/* Dynamic Atlas-Forged Champion Epithet Banner */}
+      {/* Champion Epithet Card */}
       <section
         id="atlas-champion-title-card"
-        className="safe-x pb-3 bg-[var(--h-canvas)]"
+        className="safe-x pt-4 pb-3 bg-[var(--h-canvas)]"
       >
-        <div className="border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-gold)] bg-[var(--h-surface)] p-3 space-y-1.5">
+        <div className="rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center flex-wrap gap-1.5 min-w-0">
-              <span className="inline-flex items-center gap-1 font-mono text-[9px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-gold)]">
-                <Crown className="w-3 h-3 shrink-0" />
-                CHAMPION EPITHET
+              <span className="inline-flex items-center gap-1 font-sans text-xs font-semibold text-[var(--h-gold)]">
+                <Crown className="w-3.5 h-3.5 shrink-0" />
+                Champion Epithet
               </span>
-              <span className="px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] font-mono text-[8.5px] font-extrabold uppercase tracking-wider text-[var(--h-gold)]">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--h-gold-bg)] font-sans text-[10px] font-semibold text-[var(--h-gold)]">
                 {championTitle.badge}
               </span>
             </div>
@@ -175,31 +177,31 @@ export function ReportsView({
                   playForgeSound('ironTap');
                   setRoastOpen(true);
                 }}
-                className="min-h-8 px-2.5 py-1 border border-[var(--h-accent-border)] bg-[var(--h-accent-soft)] hover:bg-[var(--h-accent)] text-[var(--h-accent)] hover:text-[var(--h-accent-ink)] active:scale-95 transition-all font-mono text-[9px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="h-8 px-2.5 rounded-full border border-[var(--h-accent-border)] bg-[var(--h-accent-soft)] hover:bg-[var(--h-accent)] text-[var(--h-accent)] hover:text-[var(--h-accent-ink)] active:scale-95 transition-all font-sans text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
-                <Flame className="w-3 h-3 shrink-0" />
+                <Flame className="w-3.5 h-3.5 shrink-0" />
                 Roast Me
               </button>
             )}
           </div>
           <p
             id="atlas-champion-title-text"
-            className="font-display text-[13px] sm:text-base font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-snug break-words"
+            className="font-display text-base sm:text-lg font-extrabold text-[var(--h-ink)] leading-snug break-words"
           >
             &ldquo;{championTitle.title}&rdquo;
           </p>
-          <p className="font-mono text-[10px] text-[var(--h-muted)] leading-snug break-words">
+          <p className="font-sans text-xs text-[var(--h-muted)] leading-snug break-words">
             {championTitle.subtitle}
           </p>
         </div>
       </section>
 
-      {/* Architectural Inset Mode Switcher (safe from curved-edge gesture zones) */}
-      <div className="safe-x py-2 border-t border-[var(--h-rule)] bg-[var(--h-canvas)]">
+      {/* Clean Segmented Period Switcher */}
+      <div className="safe-x pb-3 bg-[var(--h-canvas)]">
         <div
           role="tablist"
           aria-label="Report period mode"
-          className="grid grid-cols-2 border border-[var(--h-rule-strong)] bg-[var(--h-surface)]"
+          className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-[var(--h-rule)] bg-[var(--h-band)]"
         >
           <button
             id="report-mode-monthly"
@@ -213,13 +215,13 @@ export function ReportsView({
               }
             }}
             className={[
-              'h-11 font-condensed text-sm font-extrabold uppercase tracking-[0.14em] border-r border-[var(--h-rule)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-ink)]',
+              'h-9 rounded-lg font-sans text-xs font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-accent)]',
               mode === 'monthly'
-                ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)]'
-                : 'bg-[var(--h-surface)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm'
+                : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
             ].join(' ')}
           >
-            Monthly Scroll
+            Monthly
           </button>
           <button
             id="report-mode-annual"
@@ -233,13 +235,13 @@ export function ReportsView({
               }
             }}
             className={[
-              'h-11 font-condensed text-sm font-extrabold uppercase tracking-[0.14em] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-ink)]',
+              'h-9 rounded-lg font-sans text-xs font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-accent)]',
               mode === 'annual'
-                ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)]'
-                : 'bg-[var(--h-surface)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm'
+                : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
             ].join(' ')}
           >
-            Annual Monolith
+            Annual
           </button>
         </div>
       </div>

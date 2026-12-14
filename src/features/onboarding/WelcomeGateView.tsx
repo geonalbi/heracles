@@ -132,19 +132,14 @@ export function WelcomeGateView({
     >
       <div className="w-full max-w-lg min-h-dvh bg-[var(--h-canvas)] flex flex-col border-x border-[var(--h-rule)] relative overflow-x-clip">
         {/* Top Brand & Theme Bar */}
-        <header className="safe-x py-3 bg-[var(--h-surface)] border-b border-[var(--h-rule-strong)] flex items-center justify-between gap-2 shrink-0">
+        <header className="safe-x py-3 bg-[var(--h-surface)] border-b border-[var(--h-rule)] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] shrink-0 block">
               <HeraclesLogo size={32} framed />
             </span>
-            <div className="leading-none min-w-0">
-              <span className="font-display text-sm font-extrabold uppercase tracking-[0.12em] text-[var(--h-ink)] block">
-                HERACLES
-              </span>
-              <span className="font-mono text-[8.5px] uppercase tracking-[0.18em] text-[var(--h-muted)] block mt-0.5">
-                XII LABOURS // GATEWAY
-              </span>
-            </div>
+            <span className="font-display text-sm font-extrabold uppercase tracking-[0.12em] text-[var(--h-ink)] block truncate">
+              HERACLES
+            </span>
           </div>
 
           <ThemeModeSwitcher mode={themeMode} onChange={onChangeTheme} />
@@ -154,7 +149,7 @@ export function WelcomeGateView({
           <div className="safe-x pt-3">
             <div
               role="alert"
-              className="px-3 py-2.5 bg-[var(--h-accent-soft)] border-l-4 border-l-[var(--h-accent)] font-mono text-[11px] text-[var(--h-ink)]"
+              className="px-3.5 py-2.5 rounded-xl bg-[var(--h-accent-soft)] border border-[var(--h-accent)]/30 font-sans text-[12px] text-[var(--h-ink)]"
             >
               {bannerText}
             </div>
@@ -171,7 +166,7 @@ export function WelcomeGateView({
               <div className="relative mx-auto w-28 h-28 flex items-center justify-center">
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-full border border-dashed border-[var(--h-gold)]/60 animate-forge-ring"
+                  className="absolute inset-0 rounded-full border border-dashed border-[var(--h-gold)]/55 animate-forge-ring"
                 />
                 <div
                   aria-hidden="true"
@@ -187,15 +182,15 @@ export function WelcomeGateView({
               </div>
 
               <div className="space-y-2">
-                <span className="inline-block px-2.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] font-mono text-[9.5px] font-extrabold uppercase tracking-[0.2em] text-[var(--h-gold)]">
-                  GATE OF OLYMPUS
+                <span className="inline-block px-3 py-1 rounded-full bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] font-sans text-[11px] font-semibold text-[var(--h-gold)]">
+                  Strength &amp; Recovery Logbook
                 </span>
-                <h1 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] leading-[1.08]">
+                <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-[var(--h-ink)] leading-[1.1]">
                   Forge Your XII Labours
                 </h1>
-                <p className="font-mono text-[11px] text-[var(--h-muted)] leading-relaxed max-w-sm mx-auto">
-                  Carve every set into marble, hunt live PR medals, track 72h
-                  recovery integrity, and earn mythic Champion epithets.
+                <p className="font-sans text-[13px] text-[var(--h-muted)] leading-relaxed max-w-sm mx-auto">
+                  Log every set cleanly, chase live PR medals, track 72-hour
+                  muscle recovery, and earn custom Champion epithets.
                 </p>
               </div>
 
@@ -204,10 +199,10 @@ export function WelcomeGateView({
                 {FEATURE_PILLARS.map(({ icon: Icon, label }) => (
                   <div
                     key={label}
-                    className="px-3 py-2 bg-[var(--h-surface)] border border-[var(--h-rule)] flex items-center gap-2"
+                    className="px-3.5 py-2.5 rounded-xl bg-[var(--h-surface)] border border-[var(--h-rule)] flex items-center gap-2"
                   >
-                    <Icon className="w-3.5 h-3.5 text-[var(--h-accent)] shrink-0" />
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-ink)] truncate">
+                    <Icon className="w-4 h-4 text-[var(--h-accent)] shrink-0" />
+                    <span className="font-sans text-[12px] font-semibold text-[var(--h-ink)] truncate">
                       {label}
                     </span>
                   </div>
@@ -217,13 +212,13 @@ export function WelcomeGateView({
 
             {/* Main Menu Action Stack */}
             <section className="space-y-4">
-              <div className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-accent)] p-4 space-y-3">
+              <div className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-5 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[9.5px] font-extrabold uppercase tracking-[0.18em] text-[var(--h-accent)]">
-                    CHOOSE YOUR ENTRY
+                  <span className="font-sans text-[12px] font-semibold text-[var(--h-ink)]">
+                    Get started
                   </span>
-                  <span className="font-mono text-[9px] uppercase text-[var(--h-faint)]">
-                    CLOUD SYNCED
+                  <span className="font-sans text-[11px] text-[var(--h-faint)]">
+                    Cloud synced
                   </span>
                 </div>
 
@@ -235,7 +230,7 @@ export function WelcomeGateView({
                   onClick={() => goTo('register')}
                 >
                   <UserPlus className="w-4 h-4 shrink-0" />
-                  Create Champion Account
+                  Create Account
                   <ArrowRight className="w-4 h-4 shrink-0 ml-auto" />
                 </Button>
 
@@ -247,13 +242,13 @@ export function WelcomeGateView({
                   onClick={() => goTo('login')}
                 >
                   <LogIn className="w-4 h-4 shrink-0 text-[var(--h-accent)]" />
-                  Sign In to Existing Account
+                  Sign In
                 </Button>
 
                 {/* Quick OAuth Row */}
-                <div className="pt-2 border-t border-[var(--h-rule-soft)] space-y-2">
-                  <span className="block text-center font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--h-muted)]">
-                    OR QUICK CONNECT
+                <div className="pt-3 border-t border-[var(--h-rule-soft)] space-y-2.5">
+                  <span className="block text-center font-sans text-[11px] font-medium text-[var(--h-muted)]">
+                    Or continue with
                   </span>
                   <div className="grid grid-cols-3 gap-2">
                     {quickProviders.map((prov) => {
@@ -267,7 +262,7 @@ export function WelcomeGateView({
                             type="button"
                             onClick={() => handleQuickOAuth(prov)}
                             aria-label="Apple sign-in under construction"
-                            className="apple-construction-btn min-h-11 border active:scale-95 transition-all flex flex-col items-stretch justify-between cursor-pointer group"
+                            className="apple-construction-btn min-h-11 rounded-xl overflow-hidden border active:scale-95 transition-all flex flex-col items-stretch justify-between cursor-pointer group"
                           >
                             <span
                               className="apple-caution-tape w-full block"
@@ -278,13 +273,13 @@ export function WelcomeGateView({
                                 provider={prov.provider}
                                 className="w-3.5 h-3.5 shrink-0 text-[var(--h-muted)] opacity-75"
                               />
-                              <span className="font-condensed text-[11px] font-extrabold uppercase tracking-wider text-[var(--h-muted)] line-through decoration-[var(--h-gold)]">
+                              <span className="font-sans text-[11px] font-semibold text-[var(--h-muted)] line-through decoration-[var(--h-gold)]">
                                 {prov.label}
                               </span>
                             </span>
-                            <span className="px-1 pb-1 inline-flex items-center justify-center gap-0.5 font-mono text-[7.5px] font-extrabold uppercase tracking-wider text-[var(--h-gold)]">
+                            <span className="px-1 pb-1 inline-flex items-center justify-center gap-0.5 font-sans text-[9px] font-semibold text-[var(--h-gold)]">
                               <Construction className="w-2.5 h-2.5 shrink-0" />
-                              SOON
+                              Soon
                             </span>
                           </button>
                         );
@@ -304,20 +299,20 @@ export function WelcomeGateView({
                               ? 'Meta login is currently limited to invited Meta Developer testers'
                               : undefined
                           }
-                          className="min-h-11 px-2 py-1.5 bg-[var(--h-band)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] active:scale-95 transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                          className="min-h-11 px-2 py-1.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] active:scale-95 transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer"
                         >
                           <span className="inline-flex items-center justify-center gap-1.5">
                             <ProviderGlyph
                               provider={prov.provider}
                               className="w-4 h-4 shrink-0"
                             />
-                            <span className="font-condensed text-xs font-extrabold uppercase tracking-wider text-[var(--h-ink)]">
+                            <span className="font-sans text-[12px] font-semibold text-[var(--h-ink)]">
                               {prov.label}
                             </span>
                           </span>
                           {isMetaTestersOnly && (
-                            <span className="font-mono text-[7.5px] font-extrabold uppercase tracking-wider text-[var(--h-gold)] leading-none">
-                              TESTERS ONLY
+                            <span className="font-sans text-[9px] font-semibold text-[var(--h-gold)] leading-none">
+                              Testers only
                             </span>
                           )}
                         </button>
@@ -335,7 +330,7 @@ export function WelcomeGateView({
                       <strong className="text-[var(--h-ink)]">
                         invited Meta Dev testers
                       </strong>
-                      . Public Champions: use Google or Email.
+                      . Others: use Google or Email.
                     </p>
                   )}
                 </div>
@@ -350,16 +345,15 @@ export function WelcomeGateView({
                     playForgeSound('nav');
                     onContinueAsGuest();
                   }}
-                  className="min-h-10 px-4 py-2 font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] hover:text-[var(--h-ink)] underline underline-offset-4 cursor-pointer"
+                  className="min-h-10 px-4 py-2 font-sans text-[13px] font-semibold text-[var(--h-muted)] hover:text-[var(--h-ink)] underline underline-offset-4 cursor-pointer"
                 >
                   {hasLocalGuestWorkout
-                    ? 'Resume Active Guest Labour (Local)'
-                    : 'Continue as Guest (Local Ledger)'}
+                    ? 'Resume local guest workout'
+                    : 'Continue as guest (local only)'}
                 </button>
-                <p className="font-mono text-[9px] text-[var(--h-faint)] flex items-center justify-center gap-1">
-                  <Shield className="w-3 h-3 text-[var(--h-gold)] shrink-0" />
-                  New Champions get a 60-second setup for stats, goals &amp;
-                  mythic titles
+                <p className="font-sans text-[11px] text-[var(--h-faint)] flex items-center justify-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
+                  Quick 60-second setup for stats, goals &amp; titles
                 </p>
               </div>
             </section>
@@ -374,15 +368,13 @@ export function WelcomeGateView({
                 id="welcome-back-to-menu-btn"
                 type="button"
                 onClick={() => goTo('menu')}
-                className="min-h-9 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-ink)] font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-9 px-3 rounded-full border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-ink)] font-sans text-[12px] font-semibold text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-[var(--h-accent)]" />
-                Main Menu
+                Back
               </button>
-              <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]">
-                {screen === 'register'
-                  ? 'STEP 0 // CREATE CREDENTIALS'
-                  : 'RETURNING CHAMPION'}
+              <span className="font-sans text-[12px] font-medium text-[var(--h-muted)]">
+                {screen === 'register' ? 'Create credentials' : 'Welcome back'}
               </span>
             </div>
 
