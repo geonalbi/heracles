@@ -628,8 +628,8 @@ export async function completeOAuthCallback(
         `INSERT INTO users (
           id, email, email_verified, username, display_name, avatar_url, password_hash,
           role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
-          bodyweight, bio, last_login_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'active', 'public', ?, 'kg', 'intermediate', 'strength', NULL, '', ?, ?, ?)`,
+          bodyweight, bio, onboarding_completed, last_login_at, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'active', 'public', ?, 'kg', 'intermediate', 'strength', NULL, '', 0, ?, ?, ?)`,
         userId,
         emailToStore,
         emailVerifiedFlag,

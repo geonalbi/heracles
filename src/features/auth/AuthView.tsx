@@ -46,10 +46,19 @@ const GOAL_OPTIONS: readonly SelectOption<PrimaryGoal>[] = [
 interface AuthViewProps {
   providers: OAuthProviderMeta[];
   onAuthenticated: (user: UserAccount, sessions: SessionItem[]) => void;
+  initialMode?: 'login' | 'register';
+  streamlinedRegister?: boolean;
+  hideHeroHeader?: boolean;
 }
 
-export function AuthView({ providers, onAuthenticated }: AuthViewProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+export function AuthView({
+  providers,
+  onAuthenticated,
+  initialMode = 'login',
+  streamlinedRegister = false,
+  hideHeroHeader = false,
+}: AuthViewProps) {
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [setupModalProvider, setSetupModalProvider] =
     useState<OAuthProviderMeta | null>(null);
 
@@ -232,19 +241,21 @@ export function AuthView({ providers, onAuthenticated }: AuthViewProps) {
   return (
     <div className="px-4 py-5 space-y-5">
       {/* Hero Banner */}
-      <section className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-accent)] p-4">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--h-accent)] block">
-          GATE OF OLYMPUS // AUTHENTICATION
-        </span>
-        <h2 className="font-display text-xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] mt-1">
-          {mode === 'login' ? 'Enter Your Ledger' : 'Inscribe New Champion'}
-        </h2>
-        <p className="font-mono text-[11px] text-[var(--h-muted)] mt-1 leading-relaxed">
-          {mode === 'login'
-            ? 'Sign in to sync your personal labours, Champion profile, and session security.'
-            : 'Forge a Heracles Champion identity with scrypt-protected credentials and personal training telemetry.'}
-        </p>
-      </section>
+      {!hideHeroHeader && (
+        <section className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-accent)] p-4">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--h-accent)] block">
+            GATE OF OLYMPUS // AUTHENTICATION
+          </span>
+          <h2 className="font-display text-xl font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] mt-1">
+            {mode === 'login' ? 'Enter Your Ledger' : 'Inscribe New Champion'}
+          </h2>
+          <p className="font-mono text-[11px] text-[var(--h-muted)] mt-1 leading-relaxed">
+            {mode === 'login'
+              ? 'Sign in to sync your personal labours, Champion profile, and session security.'
+              : 'Forge a Heracles Champion identity with scrypt-protected credentials and personal training telemetry.'}
+          </p>
+        </section>
+      )}
 
       {/* Tabbed Mode Switcher */}
       <div className="grid grid-cols-2 border border-[var(--h-rule-strong)] bg-[var(--h-band)] p-1 gap-1">
@@ -462,7 +473,7 @@ export function AuthView({ providers, onAuthenticated }: AuthViewProps) {
           {mode === 'register' && <PasswordStrengthMeter password={password} />}
         </div>
 
-        {mode === 'register' && (
+        {mode === 'register' && !streamlinedRegister && (
           <div className="grid grid-cols-3 gap-2 pt-1">
             <div>
               <label
@@ -515,6 +526,13 @@ export function AuthView({ providers, onAuthenticated }: AuthViewProps) {
           </div>
         )}
 
+        {mode === 'register' && streamlinedRegister && (
+          <p className="font-mono text-[10px] text-[var(--h-gold)] bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] px-3 py-2">
+            NEXT STEP: Set your gender title style, body stats, units &amp;
+            training goals.
+          </p>
+        )}
+
         <Button
           id="auth-submit-btn"
           type="submit"
@@ -528,7 +546,9 @@ export function AuthView({ providers, onAuthenticated }: AuthViewProps) {
               : 'Forging Account...'
             : mode === 'login'
               ? 'Sign In to Heracles'
-              : 'Create Heracles Account'}
+              : streamlinedRegister
+                ? 'Continue to Champion Setup'
+                : 'Create Heracles Account'}
         </Button>
 
         <p className="font-mono text-[10px] text-[var(--h-muted)] flex items-center gap-1.5 pt-0.5">

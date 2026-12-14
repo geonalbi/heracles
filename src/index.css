@@ -490,6 +490,188 @@
   animation: pop-check 190ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
 }
 
+/* ==========================================================================
+   FORGE AWAKENING SPLASH & INITIALIZATION WIZARD MOTION
+   ========================================================================== */
+
+@keyframes forge-crest-emerge {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translate3d(0, 12px, 0);
+    filter: brightness(0.75);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04) translate3d(0, -2px, 0);
+    filter: brightness(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes forge-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes forge-ring-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes forge-pulse-glow {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes forge-sheen {
+  0% {
+    transform: translate3d(-150%, -20%, 0) rotate(24deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  70% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(210%, 20%, 0) rotate(24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes forge-wordmark-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+    letter-spacing: 0.28em;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    letter-spacing: 0.14em;
+  }
+}
+
+@keyframes forge-rule-expand {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes forge-bar-fill {
+  0% {
+    transform: scaleX(0.06);
+  }
+  45% {
+    transform: scaleX(0.62);
+  }
+  82% {
+    transform: scaleX(0.88);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splash-dissolve {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes step-slide-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-forge-crest {
+  animation: forge-crest-emerge 680ms cubic-bezier(0.2, 1.12, 0.32, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-forge-ring {
+  animation: forge-ring-spin 14s linear infinite;
+  will-change: transform;
+}
+
+.animate-forge-ring-reverse {
+  animation: forge-ring-reverse 20s linear infinite;
+  will-change: transform;
+}
+
+.animate-forge-glow {
+  animation: forge-pulse-glow 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-forge-sheen {
+  animation: forge-sheen 1.15s cubic-bezier(0.25, 0.8, 0.25, 1) 260ms both;
+  will-change: transform, opacity;
+}
+
+.animate-forge-wordmark {
+  animation: forge-wordmark-rise 580ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+  will-change: transform, opacity;
+}
+
+.animate-forge-rule {
+  transform-origin: center;
+  animation: forge-rule-expand 520ms cubic-bezier(0.16, 1, 0.3, 1) 280ms both;
+  will-change: transform, opacity;
+}
+
+.animate-forge-bar {
+  transform-origin: left center;
+  animation: forge-bar-fill 1220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+.animate-splash-exit {
+  animation: splash-dissolve 320ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-step-in {
+  animation: step-slide-in 260ms cubic-bezier(0.2, 1.06, 0.32, 1) both;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-up,
   .animate-sheet-down,
@@ -499,8 +681,19 @@
   .animate-rollout-up,
   .animate-rollout-exit,
   .animate-option-item,
-  .animate-pop-check {
+  .animate-pop-check,
+  .animate-forge-crest,
+  .animate-forge-ring,
+  .animate-forge-ring-reverse,
+  .animate-forge-glow,
+  .animate-forge-sheen,
+  .animate-forge-wordmark,
+  .animate-forge-rule,
+  .animate-forge-bar,
+  .animate-splash-exit,
+  .animate-step-in {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

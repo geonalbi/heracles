@@ -124,6 +124,7 @@ export const heraclesApi = {
     gender?: ChampionGender;
     bodyweight?: number | null;
     bio?: string;
+    onboardingCompleted?: boolean;
   }): Promise<AuthResponse> {
     return apiFetch<AuthResponse>('/api/auth/register', {
       method: 'POST',
@@ -173,6 +174,7 @@ export const heraclesApi = {
     hobbies?: string;
     socialLinks?: Record<string, string | null | undefined>;
     bio?: string;
+    onboardingCompleted?: boolean;
   }): Promise<{ user: UserAccount }> {
     return apiFetch<{ user: UserAccount }>('/api/auth/me', {
       method: 'PATCH',

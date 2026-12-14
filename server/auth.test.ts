@@ -1599,8 +1599,12 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       assert.equal(reg.status, 201);
       assert.ok(reg.cookiePair);
 
-      // Default gender is neutral
+      // Default gender is neutral and onboarding starts incomplete for fresh signups
       assert.equal((reg.json.user as Record<string, unknown>).gender, 'neutral');
+      assert.equal(
+        (reg.json.user as Record<string, unknown>).onboardingCompleted,
+        false,
+      );
 
       // Reject unsafe javascript: social URL, invalid gender, and invalid age/height
       const badSocial = await app.request('/api/auth/me', {
@@ -1619,12 +1623,13 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       assert.ok(badSocial.json.fieldErrors);
       assert.ok((badSocial.json.fieldErrors as Record<string, string>).gender);
 
-      // Save valid Champion dossier with handles, domains, and gender
+      // Save valid Champion dossier with handles, domains, gender, and complete onboarding
       const updated = await app.request('/api/auth/me', {
         method: 'PATCH',
         cookie: reg.cookiePair,
         body: {
           gender: 'female',
+          onboardingCompleted: true,
           age: 29,
           heightCm: 184.5,
           bodyweight: 91.2,
@@ -1643,6 +1648,7 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       assert.equal(updated.status, 200);
       const champ = updated.json.user as Record<string, unknown>;
       assert.equal(champ.gender, 'female');
+      assert.equal(champ.onboardingCompleted, true);
       assert.equal(champ.age, 29);
       assert.equal(champ.heightCm, 184.5);
       assert.equal(champ.bodyweight, 91.2);
@@ -1662,6 +1668,7 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       assert.equal(me.status, 200);
       const reloaded = me.json.user as Record<string, unknown>;
       assert.equal(reloaded.gender, 'female');
+      assert.equal(reloaded.onboardingCompleted, true);
       assert.equal(reloaded.age, 29);
       assert.equal(reloaded.heightCm, 184.5);
       assert.equal(reloaded.address, 'Athens, Greece · Iron Temple');

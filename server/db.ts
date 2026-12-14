@@ -270,6 +270,7 @@ const SCHEMA_STATEMENTS: string[] = [
     hobbies TEXT NOT NULL DEFAULT '',
     social_links_json TEXT NOT NULL DEFAULT '{}',
     bio TEXT NOT NULL DEFAULT '',
+    onboarding_completed INTEGER NOT NULL DEFAULT 0,
     last_login_at TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -405,6 +406,11 @@ export async function applyMigrations(db: DbClient): Promise<void> {
   if (!colNames.has('gender')) {
     alterStmts.push(
       "ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT 'neutral'",
+    );
+  }
+  if (!colNames.has('onboarding_completed')) {
+    alterStmts.push(
+      'ALTER TABLE users ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 1',
     );
   }
   alterStmts.push(
@@ -633,6 +639,7 @@ export function formatPublicUser(
     hobbies: user.hobbies ?? '',
     socialLinks: parsedSocials,
     bio: user.bio,
+    onboardingCompleted: Boolean(user.onboarding_completed),
     providers,
     ...(linkedDetails ? { oauthAccounts: linkedDetails } : {}),
     workoutsCount: options.workoutsCount,

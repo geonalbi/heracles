@@ -49,6 +49,7 @@ export interface UserAccount {
   hobbies: string;
   socialLinks: SocialLinks;
   bio: string;
+  onboardingCompleted: boolean;
   providers: OAuthProvider[];
   oauthAccounts?: LinkedProviderSummary[];
   workoutsCount: number;

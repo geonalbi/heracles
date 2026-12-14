@@ -485,12 +485,17 @@ export function createHeraclesServer(options: CreateAppOptions) {
         );
         const initialRole = Number(userCountRow?.count ?? 0) === 0 ? 'admin' : 'member';
 
+        const onboardingCompleted =
+          body.onboardingCompleted === true || body.onboarding_completed === true
+            ? 1
+            : 0;
+
         await db.run(
           `INSERT INTO users (
             id, email, email_verified, username, display_name, password_hash,
             role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
-            gender, bodyweight, bio, last_login_at, created_at, updated_at
-          ) VALUES (?, ?, 0, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            gender, bodyweight, bio, onboarding_completed, last_login_at, created_at, updated_at
+          ) VALUES (?, ?, 0, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           userId,
           email,
           username,
@@ -505,6 +510,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
           gender,
           bwCheck.value,
           bioCheck.value,
+          onboardingCompleted,
           nowIso,
           nowIso,
           nowIso,
@@ -1078,6 +1084,21 @@ export function createHeraclesServer(options: CreateAppOptions) {
           else nextBio = check.value;
         }
 
+        let nextOnboardingCompleted = ctx.viewer.onboarding_completed ? 1 : 0;
+        if (
+          body.onboardingCompleted !== undefined ||
+          body.onboarding_completed !== undefined
+        ) {
+          const candidate =
+            body.onboardingCompleted ?? body.onboarding_completed;
+          if (typeof candidate !== 'boolean') {
+            fieldErrors.onboardingCompleted =
+              'Onboarding status must be a boolean.';
+          } else {
+            nextOnboardingCompleted = candidate ? 1 : 0;
+          }
+        }
+
         let nextVisibility = ctx.viewer.profile_visibility || 'public';
         if (
           body.profileVisibility !== undefined ||
@@ -1137,7 +1158,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
           `UPDATE users
           SET display_name = ?, username = ?, avatar_url = ?, profile_visibility = ?, unit_preference = ?,
               experience_level = ?, primary_goal = ?, gender = ?, bodyweight = ?, age = ?, height_cm = ?,
-              address = ?, hobbies = ?, social_links_json = ?, bio = ?,
+              address = ?, hobbies = ?, social_links_json = ?, bio = ?, onboarding_completed = ?,
               updated_at = ?
           WHERE id = ?`,
           nextDisplayName,
@@ -1155,6 +1176,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
           nextHobbies,
           nextSocialLinksJson,
           nextBio,
+          nextOnboardingCompleted,
           nowIso,
           ctx.viewer.id,
         );
@@ -1789,8 +1811,8 @@ export function createHeraclesServer(options: CreateAppOptions) {
           `INSERT INTO users (
             id, email, email_verified, username, display_name, password_hash,
             role, status, profile_visibility, friend_code, unit_preference, experience_level, primary_goal,
-            bodyweight, bio, last_login_at, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+            bodyweight, bio, onboarding_completed, last_login_at, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, NULL, ?, ?)`,
           userId,
           email,
           body.emailVerified ? 1 : 0,

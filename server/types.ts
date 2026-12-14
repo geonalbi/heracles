@@ -90,6 +90,7 @@ export interface UserRow {
   hobbies: string;
   social_links_json: string;
   bio: string;
+  onboarding_completed: number;
   last_login_at: string | null;
   created_at: string;
   updated_at: string;
@@ -163,6 +164,7 @@ export interface PublicUser {
   hobbies: string;
   socialLinks: SocialLinks;
   bio: string;
+  onboardingCompleted: boolean;
   providers: OAuthProvider[];
   oauthAccounts?: LinkedProviderSummary[];
   workoutsCount: number;

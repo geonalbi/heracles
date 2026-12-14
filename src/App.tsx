@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { heraclesApi } from './api/heraclesApi';
+import { AppSplashScreen } from './components/AppSplashScreen';
 import { CrestPickerModal } from './components/CrestPickerModal';
 import { ErrorBanner } from './components/ErrorBanner';
 import { HeraclesLogo } from './components/HeraclesLogo';
@@ -17,6 +18,8 @@ import { UserAvatar } from './components/UserAvatar';
 import { SEED_EXERCISES } from './data/seedExercises';
 import { AgoraHubView } from './features/agora/AgoraHubView';
 import { ExerciseCatalogView } from './features/exercises/ExerciseCatalogView';
+import { OnboardingWizardView } from './features/onboarding/OnboardingWizardView';
+import { WelcomeGateView } from './features/onboarding/WelcomeGateView';
 import { ReportsView } from './features/reports/ReportsView';
 import { ActiveWorkoutView } from './features/workouts/ActiveWorkoutView';
 import { RestTimerSheet } from './features/workouts/RestTimerSheet';
@@ -113,15 +116,65 @@ const NAV_STATIONS: Array<{ id: AppTab; code: string; label: string }> = [
   { id: 'agora', code: '05', label: 'AGORA' },
 ];
 
+const GUEST_SESSION_KEY = 'heracles_guest_session_active';
+
+function readGuestSessionFlag(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.sessionStorage.getItem(GUEST_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeGuestSessionFlag(active: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (active) {
+      window.sessionStorage.setItem(GUEST_SESSION_KEY, '1');
+    } else {
+      window.sessionStorage.removeItem(GUEST_SESSION_KEY);
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
 export default function App() {
   const repoRef = useRef<FitnessRepository | null>(null);
 
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadSavedTheme());
   const forgeSoundEnabled = useForgeSoundEnabled();
-  const [tab, setTab] = useState<AppTab>('reports');
+  const [tab, setTab] = useState<AppTab>('workout');
   const [agoraSubTab, setAgoraSubTab] = useState<AgoraSubTab>('account');
   const [loading, setLoading] = useState(true);
+  const [splashMinElapsed, setSplashMinElapsed] = useState(false);
+  const [splashDismissed, setSplashDismissed] = useState(false);
+  const [guestMode, setGuestMode] = useState<boolean>(() => readGuestSessionFlag());
   const [banner, setBanner] = useState<BannerMessage | null>(null);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const minDurationMs = prefersReduced ? 220 : 1150;
+    const timer = window.setTimeout(() => {
+      setSplashMinElapsed(true);
+    }, minDurationMs);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (loading || !splashMinElapsed || splashDismissed) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const exitMs = prefersReduced ? 40 : 320;
+    const timer = window.setTimeout(() => {
+      setSplashDismissed(true);
+    }, exitMs);
+    return () => window.clearTimeout(timer);
+  }, [loading, splashMinElapsed, splashDismissed]);
 
   const handleToggleForgeSound = useCallback(() => {
     const next = !forgeSoundEnabled;
@@ -255,8 +308,7 @@ export default function App() {
           setAgoraSubTab('account');
           window.history.replaceState({}, '', window.location.pathname);
         } else if (authStatus === 'oauth_success') {
-          setTab('agora');
-          setAgoraSubTab('account');
+          setTab('workout');
           window.history.replaceState({}, '', window.location.pathname);
         }
 
@@ -284,6 +336,8 @@ export default function App() {
         if (meResult?.authenticated && meResult.user) {
           setCurrentUser(meResult.user);
           setSessions(meResult.sessions);
+          writeGuestSessionFlag(false);
+          setGuestMode(false);
           if (meResult.user.role === 'admin') {
             void heraclesApi
               .getSystemStats()
@@ -295,8 +349,8 @@ export default function App() {
               })
               .catch(() => undefined);
           }
-          const { loadedActive } = await loadUserTrainingData();
-          if (!cancelled && loadedActive && !authStatus) {
+          await loadUserTrainingData();
+          if (!cancelled && authStatus !== 'oauth_error') {
             setTab('workout');
           }
           const loadedTimer = await repoResult.repository.getRestTimerState();
@@ -304,10 +358,8 @@ export default function App() {
             setInitialTimerState(loadedTimer);
           }
         } else {
-          const { loadedActive } = await loadLocalTrainingData(
-            repoResult.repository,
-          );
-          if (!cancelled && loadedActive && !authStatus) {
+          await loadLocalTrainingData(repoResult.repository);
+          if (!cancelled && authStatus !== 'oauth_error') {
             setTab('workout');
           }
         }
@@ -335,7 +387,10 @@ export default function App() {
     (user: UserAccount, nextSessions: SessionItem[]) => {
       setCurrentUser(user);
       setSessions(nextSessions);
+      writeGuestSessionFlag(false);
+      setGuestMode(false);
       setBanner(null);
+      setTab('workout');
       if (user.role === 'admin') {
         void refreshSystemStats(true);
       } else {
@@ -348,11 +403,31 @@ export default function App() {
     [loadUserTrainingData, refreshSystemStats, reportError],
   );
 
+  const handleOnboardingCompleted = useCallback((updatedUser: UserAccount) => {
+    setCurrentUser(updatedUser);
+    setTab('workout');
+  }, []);
+
+  const handleContinueAsGuest = useCallback(() => {
+    writeGuestSessionFlag(true);
+    setGuestMode(true);
+    setTab('workout');
+  }, []);
+
+  const handleReturnToGate = useCallback(() => {
+    playForgeSound('nav');
+    writeGuestSessionFlag(false);
+    setGuestMode(false);
+  }, []);
+
   const handleLoggedOut = useCallback(() => {
     setCurrentUser(null);
     setSessions([]);
     setSystemStats(null);
+    writeGuestSessionFlag(false);
+    setGuestMode(false);
     setAgoraSubTab('account');
+    setTab('workout');
     const repo = repoRef.current;
     if (repo) {
       void loadLocalTrainingData(repo);
@@ -742,8 +817,39 @@ export default function App() {
       restTimer.status === 'paused' ||
       restTimer.status === 'completed');
 
+  const splashOverlay = !splashDismissed ? (
+    <AppSplashScreen ready={!loading} exiting={!loading && splashMinElapsed} />
+  ) : null;
+
+  if (!loading && !currentUser && !guestMode) {
+    return (
+      <>
+        <WelcomeGateView
+          providers={oauthProviders}
+          themeMode={themeMode}
+          hasLocalGuestWorkout={Boolean(activeWorkout) || completedWorkouts.length > 0}
+          bannerText={banner?.text ?? null}
+          onChangeTheme={handleChangeTheme}
+          onAuthenticated={handleAuthenticated}
+          onContinueAsGuest={handleContinueAsGuest}
+        />
+        {splashOverlay}
+      </>
+    );
+  }
+
+  if (!loading && currentUser && !currentUser.onboardingCompleted) {
+    return (
+      <>
+        <OnboardingWizardView user={currentUser} onCompleted={handleOnboardingCompleted} />
+        {splashOverlay}
+      </>
+    );
+  }
+
   return (
     <div className="min-h-dvh bg-[var(--h-outer)] text-[var(--h-ink)] flex justify-center">
+      {splashOverlay}
       {/* Creamy Bone Mobile-First Monolith Shell */}
       <div className="w-full max-w-lg min-h-dvh flex flex-col bg-[var(--h-canvas)] sm:border-x sm:border-[var(--h-rule)] relative">
         {/* HERACLES Brand Masthead + Compact Identity Strip */}
@@ -789,7 +895,7 @@ export default function App() {
                 <button
                   id="header-profile-avatar-btn"
                   type="button"
-                  onClick={() => openAgora('account')}
+                  onClick={() => (currentUser ? openAgora('account') : handleReturnToGate())}
                   aria-label={
                     currentUser
                       ? `Open ${currentUser.displayName} account profile`
@@ -934,7 +1040,7 @@ export default function App() {
                     <button
                       id="identity-strip-signin-btn"
                       type="button"
-                      onClick={() => openAgora('account')}
+                      onClick={handleReturnToGate}
                       className="min-h-9 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[10px] font-extrabold uppercase tracking-wider hover:bg-[var(--h-accent-hover)] active:scale-95 transition-all cursor-pointer chamfer-sm shrink-0"
                     >
                       <LogIn className="w-3 h-3" />
@@ -966,14 +1072,7 @@ export default function App() {
           ].join(' ')}
         >
           {loading ? (
-            <div className="px-4 py-20 text-center space-y-3">
-              <span className="w-14 h-14 mx-auto rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] animate-pulse block">
-                <HeraclesLogo size={56} framed />
-              </span>
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--h-muted)]">
-                AWAKENING THE FORGE...
-              </p>
-            </div>
+            <div className="min-h-[60dvh]" aria-busy="true" />
           ) : tab === 'workout' ? (
             <ActiveWorkoutView
               currentUser={currentUser}
