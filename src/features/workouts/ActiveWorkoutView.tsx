@@ -42,7 +42,6 @@ import {
   generateChampionTitle,
   generateWorkoutTitle,
   isDefaultWorkoutTitle,
-  useChampionTitleOffset,
 } from '../../utils/mythicTitles';
 import {
   buildExerciseBestMap,
@@ -110,13 +109,10 @@ export function ActiveWorkoutView({
   const [titleRollCount, setTitleRollCount] = useState(0);
   const [sealTitleDraft, setSealTitleDraft] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const titleOffset = useChampionTitleOffset();
   const championGender = currentUser?.gender ?? 'neutral';
   const championEpithet = useMemo(
-    () =>
-      generateChampionTitle(completedWorkouts, titleOffset, championGender)
-        .title,
-    [completedWorkouts, titleOffset, championGender],
+    () => generateChampionTitle(completedWorkouts, 0, championGender).title,
+    [completedWorkouts, championGender],
   );
   const startedAt = activeWorkout?.startedAt ?? null;
 

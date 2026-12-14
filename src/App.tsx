@@ -55,7 +55,6 @@ import {
   generateChampionTitle,
   generateWorkoutTitle,
   isDefaultWorkoutTitle,
-  useChampionTitleOffset,
 } from './utils/mythicTitles';
 import {
   applyThemeToDocument,
@@ -475,13 +474,10 @@ export default function App() {
     [reportError],
   );
 
-  const titleOffset = useChampionTitleOffset();
   const championGender = currentUser?.gender ?? 'neutral';
   const championEpithet = useMemo(
-    () =>
-      generateChampionTitle(completedWorkouts, titleOffset, championGender)
-        .title,
-    [completedWorkouts, titleOffset, championGender],
+    () => generateChampionTitle(completedWorkouts, 0, championGender).title,
+    [completedWorkouts, championGender],
   );
 
   const handleStartWorkout = useCallback(

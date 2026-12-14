@@ -1,14 +1,10 @@
-import { Check, Copy, Crown, Dices } from 'lucide-react';
+import { Check, Copy, Crown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MarbleIntegrityMap } from '../../components/MarbleIntegrityMap';
 import type { ChampionGender } from '../../types/auth';
 import type { MuscleGroup, WorkoutSession } from '../../types/fitness';
 import { playForgeSound } from '../../utils/forgeAudio';
-import {
-  bumpChampionTitleOffset,
-  generateChampionTitle,
-  useChampionTitleOffset,
-} from '../../utils/mythicTitles';
+import { generateChampionTitle } from '../../utils/mythicTitles';
 import type { ThemeMode } from '../../utils/theme';
 import { AnnualReportSection } from './AnnualReportSection';
 import { MonthlyReportSection } from './MonthlyReportSection';
@@ -43,11 +39,10 @@ export function ReportsView({
   const [selectedYear, setSelectedYear] = useState<number>(() => today.year);
   const [selectedMonth, setSelectedMonth] = useState<number>(() => today.month);
   const [copied, setCopied] = useState(false);
-  const titleOffset = useChampionTitleOffset();
 
   const championTitle = useMemo(
-    () => generateChampionTitle(workouts, titleOffset, gender),
-    [workouts, titleOffset, gender],
+    () => generateChampionTitle(workouts, 0, gender),
+    [workouts, gender],
   );
 
   const availableYears = useMemo(() => getAvailableYears(workouts), [workouts]);
@@ -162,20 +157,6 @@ export function ReportsView({
                 {championTitle.badge}
               </span>
             </div>
-            <button
-              id="atlas-reroll-title-btn"
-              type="button"
-              onClick={() => {
-                playForgeSound('ironTap');
-                bumpChampionTitleOffset();
-              }}
-              title="Reroll another earned Champion title"
-              aria-label="Reroll Champion title"
-              className="min-h-8 px-2 py-1 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 cursor-pointer shrink-0"
-            >
-              <Dices className="w-3.5 h-3.5 text-[var(--h-accent)]" />
-              Reroll
-            </button>
           </div>
           <p
             id="atlas-champion-title-text"

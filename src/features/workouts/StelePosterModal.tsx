@@ -1,4 +1,4 @@
-import { Check, Dices, Download, Share2 } from 'lucide-react';
+import { Check, Download, Share2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
@@ -44,14 +44,13 @@ export function StelePosterModal({
   gender = 'neutral',
 }: StelePosterModalProps) {
   const [finish, setFinish] = useState<PosterFinish>('bone');
-  const [epithetOffset, setEpithetOffset] = useState(0);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
 
   const sessionEpithet = useMemo(() => {
     if (!workout) return null;
-    return generateSessionStoryEpithet(workout, epithetOffset, gender);
-  }, [workout, epithetOffset, gender]);
+    return generateSessionStoryEpithet(workout, 0, gender);
+  }, [workout, gender]);
 
   const resolvedEpithet = sessionEpithet?.title ?? championEpithet;
 
@@ -207,18 +206,6 @@ export function StelePosterModal({
                 {sessionEpithet.subtitle}
               </span>
             </div>
-            <button
-              id="stele-poster-reroll-epithet-btn"
-              type="button"
-              onClick={() => {
-                playForgeSound('ironTap');
-                setEpithetOffset((n) => n + 1);
-              }}
-              className="min-h-9 px-2.5 border border-[var(--h-gold-border)] bg-[var(--h-surface)] hover:border-[var(--h-ink)] font-mono text-[9.5px] font-bold uppercase tracking-wider text-[var(--h-ink)] inline-flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-transform"
-            >
-              <Dices className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
-              Reroll
-            </button>
           </div>
         )}
 

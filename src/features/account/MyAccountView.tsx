@@ -3,7 +3,6 @@ import {
   Check,
   Copy,
   Crown,
-  Dices,
   Eye,
   EyeOff,
   Globe,
@@ -55,11 +54,7 @@ import {
   useActiveCrest,
 } from '../../utils/crest';
 import { playForgeSound } from '../../utils/forgeAudio';
-import {
-  bumpChampionTitleOffset,
-  generateChampionTitle,
-  useChampionTitleOffset,
-} from '../../utils/mythicTitles';
+import { generateChampionTitle } from '../../utils/mythicTitles';
 import type {
   ChampionGender,
   ExperienceLevel,
@@ -418,10 +413,9 @@ export function MyAccountView({
   const activeShapeMeta = getCrestShapeMeta(activeCrest.shape);
   const activePaletteMeta = getCrestPaletteMeta(activeCrest.palette);
   const [crestPickerOpen, setCrestPickerOpen] = useState(false);
-  const titleOffset = useChampionTitleOffset();
   const championTitle = useMemo(
-    () => generateChampionTitle(completedWorkouts, titleOffset, gender),
-    [completedWorkouts, titleOffset, gender],
+    () => generateChampionTitle(completedWorkouts, 0, gender),
+    [completedWorkouts, gender],
   );
 
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
@@ -576,19 +570,6 @@ export function MyAccountView({
               </p>
             </div>
           </div>
-          <button
-            id="profile-reroll-title-btn"
-            type="button"
-            onClick={() => {
-              playForgeSound('ironTap');
-              bumpChampionTitleOffset();
-            }}
-            title="Reroll Champion title"
-            aria-label="Reroll Champion title"
-            className="h-9 w-9 border border-[var(--h-gold-border)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] hover:text-[var(--h-accent)] active:scale-95 transition-all flex items-center justify-center text-[var(--h-ink)] cursor-pointer shrink-0"
-          >
-            <Dices className="w-4 h-4 text-[var(--h-accent)]" />
-          </button>
         </div>
 
         {/* Photo Source Actions (Gallery / Camera + Crop) */}
