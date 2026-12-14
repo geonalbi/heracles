@@ -2,7 +2,8 @@ import { ChevronRight, History, Medal, Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
-import type { WorkoutSession } from '../../types/fitness';
+import type { ChampionGender } from '../../types/auth';
+import type { ExerciseItem, WorkoutSession } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { buildHistoricalPRSummaryMap } from '../../utils/personalRecords';
 import {
@@ -14,28 +15,54 @@ import {
   formatWorkoutTime,
 } from '../../utils/workoutMath';
 import { WorkoutDetailModal } from './WorkoutDetailModal';
+import { WorkoutEditModal } from './WorkoutEditModal';
 
 interface WorkoutHistoryViewProps {
   workouts: WorkoutSession[];
+  exercises: ExerciseItem[];
   scopeId?: string;
   championName?: string;
   championEpithet?: string;
+  gender?: ChampionGender;
+  onUpdateWorkout: (updated: WorkoutSession) => Promise<boolean>;
   onDeleteWorkout: (workoutId: string) => Promise<void>;
+  onCreateExercise: (exercise: ExerciseItem) => Promise<boolean>;
   onStartNewWorkout: () => void;
 }
 
 export function WorkoutHistoryView({
   workouts,
+  exercises,
   scopeId = 'guest',
   championName,
   championEpithet,
+  gender = 'neutral',
+  onUpdateWorkout,
   onDeleteWorkout,
+  onCreateExercise,
   onStartNewWorkout,
 }: WorkoutHistoryViewProps) {
-  const [selectedWorkout, setSelectedWorkout] = useState<WorkoutSession | null>(
+  const [selectedWorkoutId, setSelectedWorkoutId] = useState<string | null>(
     null,
   );
+  const [editingWorkoutId, setEditingWorkoutId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(25);
+
+  const selectedWorkout = useMemo(
+    () =>
+      selectedWorkoutId
+        ? (workouts.find((w) => w.id === selectedWorkoutId) ?? null)
+        : null,
+    [workouts, selectedWorkoutId],
+  );
+
+  const editingWorkout = useMemo(
+    () =>
+      editingWorkoutId
+        ? (workouts.find((w) => w.id === editingWorkoutId) ?? null)
+        : null,
+    [workouts, editingWorkoutId],
+  );
 
   const prSummaryMap = useMemo(
     () => buildHistoricalPRSummaryMap(workouts),
@@ -108,7 +135,7 @@ export function WorkoutHistoryView({
                 >
                   <button
                     type="button"
-                    onClick={() => setSelectedWorkout(workout)}
+                    onClick={() => setSelectedWorkoutId(workout.id)}
                     className="w-full text-left px-4 py-4 space-y-2.5 cursor-pointer"
                   >
                     {/* Top Row */}
@@ -230,16 +257,34 @@ export function WorkoutHistoryView({
       )}
 
       <WorkoutDetailModal
-        workout={selectedWorkout}
+        workout={editingWorkout ? null : selectedWorkout}
         prSummary={
           selectedWorkout ? prSummaryMap.get(selectedWorkout.id) : undefined
         }
         scopeId={scopeId}
         championName={championName}
         championEpithet={championEpithet}
-        onClose={() => setSelectedWorkout(null)}
+        onClose={() => setSelectedWorkoutId(null)}
+        onEdit={
+          selectedWorkout
+            ? () => setEditingWorkoutId(selectedWorkout.id)
+            : undefined
+        }
         onDelete={onDeleteWorkout}
       />
+
+      {editingWorkout && (
+        <WorkoutEditModal
+          key={editingWorkout.id}
+          workout={editingWorkout}
+          allWorkouts={workouts}
+          exercises={exercises}
+          gender={gender}
+          onClose={() => setEditingWorkoutId(null)}
+          onSave={onUpdateWorkout}
+          onCreateExercise={onCreateExercise}
+        />
+      )}
     </div>
   );
 }

@@ -2321,11 +2321,69 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
-        const deleteWorkoutMatch = pathname.match(
+        const workoutByIdMatch = pathname.match(
           /^\/api\/training\/workouts\/([^/]+)$/,
         );
-        if (method === 'DELETE' && deleteWorkoutMatch) {
-          const workoutId = decodeURIComponent(deleteWorkoutMatch[1]);
+        if (method === 'PUT' && workoutByIdMatch) {
+          const workoutId = decodeURIComponent(workoutByIdMatch[1]);
+          const body = await readJsonBody(req);
+          const session = body.session as
+            | {
+                id?: string;
+                title?: string;
+                startedAt?: number;
+                finishedAt?: number | null;
+                notes?: string;
+                exercises?: unknown[];
+              }
+            | undefined;
+
+          if (!session || !Array.isArray(session.exercises)) {
+            sendJson(res, 400, { error: 'Valid workout session is required.' });
+            return;
+          }
+
+          const existing = await db.get<{
+            id: string;
+            started_at: number;
+            finished_at: number | null;
+          }>(
+            'SELECT id, started_at, finished_at FROM workouts WHERE id = ? AND user_id = ? AND is_active = 0',
+            workoutId,
+            userId,
+          );
+
+          if (!existing) {
+            sendJson(res, 404, { error: 'Carved workout record not found.' });
+            return;
+          }
+
+          const nowIso = new Date().toISOString();
+          await db.run(
+            `UPDATE workouts
+             SET title = ?,
+                 started_at = ?,
+                 finished_at = ?,
+                 notes = ?,
+                 exercises_json = ?,
+                 updated_at = ?
+             WHERE id = ? AND user_id = ? AND is_active = 0`,
+            String(session.title || 'Labour').trim().slice(0, 60) || 'Labour',
+            Number(session.startedAt || existing.started_at),
+            Number(session.finishedAt || existing.finished_at || Date.now()),
+            session.notes ? String(session.notes) : null,
+            JSON.stringify(session.exercises),
+            nowIso,
+            workoutId,
+            userId,
+          );
+
+          sendJson(res, 200, { ok: true });
+          return;
+        }
+
+        if (method === 'DELETE' && workoutByIdMatch) {
+          const workoutId = decodeURIComponent(workoutByIdMatch[1]);
           await db.run(
             'DELETE FROM workouts WHERE id = ? AND user_id = ?',
             workoutId,

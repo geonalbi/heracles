@@ -1734,4 +1734,152 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       await app.close();
     }
   });
+
+  it('allows Champions to re-carve (edit) their completed Stele workouts while blocking cross-user edits', async () => {
+    const app = await createTestHarness({ seedDemo: false });
+    try {
+      const ownerReg = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'stele.owner@example.com',
+          username: 'stele_owner',
+          displayName: 'Stele Owner',
+          password: 'StrongPassword!123',
+        },
+      });
+      assert.equal(ownerReg.status, 201);
+
+      const intruderReg = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'stele.intruder@example.com',
+          username: 'stele_intruder',
+          displayName: 'Stele Intruder',
+          password: 'StrongPassword!123',
+        },
+      });
+      assert.equal(intruderReg.status, 201);
+
+      const startedAt = Date.now() - 3_600_000;
+      const finishedAt = Date.now() - 600_000;
+      const createRes = await app.request('/api/training/workouts', {
+        method: 'POST',
+        cookie: ownerReg.cookiePair,
+        body: {
+          session: {
+            id: 'carved-edit-1',
+            title: 'Evening Bench Trial',
+            startedAt,
+            finishedAt,
+            notes: 'Initial note',
+            exercises: [
+              {
+                id: 'wex-1',
+                exerciseId: 'ex-bench-barbell',
+                exerciseName: 'Barbell Bench Press',
+                primaryMuscle: 'Chest',
+                secondaryMuscles: ['Triceps'],
+                equipment: 'Barbell',
+                sets: [
+                  {
+                    id: 'set-1',
+                    weightKg: 80,
+                    reps: 8,
+                    completed: true,
+                    setType: 'normal',
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      });
+      assert.equal(createRes.status, 201);
+
+      // Intruder cannot edit owner's workout
+      const intruderEdit = await app.request(
+        '/api/training/workouts/carved-edit-1',
+        {
+          method: 'PUT',
+          cookie: intruderReg.cookiePair,
+          body: {
+            session: {
+              id: 'carved-edit-1',
+              title: 'Hijacked',
+              startedAt,
+              finishedAt,
+              exercises: [],
+            },
+          },
+        },
+      );
+      assert.equal(intruderEdit.status, 404);
+
+      // Owner adds a forgotten PR set and updates title & notes
+      const ownerEdit = await app.request(
+        '/api/training/workouts/carved-edit-1',
+        {
+          method: 'PUT',
+          cookie: ownerReg.cookiePair,
+          body: {
+            session: {
+              id: 'carved-edit-1',
+              title: 'Re-Carved Bench PR',
+              startedAt,
+              finishedAt,
+              notes: 'Added forgotten top set',
+              exercises: [
+                {
+                  id: 'wex-1',
+                  exerciseId: 'ex-bench-barbell',
+                  exerciseName: 'Barbell Bench Press',
+                  primaryMuscle: 'Chest',
+                  secondaryMuscles: ['Triceps'],
+                  equipment: 'Barbell',
+                  sets: [
+                    {
+                      id: 'set-1',
+                      weightKg: 80,
+                      reps: 8,
+                      completed: true,
+                      setType: 'normal',
+                    },
+                    {
+                      id: 'set-2',
+                      weightKg: 100,
+                      reps: 5,
+                      completed: true,
+                      setType: 'normal',
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      );
+      assert.equal(ownerEdit.status, 200);
+
+      // Verify persistence in GET /api/training/state
+      const stateRes = await app.request('/api/training/state', {
+        cookie: ownerReg.cookiePair,
+      });
+      assert.equal(stateRes.status, 200);
+      const completed = stateRes.json.completedWorkouts as Array<{
+        id: string;
+        title: string;
+        notes?: string;
+        exercises: Array<{ sets: Array<{ weightKg: number; reps: number }> }>;
+      }>;
+      const updated = completed.find((w) => w.id === 'carved-edit-1');
+      assert.ok(updated);
+      assert.equal(updated.title, 'Re-Carved Bench PR');
+      assert.equal(updated.notes, 'Added forgotten top set');
+      assert.equal(updated.exercises[0].sets.length, 2);
+      assert.equal(updated.exercises[0].sets[1].weightKg, 100);
+      assert.equal(updated.exercises[0].sets[1].reps, 5);
+    } finally {
+      await app.close();
+    }
+  });
 });

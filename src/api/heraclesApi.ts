@@ -325,6 +325,13 @@ export const heraclesApi = {
     });
   },
 
+  updateCompletedWorkout(session: WorkoutSession): Promise<{ ok: boolean }> {
+    return apiFetch(`/api/training/workouts/${encodeURIComponent(session.id)}`, {
+      method: 'PUT',
+      body: { session },
+    });
+  },
+
   deleteCompletedWorkout(workoutId: string): Promise<{ ok: boolean }> {
     return apiFetch(`/api/training/workouts/${encodeURIComponent(workoutId)}`, {
       method: 'DELETE',

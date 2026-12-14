@@ -1,4 +1,4 @@
-import { Check, Medal, ScrollText, Share2, Trash2 } from 'lucide-react';
+import { Check, Medal, Pencil, ScrollText, Share2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
@@ -30,6 +30,7 @@ interface WorkoutDetailModalProps {
   championName?: string;
   championEpithet?: string;
   onClose: () => void;
+  onEdit?: () => void;
   onDelete: (workoutId: string) => Promise<void>;
 }
 
@@ -40,6 +41,7 @@ export function WorkoutDetailModal({
   championName,
   championEpithet,
   onClose,
+  onEdit,
   onDelete,
 }: WorkoutDetailModalProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -110,45 +112,63 @@ export function WorkoutDetailModal({
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
-              <Button
-                id="delete-history-workout-btn"
-                variant="danger"
-                size="md"
-                onClick={() => setConfirmingDelete(true)}
-                aria-label="Shatter workout record"
-              >
-                <Trash2 className="w-4 h-4" />
-              </Button>
-              <Button
-                id="open-stele-poster-btn"
-                variant="primary"
-                size="md"
-                className="flex-1"
-                onClick={() => setPosterOpen(true)}
-              >
-                <Share2 className="w-4 h-4" />
-                Carve Poster
-              </Button>
-              <Button
-                id="save-workout-as-scroll-btn"
-                variant="secondary"
-                size="md"
-                sound="none"
-                onClick={handleSaveAsScroll}
-              >
-                {savedAsScroll ? (
-                  <>
-                    <Check className="w-4 h-4 text-[var(--h-done-accent)]" />
-                    Saved
-                  </>
-                ) : (
-                  <>
-                    <ScrollText className="w-4 h-4 text-[var(--h-gold)]" />
-                    Scroll
-                  </>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                {onEdit && (
+                  <Button
+                    id="edit-history-workout-btn"
+                    variant="secondary"
+                    size="md"
+                    className="flex-1"
+                    onClick={onEdit}
+                  >
+                    <Pencil className="w-4 h-4 text-[var(--h-accent)] shrink-0" />
+                    Edit Labour
+                  </Button>
                 )}
-              </Button>
+                <Button
+                  id="open-stele-poster-btn"
+                  variant="primary"
+                  size="md"
+                  className="flex-1"
+                  onClick={() => setPosterOpen(true)}
+                >
+                  <Share2 className="w-4 h-4 shrink-0" />
+                  Carve Poster
+                </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  id="save-workout-as-scroll-btn"
+                  variant="secondary"
+                  size="sm"
+                  className="flex-1"
+                  sound="none"
+                  onClick={handleSaveAsScroll}
+                >
+                  {savedAsScroll ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[var(--h-done-accent)]" />
+                      Saved as War Scroll
+                    </>
+                  ) : (
+                    <>
+                      <ScrollText className="w-3.5 h-3.5 text-[var(--h-gold)]" />
+                      Save as War Scroll
+                    </>
+                  )}
+                </Button>
+                <Button
+                  id="delete-history-workout-btn"
+                  variant="danger"
+                  size="sm"
+                  onClick={() => setConfirmingDelete(true)}
+                  aria-label="Shatter workout record"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Shatter
+                </Button>
+              </div>
             </div>
           )
         }

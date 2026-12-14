@@ -759,6 +759,41 @@ export default function App() {
     [refreshSystemStats, reportError],
   );
 
+  const handleUpdateCompletedWorkout = useCallback(
+    async (updated: WorkoutSession): Promise<boolean> => {
+      if (currentUserRef.current) {
+        try {
+          await heraclesApi.updateCompletedWorkout(updated);
+        } catch (err) {
+          reportError(
+            err,
+            'Could not update carved labour in database. Please try again.',
+          );
+          return false;
+        }
+      } else {
+        const repo = repoRef.current;
+        if (repo) {
+          try {
+            await repo.saveCompletedWorkout(updated);
+          } catch (err) {
+            reportError(
+              err,
+              'Could not update carved workout in local storage. Please try again.',
+            );
+            return false;
+          }
+        }
+      }
+      setCompletedWorkouts((prev) =>
+        prev.map((w) => (w.id === updated.id ? updated : w)),
+      );
+      void refreshSystemStats();
+      return true;
+    },
+    [refreshSystemStats, reportError],
+  );
+
   const handleDeleteCompletedWorkout = useCallback(
     async (workoutId: string): Promise<void> => {
       if (currentUserRef.current) {
@@ -1109,10 +1144,14 @@ export default function App() {
           ) : tab === 'history' ? (
             <WorkoutHistoryView
               workouts={completedWorkouts}
+              exercises={exercises}
               scopeId={currentUser?.id ?? 'guest'}
               championName={currentUser?.displayName}
               championEpithet={championEpithet}
+              gender={championGender}
+              onUpdateWorkout={handleUpdateCompletedWorkout}
               onDeleteWorkout={handleDeleteCompletedWorkout}
+              onCreateExercise={handleCreateExercise}
               onStartNewWorkout={() => {
                 if (activeWorkout) {
                   setTab('workout');
