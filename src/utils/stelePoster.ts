@@ -68,13 +68,13 @@ export function getTonnageComparison(volumeKg: number): TonnageComparison {
   };
 }
 
-function wrapCanvasText(
+function wrapAllWords(
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number,
-  maxLines: number,
 ): string[] {
-  const words = text.trim().split(/\s+/);
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
   const lines: string[] = [];
   let current = '';
 
@@ -85,13 +85,43 @@ function wrapCanvasText(
     } else {
       if (current) lines.push(current);
       current = word;
-      if (lines.length >= maxLines - 1) break;
     }
   }
-  if (current && lines.length < maxLines) {
+  if (current) {
     lines.push(current);
   }
   return lines;
+}
+
+function fitWrappedCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  fontSizes: readonly number[],
+  preferredMaxLines: number,
+  fontWeight = 700,
+  fontFamily = '"Barlow Condensed", sans-serif',
+): { lines: string[]; fontSize: number; lineHeight: number } {
+  let lastResult = {
+    lines: [text],
+    fontSize: fontSizes[fontSizes.length - 1] ?? 18,
+    lineHeight: Math.round((fontSizes[fontSizes.length - 1] ?? 18) * 1.15),
+  };
+
+  for (const size of fontSizes) {
+    ctx.font = `${fontWeight} ${size}px ${fontFamily}`;
+    const lines = wrapAllWords(ctx, text, maxWidth);
+    lastResult = {
+      lines,
+      fontSize: size,
+      lineHeight: Math.round(size * 1.16),
+    };
+    if (lines.length <= preferredMaxLines) {
+      return lastResult;
+    }
+  }
+
+  return lastResult;
 }
 
 function drawMiniMuscleSilhouette(
@@ -316,11 +346,19 @@ export function renderStelePosterDataUrl(
   y += 74;
   ctx.textAlign = 'left';
   ctx.fillStyle = pal.ink;
-  ctx.font = '800 66px "Syne", "Barlow Condensed", sans-serif';
-  const titleLines = wrapCanvasText(ctx, workout.title.toUpperCase(), INNER_W, 2);
-  for (const line of titleLines) {
-    ctx.fillText(line, PAD, y);
-    y += 76;
+  const titleFit = fitWrappedCanvasText(
+    ctx,
+    workout.title.toUpperCase(),
+    INNER_W,
+    [66, 56, 48, 42],
+    2,
+    800,
+    '"Syne", "Barlow Condensed", sans-serif',
+  );
+  ctx.font = `800 ${titleFit.fontSize}px "Syne", "Barlow Condensed", sans-serif`;
+  for (const line of titleFit.lines) {
+    ctx.fillText(line, PAD, y, INNER_W);
+    y += titleFit.lineHeight;
   }
 
   // Champion Identity + Funny Epithet Strip
@@ -424,10 +462,36 @@ export function renderStelePosterDataUrl(
   const trainedMuscles = new Set<MuscleGroup>(
     workout.exercises.map((e) => e.primaryMuscle),
   );
-  const midH = 380;
   const leftW = 340;
   const rightX = PAD + leftW + 28;
   const rightW = INNER_W - leftW - 28;
+
+  const displayExercises = workout.exercises.slice(0, 5);
+  const trialNameMaxW = rightW - 196;
+
+  // Pre-measure every exercise name so no words are ever truncated
+  const measuredTrials = displayExercises.map((ex) => {
+    const exVol = calculateExerciseVolume(ex);
+    const fit = fitWrappedCanvasText(
+      ctx,
+      ex.exerciseName.toUpperCase(),
+      trialNameMaxW,
+      [25, 22, 19, 17],
+      2,
+      700,
+    );
+    const rowHeight = Math.max(
+      52,
+      fit.lines.length * fit.lineHeight + 20,
+    );
+    return { ex, exVol, fit, rowHeight };
+  });
+
+  const trialsContentH =
+    56 +
+    measuredTrials.reduce((sum, t) => sum + t.rowHeight, 0) +
+    (workout.exercises.length > 5 ? 36 : 12);
+  const midH = Math.max(380, Math.min(470, trialsContentH));
 
   // Left card: Muscle Sculpture
   ctx.fillStyle = pal.surface;
@@ -459,26 +523,30 @@ export function renderStelePosterDataUrl(
   ctx.font = '700 18px "JetBrains Mono", monospace';
   ctx.fillText('TRIALS CARVED', rightX + 24, y + 34);
 
-  const displayExercises = workout.exercises.slice(0, 5);
-  let ey = y + 76;
-  for (const ex of displayExercises) {
-    const exVol = calculateExerciseVolume(ex);
+  let ey = y + 72;
+  for (const trial of measuredTrials) {
     ctx.fillStyle = pal.accent;
     ctx.font = '800 22px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
-    ctx.fillText(`${ex.sets.length}×`, rightX + 24, ey);
+    ctx.fillText(`${trial.ex.sets.length}×`, rightX + 22, ey);
 
     ctx.fillStyle = pal.ink;
-    ctx.font = '700 26px "Barlow Condensed", sans-serif';
-    const exLines = wrapCanvasText(ctx, ex.exerciseName.toUpperCase(), rightW - 180, 1);
-    ctx.fillText(exLines[0] ?? ex.exerciseName.toUpperCase(), rightX + 76, ey);
+    ctx.font = `700 ${trial.fit.fontSize}px "Barlow Condensed", sans-serif`;
+    trial.fit.lines.forEach((line, lineIdx) => {
+      ctx.fillText(
+        line,
+        rightX + 74,
+        ey + lineIdx * trial.fit.lineHeight,
+        trialNameMaxW,
+      );
+    });
 
     ctx.fillStyle = pal.gold;
     ctx.font = '700 20px "JetBrains Mono", monospace';
     ctx.textAlign = 'right';
-    ctx.fillText(formatVolume(exVol), rightX + rightW - 22, ey);
+    ctx.fillText(formatVolume(trial.exVol), rightX + rightW - 20, ey);
 
-    ey += 56;
+    ey += trial.rowHeight;
   }
   if (workout.exercises.length > 5) {
     ctx.textAlign = 'left';
@@ -486,8 +554,8 @@ export function renderStelePosterDataUrl(
     ctx.font = '700 19px "JetBrains Mono", monospace';
     ctx.fillText(
       `+${workout.exercises.length - 5} MORE TRIALS`,
-      rightX + 24,
-      ey + 4,
+      rightX + 22,
+      Math.min(ey + 2, y + midH - 16),
     );
   }
 
@@ -495,53 +563,139 @@ export function renderStelePosterDataUrl(
 
   // 7. Personal Records Medal Showcase (if any)
   if (prSummary && prSummary.totalMedals > 0) {
-    const prList = prSummary.records.slice(0, 4);
-    const prCardH = 74 + prList.length * 76 + 18;
-    ctx.fillStyle = pal.goldBg;
-    ctx.fillRect(PAD, y, INNER_W, prCardH);
-    ctx.strokeStyle = pal.goldBorder;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(PAD, y, INNER_W, prCardH);
+    const maxBottomY = H - 172;
+    const rawPrList = prSummary.records.slice(0, 4);
 
-    ctx.textAlign = 'left';
-    ctx.fillStyle = pal.gold;
-    ctx.font = '800 22px "JetBrains Mono", monospace';
-    ctx.fillText(
-      prSummary.brokenCount > 0
-        ? `★ PERSONAL RECORDS SHATTERED (${prSummary.totalMedals})`
-        : `★ PERSONAL BEST BENCHMARKS (${prSummary.totalMedals})`,
-      PAD + 28,
-      y + 44,
-    );
+    // Pre-measure PR rows so full exercise names never truncate or collide with detailText
+    const measuredPRs: Array<{
+      rec: (typeof rawPrList)[number];
+      fit: ReturnType<typeof fitWrappedCanvasText>;
+      singleRow: boolean;
+      cardH: number;
+    }> = [];
 
-    let py = y + 74;
-    for (const rec of prList) {
-      ctx.fillStyle = pal.surface;
-      ctx.fillRect(PAD + 24, py, INNER_W - 48, 62);
+    let projectedH = 74 + 18;
+    for (const rec of rawPrList) {
+      ctx.font = '700 20px "JetBrains Mono", monospace';
+      const detailW = ctx.measureText(rec.detailText).width;
+      const singleLineMaxW = Math.max(220, INNER_W - 260 - detailW);
+
+      ctx.font = '800 25px "Barlow Condensed", sans-serif';
+      const singleLineFits =
+        ctx.measureText(rec.exerciseName.toUpperCase()).width <= singleLineMaxW;
+
+      if (singleLineFits) {
+        const cardH = 62;
+        if (y + projectedH + cardH + 12 > maxBottomY && measuredPRs.length > 0) {
+          break;
+        }
+        measuredPRs.push({
+          rec,
+          fit: {
+            lines: [rec.exerciseName.toUpperCase()],
+            fontSize: 25,
+            lineHeight: 28,
+          },
+          singleRow: true,
+          cardH,
+        });
+        projectedH += cardH + 12;
+      } else {
+        const stackedMaxW = INNER_W - 246;
+        const fit = fitWrappedCanvasText(
+          ctx,
+          rec.exerciseName.toUpperCase(),
+          stackedMaxW,
+          [23, 20, 18],
+          2,
+          800,
+        );
+        const cardH = Math.max(76, 36 + fit.lines.length * fit.lineHeight + 12);
+        if (y + projectedH + cardH + 12 > maxBottomY && measuredPRs.length > 0) {
+          break;
+        }
+        measuredPRs.push({
+          rec,
+          fit,
+          singleRow: false,
+          cardH,
+        });
+        projectedH += cardH + 12;
+      }
+    }
+
+    if (measuredPRs.length > 0) {
+      const prCardH = projectedH;
+      ctx.fillStyle = pal.goldBg;
+      ctx.fillRect(PAD, y, INNER_W, prCardH);
       ctx.strokeStyle = pal.goldBorder;
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(PAD + 24, py, INNER_W - 48, 62);
-
-      // Gold badge pill
-      ctx.fillStyle = pal.gold;
-      ctx.fillRect(PAD + 38, py + 14, 152, 34);
-      ctx.fillStyle = '#141112';
-      ctx.textAlign = 'center';
-      ctx.font = '800 18px "JetBrains Mono", monospace';
-      ctx.fillText(rec.shortLabel, PAD + 38 + 76, py + 37);
+      ctx.lineWidth = 3;
+      ctx.strokeRect(PAD, y, INNER_W, prCardH);
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = pal.ink;
-      ctx.font = '800 25px "Barlow Condensed", sans-serif';
-      const recName = wrapCanvasText(ctx, rec.exerciseName.toUpperCase(), 380, 1)[0] ?? '';
-      ctx.fillText(recName, PAD + 208, py + 39);
+      ctx.fillStyle = pal.gold;
+      ctx.font = '800 22px "JetBrains Mono", monospace';
+      ctx.fillText(
+        prSummary.brokenCount > 0
+          ? `★ PERSONAL RECORDS SHATTERED (${prSummary.totalMedals})`
+          : `★ PERSONAL BEST BENCHMARKS (${prSummary.totalMedals})`,
+        PAD + 28,
+        y + 44,
+      );
 
-      ctx.textAlign = 'right';
-      ctx.fillStyle = pal.accent;
-      ctx.font = '700 20px "JetBrains Mono", monospace';
-      ctx.fillText(rec.detailText, W - PAD - 38, py + 39);
+      let py = y + 74;
+      for (const item of measuredPRs) {
+        const { rec, fit, singleRow, cardH } = item;
+        ctx.fillStyle = pal.surface;
+        ctx.fillRect(PAD + 24, py, INNER_W - 48, cardH);
+        ctx.strokeStyle = pal.goldBorder;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(PAD + 24, py, INNER_W - 48, cardH);
 
-      py += 74;
+        // Gold badge pill
+        ctx.fillStyle = pal.gold;
+        ctx.fillRect(PAD + 38, py + 14, 152, 34);
+        ctx.fillStyle = '#141112';
+        ctx.textAlign = 'center';
+        ctx.font = '800 18px "JetBrains Mono", monospace';
+        ctx.fillText(rec.shortLabel, PAD + 38 + 76, py + 37);
+
+        if (singleRow) {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = pal.ink;
+          ctx.font = `800 ${fit.fontSize}px "Barlow Condensed", sans-serif`;
+          ctx.fillText(fit.lines[0], PAD + 208, py + 39);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = pal.accent;
+          ctx.font = '700 20px "JetBrains Mono", monospace';
+          ctx.fillText(rec.detailText, W - PAD - 38, py + 39);
+        } else {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = pal.ink;
+          ctx.font = `800 ${fit.fontSize}px "Barlow Condensed", sans-serif`;
+          fit.lines.forEach((line, lineIdx) => {
+            ctx.fillText(
+              line,
+              PAD + 208,
+              py + 30 + lineIdx * fit.lineHeight,
+              INNER_W - 246,
+            );
+          });
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = pal.accent;
+          ctx.font = '700 18px "JetBrains Mono", monospace';
+          ctx.fillText(
+            rec.detailText,
+            PAD + 208,
+            py + 30 + fit.lines.length * fit.lineHeight + 2,
+            INNER_W - 246,
+          );
+        }
+
+        py += cardH + 12;
+      }
     }
   }
 
