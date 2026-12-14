@@ -20,6 +20,10 @@ import {
   type DbClient,
 } from './db.ts';
 import {
+  renderDataDeletionHtml,
+  renderPrivacyPolicyHtml,
+} from './legalPages.ts';
+import {
   completeOAuthCallback,
   createOAuthAuthorizationStart,
   getAllOAuthProvidersMeta,
@@ -27,8 +31,10 @@ import {
   type FetchLike,
 } from './oauth.ts';
 import {
+  ActionRateLimiter,
   buildClearSessionCookie,
   buildSessionCookie,
+  DUMMY_PASSWORD_HASH,
   hashPassword,
   isValidChampionGender,
   isValidExperienceLevel,
@@ -54,7 +60,9 @@ import {
   validatePassword,
   validateSocialLinks,
   validateUsername,
+  verifyMetaSignedRequest,
   verifyPassword,
+  verifySameOriginRequest,
 } from './security.ts';
 import type {
   AuthAuditLogRow,
@@ -85,6 +93,38 @@ function getClientIp(req: IncomingMessage): string {
     return forwarded.split(',')[0].trim();
   }
   return req.socket.remoteAddress || '127.0.0.1';
+}
+
+const HERACLES_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' data: blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://accounts.google.com https://appleid.apple.com https://www.facebook.com",
+  "frame-ancestors 'none'",
+].join('; ');
+
+function applySecurityHeaders(res: ServerResponse, isSecure: boolean): void {
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('x-frame-options', 'DENY');
+  res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
+  res.setHeader(
+    'permissions-policy',
+    'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  );
+  res.setHeader('cross-origin-opener-policy', 'same-origin-allow-popups');
+  res.setHeader('cross-origin-resource-policy', 'same-origin');
+  res.setHeader('content-security-policy', HERACLES_CSP);
+  if (isSecure) {
+    res.setHeader(
+      'strict-transport-security',
+      'max-age=31536000; includeSubDomains',
+    );
+  }
 }
 
 function sendJson(
@@ -296,10 +336,20 @@ function tryServeStaticDist(
   crest: { id: string; bg: string } | null = null,
 ): boolean {
   if (!fs.existsSync(distDir)) return false;
+  const resolvedDist = path.resolve(distDir);
   const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
-  let target = path.join(distDir, safePath === '/' ? 'index.html' : safePath);
+  let target = path.resolve(
+    resolvedDist,
+    safePath === '/' ? 'index.html' : safePath.replace(/^[/\\]+/, ''),
+  );
+  if (
+    target !== resolvedDist &&
+    !target.startsWith(`${resolvedDist}${path.sep}`)
+  ) {
+    target = path.join(resolvedDist, 'index.html');
+  }
   if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
-    target = path.join(distDir, 'index.html');
+    target = path.join(resolvedDist, 'index.html');
   }
   if (!fs.existsSync(target)) return false;
   const ext = path.extname(target).toLowerCase();
@@ -327,12 +377,21 @@ export interface CreateAppOptions {
   config: ServerConfig;
   fetchFn?: FetchLike;
   rateLimiter?: LoginRateLimiter;
+  registerRateLimiter?: ActionRateLimiter;
+  codexRateLimiter?: ActionRateLimiter;
   distDir?: string;
 }
 
 export function createHeraclesServer(options: CreateAppOptions) {
   const { db, config, fetchFn } = options;
   const rateLimiter = options.rateLimiter ?? new LoginRateLimiter(10, 15 * 60 * 1000);
+  const ipLoginBurstLimiter = new ActionRateLimiter(30, 15 * 60 * 1000);
+  const registerLimiter =
+    options.registerRateLimiter ?? new ActionRateLimiter(15, 60 * 60 * 1000);
+  const passwordChangeLimiter = new ActionRateLimiter(10, 15 * 60 * 1000);
+  const friendCodeLimiter = new ActionRateLimiter(20, 15 * 60 * 1000);
+  const codexForgeLimiter =
+    options.codexRateLimiter ?? new ActionRateLimiter(30, 60 * 60 * 1000);
   const mythicForgeTimestamps = new Map<string, number[]>();
   const distDir = options.distDir ?? path.resolve(process.cwd(), 'dist');
 
@@ -349,6 +408,15 @@ export function createHeraclesServer(options: CreateAppOptions) {
     const url = new URL(req.url || '/', `http://${hostHeader}`);
     const pathname = url.pathname;
 
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const isSecureRequest = isSecureOrigin || forwardedProto === 'https';
+
+    // Apply Stronghold HTTP security headers to every single response
+    applySecurityHeaders(res, isSecureRequest);
+
     // Resolve session cookie if present
     const cookies = parseCookies(req.headers.cookie);
     const rawCookieToken = cookies[SESSION_COOKIE_NAME] || '';
@@ -356,11 +424,6 @@ export function createHeraclesServer(options: CreateAppOptions) {
       ? await findSessionByRawToken(db, rawCookieToken)
       : null;
     const staleCookie = Boolean(rawCookieToken && !resolved);
-
-    const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
-      .split(',')[0]
-      .trim()
-      .toLowerCase();
 
     const ctx: RequestContext = {
       req,
@@ -371,10 +434,58 @@ export function createHeraclesServer(options: CreateAppOptions) {
       userAgent: String(req.headers['user-agent'] || ''),
       viewer: resolved?.user ?? null,
       currentSession: resolved?.session ?? null,
-      isSecureCookie: isSecureOrigin || forwardedProto === 'https',
+      isSecureCookie: isSecureRequest,
     };
 
     try {
+      // CSRF Defense-in-Depth: enforce same-origin on mutating API calls
+      // (exempting Apple OIDC form_post callback and Meta signed_request callback)
+      const isMutatingApi =
+        pathname.startsWith('/api/') &&
+        method !== 'GET' &&
+        method !== 'HEAD' &&
+        method !== 'OPTIONS';
+      const isCrossSiteCallback =
+        (method === 'POST' && pathname === '/api/auth/oauth/apple/callback') ||
+        (method === 'POST' && pathname === '/api/auth/oauth/meta/data-deletion');
+
+      if (isMutatingApi && !isCrossSiteCallback) {
+        const originCheck = verifySameOriginRequest({
+          originHeader: req.headers.origin,
+          refererHeader: req.headers.referer,
+          secFetchSiteHeader: req.headers['sec-fetch-site'],
+          hostHeader,
+          appOrigin: config.appOrigin,
+          isProduction: config.isProduction,
+        });
+        if (!originCheck.ok) {
+          sendJson(res, 403, {
+            error: 'Cross-site request blocked by origin protection.',
+          });
+          return;
+        }
+      }
+
+      // Public Privacy Policy & User Data Deletion pages (also required by Meta Live mode)
+      if (method === 'GET' && pathname === '/privacy') {
+        res.writeHead(200, {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'public, max-age=300',
+        });
+        res.end(renderPrivacyPolicyHtml(config.appOrigin));
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/data-deletion') {
+        const confirmationCode = url.searchParams.get('code');
+        res.writeHead(200, {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store',
+        });
+        res.end(renderDataDeletionHtml(config.appOrigin, confirmationCode));
+        return;
+      }
+
       // Health check
       if (method === 'GET' && pathname === '/api/health') {
         sendJson(res, 200, { ok: true, service: 'heracles-api' });
@@ -397,6 +508,20 @@ export function createHeraclesServer(options: CreateAppOptions) {
       // AUTH: REGISTER
       // ======================================================================
       if (method === 'POST' && pathname === '/api/auth/register') {
+        const regLimit = registerLimiter.consume(ctx.ipAddress);
+        if (!regLimit.allowed) {
+          sendJson(
+            res,
+            429,
+            {
+              error: `Too many account registrations from this network. Try again in ${regLimit.retryAfterSec} seconds.`,
+              retryAfterSec: regLimit.retryAfterSec,
+            },
+            { 'retry-after': String(regLimit.retryAfterSec) },
+          );
+          return;
+        }
+
         const body = await readJsonBody(req);
         const email = normalizeEmail(body.email);
         const username = normalizeUsername(body.username);
@@ -591,14 +716,32 @@ export function createHeraclesServer(options: CreateAppOptions) {
           email,
         );
 
-        if (!user || !verifyPassword(password, user.password_hash)) {
+        // Constant-time timing shield: always run scrypt even when user does not exist
+        const passwordMatches = user?.password_hash
+          ? verifyPassword(password, user.password_hash)
+          : (verifyPassword(password, DUMMY_PASSWORD_HASH), false);
+
+        if (!user || !passwordMatches) {
           rateLimiter.recordFailure(ctx.ipAddress, email);
+          const ipBurst = ipLoginBurstLimiter.consume(ctx.ipAddress);
           await recordAuditEvent(db, {
             userId: user?.id ?? null,
             event: 'login_failed',
             ipAddress: ctx.ipAddress,
-            metadata: { reason: 'invalid_credentials' },
+            metadata: { reason: ipBurst.allowed ? 'invalid_credentials' : 'ip_burst_limited' },
           });
+          if (!ipBurst.allowed) {
+            sendJson(
+              res,
+              429,
+              {
+                error: `Too many failed login attempts from this network. Try again in ${ipBurst.retryAfterSec} seconds.`,
+                retryAfterSec: ipBurst.retryAfterSec,
+              },
+              { 'retry-after': String(ipBurst.retryAfterSec) },
+            );
+            return;
+          }
           sendJson(res, 401, { error: 'Invalid email or password' });
           return;
         }
@@ -806,6 +949,150 @@ export function createHeraclesServer(options: CreateAppOptions) {
           ),
           mythicAiConfigured: Boolean(config.geminiApiKey),
         });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/auth/export') {
+        if (!ctx.viewer || !ctx.currentSession) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+
+        const userId = ctx.viewer.id;
+        const [publicProfile, workoutRows, customRows, friendIds, auditRows] =
+          await Promise.all([
+            formatUserForViewer(db, ctx.viewer, ctx.viewer, true),
+            db.all<{
+              id: string;
+              title: string;
+              started_at: number;
+              finished_at: number | null;
+              notes: string | null;
+              exercises_json: string;
+              is_active: number;
+              created_at: string;
+              updated_at: string;
+            }>(
+              'SELECT id, title, started_at, finished_at, notes, exercises_json, is_active, created_at, updated_at FROM workouts WHERE user_id = ? ORDER BY COALESCE(finished_at, started_at) DESC',
+              userId,
+            ),
+            db.all<{
+              id: string;
+              name: string;
+              primary_muscle: string;
+              secondary_muscles_json: string;
+              equipment: string;
+              instructions: string;
+              created_at: number;
+            }>(
+              'SELECT id, name, primary_muscle, secondary_muscles_json, equipment, instructions, created_at FROM user_exercises WHERE user_id = ? ORDER BY LOWER(name) ASC',
+              userId,
+            ),
+            getFriendIds(db, userId),
+            db.all<{
+              id: string;
+              event: string;
+              ip_address: string;
+              metadata: string;
+              created_at: string;
+            }>(
+              'SELECT id, event, ip_address, metadata, created_at FROM auth_audit_logs WHERE user_id = ? ORDER BY created_at DESC LIMIT 100',
+              userId,
+            ),
+          ]);
+
+        await recordAuditEvent(db, {
+          userId,
+          event: 'data_exported',
+          ipAddress: ctx.ipAddress,
+        });
+
+        sendJson(
+          res,
+          200,
+          {
+            exportedAt: new Date().toISOString(),
+            service: 'HERACLES Gym Logbook',
+            profile: publicProfile,
+            workouts: workoutRows.map((row) => ({
+              id: row.id,
+              title: row.title,
+              startedAt: row.started_at,
+              finishedAt: row.finished_at,
+              notes: row.notes,
+              isActive: Boolean(row.is_active),
+              exercises: JSON.parse(row.exercises_json),
+              createdAt: row.created_at,
+              updatedAt: row.updated_at,
+            })),
+            forgedExercises: customRows.map((row) => ({
+              id: row.id,
+              name: row.name,
+              primaryMuscle: row.primary_muscle,
+              secondaryMuscles: JSON.parse(row.secondary_muscles_json),
+              equipment: row.equipment,
+              instructions: row.instructions,
+              createdAt: row.created_at,
+            })),
+            friendCount: friendIds.size,
+            recentSecurityLogs: auditRows.map((row) => ({
+              event: row.event,
+              ipAddress: row.ip_address,
+              createdAt: row.created_at,
+            })),
+          },
+          {
+            'content-disposition': `attachment; filename="heracles-export-${ctx.viewer.username}.json"`,
+          },
+        );
+        return;
+      }
+
+      if (method === 'DELETE' && pathname === '/api/auth/me') {
+        if (!ctx.viewer || !ctx.currentSession) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+
+        const body = await readJsonBody(req);
+        const confirmText =
+          typeof body.confirm === 'string' ? body.confirm.trim().toUpperCase() : '';
+        if (confirmText !== 'DELETE') {
+          sendJson(res, 400, {
+            error: 'Type DELETE to permanently confirm account deletion.',
+            fieldErrors: { confirm: 'Type DELETE to confirm.' },
+          });
+          return;
+        }
+
+        if (ctx.viewer.password_hash) {
+          const currentPassword =
+            typeof body.currentPassword === 'string' ? body.currentPassword : '';
+          if (!verifyPassword(currentPassword, ctx.viewer.password_hash)) {
+            sendJson(res, 400, {
+              error: 'Current password is incorrect.',
+              fieldErrors: { currentPassword: 'Current password is incorrect.' },
+            });
+            return;
+          }
+        }
+
+        const deletedId = ctx.viewer.id;
+        await recordAuditEvent(db, {
+          userId: null,
+          event: 'account_deleted',
+          ipAddress: ctx.ipAddress,
+          metadata: { deletedUserId: deletedId, selfService: true },
+        });
+
+        await db.run('DELETE FROM users WHERE id = ?', deletedId);
+
+        sendJson(
+          res,
+          200,
+          { ok: true, deleted: true },
+          { 'set-cookie': buildClearSessionCookie(ctx.isSecureCookie) },
+        );
         return;
       }
 
@@ -1229,6 +1516,22 @@ export function createHeraclesServer(options: CreateAppOptions) {
           return;
         }
 
+        const pwLimit = passwordChangeLimiter.consume(
+          `${ctx.viewer.id}::${ctx.ipAddress}`,
+        );
+        if (!pwLimit.allowed) {
+          sendJson(
+            res,
+            429,
+            {
+              error: `Too many password change attempts. Try again in ${pwLimit.retryAfterSec} seconds.`,
+              retryAfterSec: pwLimit.retryAfterSec,
+            },
+            { 'retry-after': String(pwLimit.retryAfterSec) },
+          );
+          return;
+        }
+
         const body = await readJsonBody(req);
         const currentPassword =
           typeof body.currentPassword === 'string' ? body.currentPassword : '';
@@ -1446,11 +1749,84 @@ export function createHeraclesServer(options: CreateAppOptions) {
       }
 
       // ======================================================================
+      // META (FACEBOOK) AUTOMATED DATA DELETION CALLBACK
+      // ======================================================================
+      if (method === 'POST' && pathname === '/api/auth/oauth/meta/data-deletion') {
+        if (!config.metaAppSecret) {
+          sendJson(res, 501, {
+            error: 'META_APP_SECRET is not configured on this server.',
+          });
+          return;
+        }
+
+        const contentType = String(req.headers['content-type'] || '').toLowerCase();
+        let signedRequest = '';
+        if (contentType.includes('application/json')) {
+          const body = await readJsonBody(req);
+          signedRequest =
+            typeof body.signed_request === 'string' ? body.signed_request : '';
+        } else {
+          const raw = await readRawBody(req);
+          signedRequest = new URLSearchParams(raw).get('signed_request') || '';
+        }
+
+        const payload = verifyMetaSignedRequest(
+          signedRequest,
+          config.metaAppSecret,
+        );
+        if (!payload || !payload.user_id) {
+          sendJson(res, 400, { error: 'Invalid Meta signed_request signature.' });
+          return;
+        }
+
+        const metaUserId = String(payload.user_id);
+        const linked = await db.get<OAuthAccountRow>(
+          'SELECT * FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?',
+          'meta',
+          metaUserId,
+        );
+
+        const confirmationCode = `HRC-DEL-${randomUUID().slice(0, 8).toUpperCase()}`;
+        if (linked) {
+          await recordAuditEvent(db, {
+            userId: null,
+            event: 'account_deleted',
+            ipAddress: ctx.ipAddress,
+            metadata: {
+              deletedUserId: linked.user_id,
+              provider: 'meta',
+              confirmationCode,
+            },
+          });
+          await db.run('DELETE FROM users WHERE id = ?', linked.user_id);
+        }
+
+        sendJson(res, 200, {
+          url: `${config.appOrigin}/data-deletion?code=${encodeURIComponent(confirmationCode)}`,
+          confirmation_code: confirmationCode,
+        });
+        return;
+      }
+
+      // ======================================================================
       // FRIENDSHIPS (SECRET ID-CODE COMPANIONS) & PROGRESS
       // ======================================================================
       if (method === 'POST' && pathname === '/api/friends/add') {
         if (!ctx.viewer) {
           sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+        const fcLimit = friendCodeLimiter.consume(ctx.viewer.id);
+        if (!fcLimit.allowed) {
+          sendJson(
+            res,
+            429,
+            {
+              error: `Too many Friend ID attempts. Try again in ${fcLimit.retryAfterSec} seconds.`,
+              retryAfterSec: fcLimit.retryAfterSec,
+            },
+            { 'retry-after': String(fcLimit.retryAfterSec) },
+          );
           return;
         }
         const body = await readJsonBody(req);
@@ -2446,6 +2822,20 @@ export function createHeraclesServer(options: CreateAppOptions) {
         }
 
         if (method === 'POST' && pathname === '/api/training/exercises') {
+          const forgeLimit = codexForgeLimiter.consume(userId);
+          if (!forgeLimit.allowed) {
+            sendJson(
+              res,
+              429,
+              {
+                error: `Public Codex forge limit reached. Try again in ${forgeLimit.retryAfterSec} seconds.`,
+                retryAfterSec: forgeLimit.retryAfterSec,
+              },
+              { 'retry-after': String(forgeLimit.retryAfterSec) },
+            );
+            return;
+          }
+
           const body = await readJsonBody(req);
           const ex = body.exercise as
             | {

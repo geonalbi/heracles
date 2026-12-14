@@ -1,8 +1,11 @@
 import {
+  AlertTriangle,
   Camera,
   Check,
   Copy,
   Crown,
+  Download,
+  ExternalLink,
   Eye,
   EyeOff,
   Globe,
@@ -37,6 +40,7 @@ import {
   HeraclesSelect,
   type SelectOption,
 } from '../../components/HeraclesSelect';
+import { Modal } from '../../components/Modal';
 import {
   SocialLinksPicker,
   type PendingSocialDraft,
@@ -426,6 +430,72 @@ export function MyAccountView({
   } | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarNotice, setAvatarNotice] = useState<string | null>(null);
+
+  // Stronghold: Data Export & Permanent Account Deletion
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleExportMyData = async () => {
+    setExportBusy(true);
+    setExportNotice(null);
+    try {
+      const data = await heraclesApi.exportMyData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `heracles-export-${user.username}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      playForgeSound('seal');
+      setExportNotice('Full Champion data archive exported (JSON).');
+    } catch (err) {
+      playForgeSound('error');
+      setExportNotice(
+        err instanceof Error ? err.message : 'Could not export account data.',
+      );
+    } finally {
+      setExportBusy(false);
+    }
+  };
+
+  const handleDeleteMyAccount = async (e: FormEvent) => {
+    e.preventDefault();
+    setDeleteError(null);
+    if (deleteConfirm.trim().toUpperCase() !== 'DELETE') {
+      playForgeSound('error');
+      setDeleteError('Type DELETE in all caps to confirm.');
+      return;
+    }
+    setDeleteBusy(true);
+    try {
+      await heraclesApi.deleteMyAccount({
+        confirm: deleteConfirm.trim().toUpperCase(),
+        ...(user.hasPassword ? { currentPassword: deletePassword } : {}),
+      });
+      playForgeSound('remove');
+      setDeleteModalOpen(false);
+      onLoggedOut();
+    } catch (err) {
+      playForgeSound('error');
+      setDeleteError(
+        err instanceof ApiRequestError
+          ? err.message
+          : 'Could not delete your account. Please try again.',
+      );
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
 
   useEffect(() => {
     const url = pendingCrop?.url;
@@ -1357,6 +1427,170 @@ export function MyAccountView({
           ))}
         </ul>
       </section>
+
+      {/* Section 6: Stronghold & Privacy (Data Export + Permanent Self-Deletion) */}
+      <section
+        id="account-stronghold-section"
+        className="bg-[var(--h-surface)] border border-[var(--h-rule-strong)] border-l-4 border-l-[var(--h-gold)] p-4 space-y-3"
+      >
+        <div className="border-b border-[var(--h-rule-soft)] pb-2">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-gold)] block">
+            06 // STRONGHOLD &amp; PRIVACY
+          </span>
+          <h3 className="font-display text-base font-extrabold uppercase text-[var(--h-ink)]">
+            Data Ownership &amp; Account Erasure
+          </h3>
+          <p className="font-mono text-[10px] text-[var(--h-muted)] mt-1 leading-relaxed">
+            Your passwords are scrypt-salted, sessions use SHA-256 HttpOnly cookies,
+            and you own every workout you carve.
+          </p>
+        </div>
+
+        {exportNotice && (
+          <div className="p-2.5 bg-[var(--h-band)] border border-[var(--h-rule)] font-mono text-[10px] text-[var(--h-ink)]">
+            {exportNotice}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <Button
+            id="account-export-data-btn"
+            variant="secondary"
+            size="md"
+            fullWidth
+            disabled={exportBusy}
+            sound="none"
+            onClick={() => void handleExportMyData()}
+          >
+            <Download className="w-4 h-4 text-[var(--h-accent)] shrink-0" />
+            {exportBusy ? 'Exporting...' : 'Export My Data (JSON)'}
+          </Button>
+          <Button
+            id="account-open-delete-modal-btn"
+            variant="danger"
+            size="md"
+            fullWidth
+            onClick={() => {
+              setDeleteConfirm('');
+              setDeletePassword('');
+              setDeleteError(null);
+              setDeleteModalOpen(true);
+            }}
+          >
+            <Trash2 className="w-4 h-4 shrink-0" />
+            Delete Account
+          </Button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-[var(--h-rule-soft)] font-mono text-[10px] font-bold uppercase tracking-wider">
+          <a
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[var(--h-muted)] hover:text-[var(--h-ink)] underline underline-offset-4"
+          >
+            Privacy Policy
+            <ExternalLink className="w-3 h-3" />
+          </a>
+          <a
+            href="/data-deletion"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[var(--h-muted)] hover:text-[var(--h-ink)] underline underline-offset-4"
+          >
+            Data Deletion Info
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
+      </section>
+
+      <Modal
+        id="delete-account-modal"
+        open={deleteModalOpen}
+        onClose={() => !deleteBusy && setDeleteModalOpen(false)}
+        title="Shatter Account Permanently?"
+        subtitle="IRREVERSIBLE ACTION // ALL DATA ERASED"
+      >
+        <form onSubmit={(e) => void handleDeleteMyAccount(e)} className="space-y-4">
+          <div className="p-3 bg-[var(--h-danger-bg)] border border-[var(--h-danger-border)] flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-[var(--h-danger-ink)] shrink-0 mt-0.5" />
+            <p className="font-mono text-[11px] text-[var(--h-danger-ink)] leading-relaxed">
+              This permanently erases your Champion profile, all active sessions,
+              all Stele workouts, forged Codex exercises, and Pantheon links.
+              Export a JSON backup first if you want to keep a copy.
+            </p>
+          </div>
+
+          {deleteError && (
+            <div
+              role="alert"
+              className="px-3 py-2 bg-[var(--h-accent-soft)] border-l-4 border-l-[var(--h-accent)] font-mono text-[11px] text-[var(--h-ink)]"
+            >
+              {deleteError}
+            </div>
+          )}
+
+          {user.hasPassword && (
+            <div>
+              <label
+                htmlFor="delete-account-password"
+                className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+              >
+                CURRENT PASSWORD *
+              </label>
+              <input
+                id="delete-account-password"
+                type="password"
+                autoComplete="current-password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                required
+                className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+              />
+            </div>
+          )}
+
+          <div>
+            <label
+              htmlFor="delete-account-confirm"
+              className="block font-mono text-[9.5px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)] mb-1"
+            >
+              TYPE <span className="text-[var(--h-accent)]">DELETE</span> TO CONFIRM *
+            </label>
+            <input
+              id="delete-account-confirm"
+              type="text"
+              autoComplete="off"
+              value={deleteConfirm}
+              onChange={(e) => setDeleteConfirm(e.target.value)}
+              placeholder="DELETE"
+              required
+              className="w-full h-10 px-3 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs uppercase text-[var(--h-ink)] focus:outline-none focus:border-[var(--h-accent)]"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <Button
+              type="button"
+              variant="secondary"
+              className="flex-1"
+              disabled={deleteBusy}
+              onClick={() => setDeleteModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              id="confirm-delete-account-btn"
+              type="submit"
+              variant="danger"
+              className="flex-1"
+              disabled={deleteBusy}
+            >
+              {deleteBusy ? 'Erasing...' : 'Erase Forever'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       <OAuthSetupModal
         provider={setupModalProvider}

@@ -1,6 +1,6 @@
 import type { Client as LibsqlClient } from '@libsql/client/http';
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { createHmac, generateKeyPairSync, randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { describe, it } from 'node:test';
 import { createHeraclesServer } from './app.ts';
@@ -14,7 +14,11 @@ import {
 } from './db.ts';
 import { loadServerConfig } from './env.ts';
 import type { FetchLike } from './oauth.ts';
-import { hashPassword, SESSION_COOKIE_NAME } from './security.ts';
+import {
+  ActionRateLimiter,
+  hashPassword,
+  SESSION_COOKIE_NAME,
+} from './security.ts';
 import type { OAuthProvider, ServerConfig } from './types.ts';
 
 const DEMO_PASSWORD = 'TestPassword123';
@@ -205,6 +209,8 @@ async function createTestHarness(options?: {
   configOverrides?: Partial<ServerConfig>;
   fetchFn?: FetchLike;
   seedDemo?: boolean;
+  registerRateLimiter?: ActionRateLimiter;
+  codexRateLimiter?: ActionRateLimiter;
 }): Promise<TestClient> {
   const db = await openDatabase(':memory:');
   if (options?.seedDemo !== false) {
@@ -231,6 +237,8 @@ async function createTestHarness(options?: {
     db,
     config,
     fetchFn: options?.fetchFn,
+    registerRateLimiter: options?.registerRateLimiter,
+    codexRateLimiter: options?.codexRateLimiter,
   });
 
   await new Promise<void>((resolve) => {
@@ -2028,6 +2036,289 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
         },
       );
       assert.equal(adminDel.status, 200);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('enforces Stronghold security headers, CSRF origin protection, anti-pre-hijack OAuth, legal pages, export, self-deletion, Meta deletion callback, and rate limits', async () => {
+    const metaSecret = 'stronghold-meta-secret-999';
+    const mockFetch: FetchLike = async (input) => {
+      const urlStr = typeof input === 'string' ? input : input.toString();
+      if (urlStr === 'https://oauth2.googleapis.com/token') {
+        return new Response(
+          JSON.stringify({ access_token: 'goog_tok_prehijack' }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (urlStr === 'https://openidconnect.googleapis.com/v1/userinfo') {
+        return new Response(
+          JSON.stringify({
+            sub: 'google-victim-sub-001',
+            email: 'victim@example.com',
+            email_verified: true,
+            name: 'Real Victim',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (urlStr.startsWith('https://graph.facebook.com/v21.0/oauth/access_token')) {
+        return new Response(
+          JSON.stringify({ access_token: 'meta_tok_del' }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (urlStr.startsWith('https://graph.facebook.com/v21.0/me')) {
+        return new Response(
+          JSON.stringify({
+            id: 'meta-del-user-88',
+            name: 'Meta Deletable',
+            email: 'victim@example.com',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      throw new Error(`Unexpected fetch: ${urlStr}`);
+    };
+
+    const app = await createTestHarness({
+      seedDemo: false,
+      configOverrides: {
+        googleClientId: 'goog-cid',
+        googleClientSecret: 'goog-secret',
+        metaAppId: 'meta-app-1',
+        metaAppSecret: metaSecret,
+      },
+      fetchFn: mockFetch,
+      registerRateLimiter: new ActionRateLimiter(2, 60_000),
+      codexRateLimiter: new ActionRateLimiter(2, 60_000),
+    });
+
+    try {
+      // 1. Security headers (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS on HTTPS)
+      const health = await app.request('/api/health', {
+        headers: { 'x-forwarded-proto': 'https' },
+      });
+      assert.equal(health.status, 200);
+      assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
+      assert.equal(health.headers.get('x-frame-options'), 'DENY');
+      assert.equal(
+        health.headers.get('referrer-policy'),
+        'strict-origin-when-cross-origin',
+      );
+      assert.match(health.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
+      assert.match(health.headers.get('strict-transport-security') || '', /max-age=31536000/);
+
+      // 2. Public /privacy and /data-deletion pages
+      const privacyRes = await fetch(`${app.baseUrl}/privacy`);
+      assert.equal(privacyRes.status, 200);
+      assert.match(privacyRes.headers.get('content-type') || '', /text\/html/);
+      assert.match(await privacyRes.text(), /Privacy Policy/i);
+
+      const deletionPageRes = await fetch(`${app.baseUrl}/data-deletion?code=TEST-123`);
+      assert.equal(deletionPageRes.status, 200);
+      assert.match(await deletionPageRes.text(), /TEST-123/);
+
+      // 3. CSRF origin & fetch-metadata protection blocks cross-site mutations
+      const csrfOrigin = await app.request('/api/auth/register', {
+        method: 'POST',
+        headers: { origin: 'https://evil-attacker.example' },
+        body: {
+          email: 'csrf@example.com',
+          username: 'csrf_user',
+          displayName: 'CSRF Test',
+          password: 'StrongPassword!123',
+        },
+      });
+      assert.equal(csrfOrigin.status, 403);
+
+      const csrfFetchMeta = await app.request('/api/auth/register', {
+        method: 'POST',
+        headers: { 'sec-fetch-site': 'cross-site' },
+        body: {
+          email: 'csrf2@example.com',
+          username: 'csrf_user2',
+          displayName: 'CSRF Test 2',
+          password: 'StrongPassword!123',
+        },
+      });
+      assert.equal(csrfFetchMeta.status, 403);
+
+      // 4. Anti-pre-hijacking: attacker registers victim@example.com (email_verified=0)
+      const attackerReg = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'victim@example.com',
+          username: 'prehijack_attacker',
+          displayName: 'Attacker Account',
+          password: 'StrongPassword!123',
+        },
+      });
+      assert.equal(attackerReg.status, 201);
+
+      // Victim signs in with Google (email_verified=true) -> must NOT link to attacker's unverified account!
+      const gStart = await app.request('/api/auth/oauth/google/start');
+      const gState =
+        new URL(gStart.headers.get('location') || '').searchParams.get('state') || '';
+      const gCb = await app.request(
+        `/api/auth/oauth/google/callback?code=c1&state=${encodeURIComponent(gState)}`,
+      );
+      assert.equal(gCb.status, 302);
+      const gMe = await app.request('/api/auth/me', { cookie: gCb.cookiePair });
+      assert.notEqual(
+        (gMe.json.user as Record<string, unknown>).username,
+        'prehijack_attacker',
+      );
+
+      // 5. Register rate limiter triggers 429 on 3rd signup from same IP
+      const reg2 = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'second@example.com',
+          username: 'second_user',
+          displayName: 'Second User',
+          password: 'StrongPassword!123',
+        },
+      });
+      assert.equal(reg2.status, 201);
+
+      const reg3 = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'third@example.com',
+          username: 'third_user',
+          displayName: 'Third User',
+          password: 'StrongPassword!123',
+        },
+      });
+      assert.equal(reg3.status, 429);
+      assert.ok(Number(reg3.headers.get('retry-after')) >= 1);
+
+      // 6. Public Codex forge rate limit triggers 429 on 3rd exercise
+      for (const idx of [1, 2]) {
+        const okEx = await app.request('/api/training/exercises', {
+          method: 'POST',
+          cookie: reg2.cookiePair,
+          body: {
+            exercise: {
+              id: `rl-ex-${idx}`,
+              name: `Rate Limit Trial ${idx}`,
+              primaryMuscle: 'Forearms',
+              equipment: 'Dumbbell',
+              instructions: 'Strict reps.',
+            },
+          },
+        });
+        assert.equal(okEx.status, 201);
+      }
+      const blockedEx = await app.request('/api/training/exercises', {
+        method: 'POST',
+        cookie: reg2.cookiePair,
+        body: {
+          exercise: {
+            id: 'rl-ex-3',
+            name: 'Rate Limit Trial 3',
+            primaryMuscle: 'Forearms',
+            equipment: 'Dumbbell',
+            instructions: 'Strict reps.',
+          },
+        },
+      });
+      assert.equal(blockedEx.status, 429);
+
+      // 7. Data Export returns profile & exercises without password_hash
+      const exportRes = await app.request('/api/auth/export', {
+        cookie: reg2.cookiePair,
+      });
+      assert.equal(exportRes.status, 200);
+      assert.equal(
+        (exportRes.json.profile as Record<string, unknown>).username,
+        'second_user',
+      );
+      assert.equal(
+        (exportRes.json.profile as Record<string, unknown>).password_hash,
+        undefined,
+      );
+      assert.equal((exportRes.json.forgedExercises as unknown[]).length, 2);
+
+      // 8. Self-service DELETE /api/auth/me enforces DELETE confirm + current password
+      const badConfirm = await app.request('/api/auth/me', {
+        method: 'DELETE',
+        cookie: reg2.cookiePair,
+        body: { confirm: 'NOPE', currentPassword: 'StrongPassword!123' },
+      });
+      assert.equal(badConfirm.status, 400);
+
+      const badPw = await app.request('/api/auth/me', {
+        method: 'DELETE',
+        cookie: reg2.cookiePair,
+        body: { confirm: 'DELETE', currentPassword: 'WrongPassword!123' },
+      });
+      assert.equal(badPw.status, 400);
+
+      const okDel = await app.request('/api/auth/me', {
+        method: 'DELETE',
+        cookie: reg2.cookiePair,
+        body: { confirm: 'DELETE', currentPassword: 'StrongPassword!123' },
+      });
+      assert.equal(okDel.status, 200);
+      assert.match(okDel.setCookie, /Max-Age=0/i);
+
+      const afterDelMe = await app.request('/api/auth/me', {
+        cookie: reg2.cookiePair,
+      });
+      assert.equal(afterDelMe.json.authenticated, false);
+
+      // 9. Meta signed_request Data Deletion Callback (HMAC-SHA256)
+      const mStart = await app.request('/api/auth/oauth/meta/start');
+      const mState =
+        new URL(mStart.headers.get('location') || '').searchParams.get('state') || '';
+      const mCb = await app.request(
+        `/api/auth/oauth/meta/callback?code=m1&state=${encodeURIComponent(mState)}`,
+      );
+      assert.equal(mCb.status, 302);
+      const mMeBefore = await app.request('/api/auth/me', { cookie: mCb.cookiePair });
+      assert.equal(mMeBefore.json.authenticated, true);
+      // Meta never auto-linked into attacker's account
+      assert.notEqual(
+        (mMeBefore.json.user as Record<string, unknown>).username,
+        'prehijack_attacker',
+      );
+
+      // Bad signature rejected
+      const badMetaDel = await app.request('/api/auth/oauth/meta/data-deletion', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        rawBody: 'signed_request=bad.signature',
+      });
+      assert.equal(badMetaDel.status, 400);
+
+      // Valid HMAC-SHA256 signed_request erases Meta user and returns confirmation_code
+      const encodedPayload = Buffer.from(
+        JSON.stringify({
+          user_id: 'meta-del-user-88',
+          algorithm: 'HMAC-SHA256',
+          issued_at: Math.floor(Date.now() / 1000),
+        }),
+      ).toString('base64url');
+      const validSig = createHmac('sha256', metaSecret)
+        .update(encodedPayload)
+        .digest('base64url');
+
+      const okMetaDel = await app.request('/api/auth/oauth/meta/data-deletion', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/x-www-form-urlencoded',
+          origin: 'https://www.facebook.com',
+        },
+        rawBody: `signed_request=${encodeURIComponent(`${validSig}.${encodedPayload}`)}`,
+      });
+      assert.equal(okMetaDel.status, 200);
+      assert.match(String(okMetaDel.json.confirmation_code || ''), /^HRC-DEL-/);
+      assert.match(String(okMetaDel.json.url || ''), /\/data-deletion\?code=HRC-DEL-/);
+
+      const mMeAfter = await app.request('/api/auth/me', { cookie: mCb.cookiePair });
+      assert.equal(mMeAfter.json.authenticated, false);
     } finally {
       await app.close();
     }

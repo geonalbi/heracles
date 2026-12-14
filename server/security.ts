@@ -1,5 +1,6 @@
 import {
   createHash,
+  createHmac,
   randomBytes,
   scryptSync,
   timingSafeEqual,
@@ -37,6 +38,9 @@ export function hashPassword(password: string): string {
   });
   return `scrypt$${salt.toString('hex')}$${derived.toString('hex')}`;
 }
+
+/** Precomputed dummy hash used to equalize login latency for non-existent accounts. */
+export const DUMMY_PASSWORD_HASH = hashPassword('heracles-dummy-timing-shield-00');
 
 export function verifyPassword(
   password: string,
@@ -542,5 +546,183 @@ export class LoginRateLimiter {
 
   clear(ip: string, email: string): void {
     this.attempts.delete(this.getKey(ip, email));
+  }
+}
+
+/**
+ * Memory-bounded sliding-window rate limiter for general API actions
+ * (registrations, password changes, Codex forging, Friend ID attempts, IP bursts).
+ */
+export class ActionRateLimiter {
+  private readonly maxEvents: number;
+  private readonly windowMs: number;
+  private readonly maxKeys: number;
+  private readonly buckets = new Map<string, number[]>();
+
+  constructor(maxEvents: number, windowMs: number, maxKeys = 5000) {
+    this.maxEvents = maxEvents;
+    this.windowMs = windowMs;
+    this.maxKeys = maxKeys;
+  }
+
+  private prune(key: string, now: number): number[] {
+    const cutoff = now - this.windowMs;
+    const list = (this.buckets.get(key) || []).filter((ts) => ts > cutoff);
+    if (list.length === 0) {
+      this.buckets.delete(key);
+    } else {
+      this.buckets.set(key, list);
+    }
+    return list;
+  }
+
+  consume(
+    rawKey: string,
+    now = Date.now(),
+  ): { allowed: boolean; retryAfterSec: number; remaining: number } {
+    const key = rawKey.trim().toLowerCase();
+    const list = this.prune(key, now);
+    if (list.length >= this.maxEvents) {
+      const oldest = list[0] ?? now;
+      const retryAfterSec = Math.max(
+        1,
+        Math.ceil((oldest + this.windowMs - now) / 1000),
+      );
+      return { allowed: false, retryAfterSec, remaining: 0 };
+    }
+
+    // Evict oldest key if map exceeds memory cap
+    if (this.buckets.size >= this.maxKeys && !this.buckets.has(key)) {
+      const firstKey = this.buckets.keys().next().value;
+      if (firstKey !== undefined) {
+        this.buckets.delete(firstKey);
+      }
+    }
+
+    list.push(now);
+    this.buckets.set(key, list);
+    return {
+      allowed: true,
+      retryAfterSec: 0,
+      remaining: Math.max(0, this.maxEvents - list.length),
+    };
+  }
+}
+
+/**
+ * Verifies Origin / Referer / Sec-Fetch-Site headers on state-changing browser
+ * requests to provide CSRF defense-in-depth alongside SameSite=Lax cookies.
+ */
+export function verifySameOriginRequest(params: {
+  originHeader?: string | string[];
+  refererHeader?: string | string[];
+  secFetchSiteHeader?: string | string[];
+  hostHeader: string;
+  appOrigin: string;
+  isProduction: boolean;
+}): { ok: boolean; reason?: string } {
+  const secFetchSite = Array.isArray(params.secFetchSiteHeader)
+    ? params.secFetchSiteHeader[0]
+    : params.secFetchSiteHeader;
+  if (
+    typeof secFetchSite === 'string' &&
+    secFetchSite.trim().toLowerCase() === 'cross-site'
+  ) {
+    return { ok: false, reason: 'Cross-site fetch metadata rejected.' };
+  }
+
+  const rawOrigin = Array.isArray(params.originHeader)
+    ? params.originHeader[0]
+    : params.originHeader;
+  const rawReferer = Array.isArray(params.refererHeader)
+    ? params.refererHeader[0]
+    : params.refererHeader;
+
+  const candidateRaw =
+    (typeof rawOrigin === 'string' && rawOrigin.trim()) ||
+    (typeof rawReferer === 'string' && rawReferer.trim()) ||
+    '';
+
+  // Non-browser / direct API clients without Origin or Referer pass through
+  if (!candidateRaw) {
+    return { ok: true };
+  }
+
+  if (candidateRaw.toLowerCase() === 'null') {
+    return { ok: false, reason: 'Null origin rejected.' };
+  }
+
+  let candidateOrigin: string;
+  try {
+    candidateOrigin = new URL(candidateRaw).origin.toLowerCase();
+  } catch {
+    return { ok: false, reason: 'Malformed Origin header rejected.' };
+  }
+
+  const allowedOrigins = new Set<string>();
+  const cleanHost = params.hostHeader.trim().toLowerCase();
+  if (cleanHost) {
+    allowedOrigins.add(`https://${cleanHost}`);
+    allowedOrigins.add(`http://${cleanHost}`);
+  }
+  try {
+    allowedOrigins.add(new URL(params.appOrigin).origin.toLowerCase());
+  } catch {
+    // ignore malformed config origin
+  }
+  if (!params.isProduction) {
+    allowedOrigins.add('http://localhost:5173');
+    allowedOrigins.add('http://127.0.0.1:5173');
+  }
+
+  if (!allowedOrigins.has(candidateOrigin)) {
+    return {
+      ok: false,
+      reason: `Origin ${candidateOrigin} is not permitted.`,
+    };
+  }
+
+  return { ok: true };
+}
+
+/**
+ * Verifies Meta's HMAC-SHA256 `signed_request` payload used by the official
+ * Meta User Data Deletion Callback.
+ */
+export function verifyMetaSignedRequest(
+  signedRequest: string,
+  appSecret: string,
+): { user_id?: string; algorithm?: string; issued_at?: number } | null {
+  if (!signedRequest || !appSecret) return null;
+  const parts = signedRequest.split('.');
+  if (parts.length !== 2) return null;
+  const [encodedSig, encodedPayload] = parts;
+  if (!encodedSig || !encodedPayload) return null;
+
+  try {
+    const providedSig = Buffer.from(encodedSig, 'base64url');
+    const expectedSig = createHmac('sha256', appSecret)
+      .update(encodedPayload)
+      .digest();
+    if (
+      providedSig.length !== expectedSig.length ||
+      !timingSafeEqual(providedSig, expectedSig)
+    ) {
+      return null;
+    }
+
+    const decoded = JSON.parse(
+      Buffer.from(encodedPayload, 'base64url').toString('utf8'),
+    ) as { user_id?: string; algorithm?: string; issued_at?: number };
+
+    if (
+      decoded.algorithm &&
+      decoded.algorithm.toUpperCase() !== 'HMAC-SHA256'
+    ) {
+      return null;
+    }
+    return decoded;
+  } catch {
+    return null;
   }
 }

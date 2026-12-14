@@ -182,6 +182,20 @@ export const heraclesApi = {
     });
   },
 
+  exportMyData(): Promise<Record<string, unknown>> {
+    return apiFetch<Record<string, unknown>>('/api/auth/export');
+  },
+
+  deleteMyAccount(payload: {
+    confirm: string;
+    currentPassword?: string;
+  }): Promise<{ ok: boolean; deleted: boolean }> {
+    return apiFetch<{ ok: boolean; deleted: boolean }>('/api/auth/me', {
+      method: 'DELETE',
+      body: payload,
+    });
+  },
+
   forgeMythicAvatar(payload: {
     imageDataUrl: string;
     archetype: 'heracles' | 'athena' | 'ares' | 'apollo';

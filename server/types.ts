@@ -14,6 +14,8 @@ export type AuditEvent =
   | 'logout'
   | 'password_changed'
   | 'oauth_login'
+  | 'data_exported'
+  | 'account_deleted'
   | 'admin_created_user'
   | 'admin_updated_user';
 

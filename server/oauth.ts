@@ -496,8 +496,9 @@ async function exchangeProviderCode(
   }
 
   const email = profile.email ? normalizeEmail(profile.email) : null;
-  // Meta does not guarantee an email or separate email_verified flag in Graph /me
-  const emailVerified = Boolean(email);
+  // Meta Graph /me does not assert an email_verified flag, so never treat it as
+  // verified for automatic cross-provider account linking.
+  const emailVerified = false;
   const avatarUrl = profile.picture?.data?.is_silhouette
     ? null
     : await cacheMetaAvatarAsDataUrl(profile.picture?.data?.url, fetchFn);
@@ -618,13 +619,14 @@ export async function completeOAuthCallback(
       );
     }
   } else {
-    // Only auto-link by email when the provider confirms email_verified === true
+    // Only auto-link by email when BOTH the OAuth provider AND the existing
+    // Heracles account have verified the email (prevents account pre-hijacking).
     if (identity.providerEmail && identity.emailVerified) {
       const matched = await db.get<UserRow>(
         'SELECT * FROM users WHERE email = ?',
         identity.providerEmail,
       );
-      if (matched) {
+      if (matched && Boolean(matched.email_verified)) {
         if (matched.status === 'suspended') {
           throw new Error('This account has been suspended.');
         }
@@ -639,13 +641,6 @@ export async function completeOAuthCallback(
           identity.providerEmail,
           nowIso,
         );
-        if (!matched.email_verified) {
-          await db.run(
-            'UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?',
-            nowIso,
-            matched.id,
-          );
-        }
       }
     }
 

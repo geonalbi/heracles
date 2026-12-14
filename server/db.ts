@@ -330,6 +330,8 @@ const SCHEMA_STATEMENTS: string[] = [
       'logout',
       'password_changed',
       'oauth_login',
+      'data_exported',
+      'account_deleted',
       'admin_created_user',
       'admin_updated_user'
     )),
@@ -445,6 +447,39 @@ export async function applyMigrations(db: DbClient): Promise<void> {
          OR LOWER(name) LIKE '%farmer%'
        )`,
   );
+
+  // Upgrade existing auth_audit_logs CHECK constraint to allow data_exported & account_deleted
+  const auditMeta = await db.get<{ sql: string | null }>(
+    "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'auth_audit_logs'",
+  );
+  if (auditMeta?.sql && !auditMeta.sql.includes("'account_deleted'")) {
+    await db.execMultiple([
+      `CREATE TABLE IF NOT EXISTS auth_audit_logs_v2 (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        event TEXT NOT NULL CHECK (event IN (
+          'register',
+          'login_success',
+          'login_failed',
+          'logout',
+          'password_changed',
+          'oauth_login',
+          'data_exported',
+          'account_deleted',
+          'admin_created_user',
+          'admin_updated_user'
+        )),
+        ip_address TEXT NOT NULL DEFAULT '',
+        metadata TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      )`,
+      'INSERT OR IGNORE INTO auth_audit_logs_v2 (id, user_id, event, ip_address, metadata, created_at) SELECT id, user_id, event, ip_address, metadata, created_at FROM auth_audit_logs',
+      'DROP TABLE auth_audit_logs',
+      'ALTER TABLE auth_audit_logs_v2 RENAME TO auth_audit_logs',
+      'CREATE INDEX IF NOT EXISTS idx_audit_logs_user_id ON auth_audit_logs(user_id)',
+      'CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON auth_audit_logs(created_at DESC)',
+    ]);
+  }
 }
 
 export async function recordAuditEvent(
