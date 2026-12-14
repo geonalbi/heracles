@@ -290,25 +290,54 @@ export function WelcomeGateView({
                         );
                       }
 
+                      const isMetaTestersOnly =
+                        prov.provider === 'meta' && prov.configured;
+
                       return (
                         <button
                           key={prov.provider}
                           id={`welcome-oauth-${prov.provider}`}
                           type="button"
                           onClick={() => handleQuickOAuth(prov)}
-                          className="min-h-11 px-2 py-2 bg-[var(--h-band)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          title={
+                            isMetaTestersOnly
+                              ? 'Meta login is currently limited to invited Meta Developer testers'
+                              : undefined
+                          }
+                          className="min-h-11 px-2 py-1.5 bg-[var(--h-band)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] active:scale-95 transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer"
                         >
-                          <ProviderGlyph
-                            provider={prov.provider}
-                            className="w-4 h-4 shrink-0"
-                          />
-                          <span className="font-condensed text-xs font-extrabold uppercase tracking-wider text-[var(--h-ink)]">
-                            {prov.label}
+                          <span className="inline-flex items-center justify-center gap-1.5">
+                            <ProviderGlyph
+                              provider={prov.provider}
+                              className="w-4 h-4 shrink-0"
+                            />
+                            <span className="font-condensed text-xs font-extrabold uppercase tracking-wider text-[var(--h-ink)]">
+                              {prov.label}
+                            </span>
                           </span>
+                          {isMetaTestersOnly && (
+                            <span className="font-mono text-[7.5px] font-extrabold uppercase tracking-wider text-[var(--h-gold)] leading-none">
+                              TESTERS ONLY
+                            </span>
+                          )}
                         </button>
                       );
                     })}
                   </div>
+                  {quickProviders.some(
+                    (p) => p.provider === 'meta' && p.configured,
+                  ) && (
+                    <p
+                      id="welcome-meta-tester-disclaimer"
+                      className="font-sans text-[11px] text-[var(--h-muted)] text-center leading-snug pt-0.5"
+                    >
+                      Meta sign-in is currently limited to{' '}
+                      <strong className="text-[var(--h-ink)]">
+                        invited Meta Dev testers
+                      </strong>
+                      . Public Champions: use Google or Email.
+                    </p>
+                  )}
                 </div>
               </div>
 

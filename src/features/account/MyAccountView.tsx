@@ -1296,9 +1296,11 @@ export function MyAccountView({
                     <span className="font-mono text-[9px] uppercase text-[var(--h-muted)] block">
                       {linked
                         ? 'LINKED TO THIS ACCOUNT'
-                        : prov.configured
-                          ? 'READY TO CONNECT'
-                          : 'ENV CREDENTIALS REQUIRED'}
+                        : prov.provider === 'meta' && prov.configured
+                          ? 'INVITED META DEV TESTERS ONLY'
+                          : prov.configured
+                            ? 'READY TO CONNECT'
+                            : 'ENV CREDENTIALS REQUIRED'}
                     </span>
                   </div>
                 </div>

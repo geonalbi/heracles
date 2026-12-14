@@ -347,6 +347,9 @@ export function AuthView({
               );
             }
 
+            const isMetaTestersOnly =
+              prov.provider === 'meta' && prov.configured;
+
             return (
               <button
                 key={prov.provider}
@@ -354,23 +357,38 @@ export function AuthView({
                 type="button"
                 disabled={oauthBusy === prov.provider}
                 onClick={() => void handleOAuthClick(prov)}
-                className="w-full min-h-11 px-3.5 py-2.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] hover:bg-[var(--h-hover)] transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-60"
+                className="w-full min-h-11 px-3.5 py-2.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] hover:bg-[var(--h-hover)] transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-60 text-left"
               >
-                <span className="inline-flex items-center gap-2.5 font-condensed text-sm font-bold uppercase tracking-[0.1em] text-[var(--h-ink)]">
+                <span className="inline-flex items-center gap-2.5 min-w-0">
                   <ProviderGlyph provider={prov.provider} className="w-4 h-4 shrink-0" />
-                  {oauthBusy === prov.provider
-                    ? `Starting ${prov.label}...`
-                    : `Continue with ${prov.label}`}
+                  <span className="min-w-0">
+                    <span className="font-condensed text-sm font-bold uppercase tracking-[0.1em] text-[var(--h-ink)] block">
+                      {oauthBusy === prov.provider
+                        ? `Starting ${prov.label}...`
+                        : `Continue with ${prov.label}`}
+                    </span>
+                    {isMetaTestersOnly && (
+                      <span className="font-sans text-[11px] text-[var(--h-muted)] block leading-tight">
+                        Invited Meta Dev testers only — others use Google or Email
+                      </span>
+                    )}
+                  </span>
                 </span>
                 <span
                   className={[
                     'px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase tracking-wider border shrink-0',
-                    prov.configured
-                      ? 'bg-[var(--h-done-bg)] border-[var(--h-done-border)] text-[var(--h-done-text)]'
-                      : 'bg-[var(--h-band)] border-[var(--h-rule-strong)] text-[var(--h-muted)]',
+                    isMetaTestersOnly
+                      ? 'bg-[var(--h-gold-bg)] border-[var(--h-gold-border)] text-[var(--h-gold)]'
+                      : prov.configured
+                        ? 'bg-[var(--h-done-bg)] border-[var(--h-done-border)] text-[var(--h-done-text)]'
+                        : 'bg-[var(--h-band)] border-[var(--h-rule-strong)] text-[var(--h-muted)]',
                   ].join(' ')}
                 >
-                  {prov.configured ? 'READY' : 'SETUP'}
+                  {isMetaTestersOnly
+                    ? 'TESTERS ONLY'
+                    : prov.configured
+                      ? 'READY'
+                      : 'SETUP'}
                 </span>
               </button>
             );
