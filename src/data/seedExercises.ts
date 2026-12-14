@@ -903,11 +903,14 @@ export const SEED_EXERCISES: ExerciseItem[] = [
     isCustom: false,
     createdAt: SEED_TIMESTAMP,
   },
+  // ============================================================================
+  // FOREARMS
+  // ============================================================================
   {
     id: 'seed-reverse-ez-bar-curl',
     name: 'Reverse-Grip Curl (EZ Bar)',
-    primaryMuscle: 'Biceps',
-    secondaryMuscles: [],
+    primaryMuscle: 'Forearms',
+    secondaryMuscles: ['Biceps'],
     equipment: 'EZ Bar',
     instructions:
       'Grip the EZ bar with palms facing down (pronated) and wrists neutral. Curl smoothly to target the brachioradialis, brachialis, and forearm extensors.',
@@ -917,11 +920,81 @@ export const SEED_EXERCISES: ExerciseItem[] = [
   {
     id: 'seed-seated-wrist-curl',
     name: 'Seated Wrist Curl (Dumbbell)',
-    primaryMuscle: 'Biceps',
+    primaryMuscle: 'Forearms',
     secondaryMuscles: [],
     equipment: 'Dumbbell',
     instructions:
       'Rest forearms flat on a bench or thighs with palms up. Let dumbbells roll gently into the fingertips at the bottom, then curl fingers and wrists up cleanly for forearm flexor hypertrophy.',
+    isCustom: false,
+    createdAt: SEED_TIMESTAMP,
+  },
+  {
+    id: 'seed-behind-back-cable-wrist-curl',
+    name: 'Behind-the-Back Cable Wrist Curl',
+    primaryMuscle: 'Forearms',
+    secondaryMuscles: [],
+    equipment: 'Cable',
+    instructions:
+      'Stand facing away from a low pulley holding a straight bar behind your glutes. Let the bar roll down your fingers, then curl your wrists up smoothly under constant cable tension.',
+    isCustom: false,
+    createdAt: SEED_TIMESTAMP,
+  },
+  {
+    id: 'seed-reverse-wrist-curl-dumbbell',
+    name: 'Reverse Wrist Curl (Dumbbell)',
+    primaryMuscle: 'Forearms',
+    secondaryMuscles: [],
+    equipment: 'Dumbbell',
+    instructions:
+      'Rest forearms on a bench with palms facing down. Extend your wrists upward under control to build thick forearm extensors and wrist stability.',
+    isCustom: false,
+    createdAt: SEED_TIMESTAMP,
+  },
+  {
+    id: 'seed-farmers-walk-heavy',
+    name: "Farmer's Walk (Heavy Carry)",
+    primaryMuscle: 'Forearms',
+    secondaryMuscles: ['Back', 'Core'],
+    equipment: 'Dumbbell',
+    instructions:
+      'Pick up heavy dumbbells or kettlebells at your sides, lock your shoulders down and back, brace your core, and walk briskly with tight crushing grip.',
+    isCustom: false,
+    createdAt: SEED_TIMESTAMP,
+  },
+
+  // ============================================================================
+  // NECK
+  // ============================================================================
+  {
+    id: 'seed-neck-flexion-plate',
+    name: 'Neck Flexion (Plate / Bench)',
+    primaryMuscle: 'Neck',
+    secondaryMuscles: [],
+    equipment: 'Other',
+    instructions:
+      'Lie supine on a flat bench with your head hanging just past the edge. Hold a light cushioned plate on your forehead, lower under control, and curl your chin toward your chest smoothly.',
+    isCustom: false,
+    createdAt: SEED_TIMESTAMP,
+  },
+  {
+    id: 'seed-neck-extension-harness',
+    name: 'Neck Extension (Harness / Plate)',
+    primaryMuscle: 'Neck',
+    secondaryMuscles: ['Back'],
+    equipment: 'Other',
+    instructions:
+      'Using a head harness or cushioned plate while prone on a bench, lower your chin smoothly and extend the back of your head upward with strict, controlled tempo.',
+    isCustom: false,
+    createdAt: SEED_TIMESTAMP,
+  },
+  {
+    id: 'seed-lateral-neck-flexion',
+    name: 'Lateral Neck Flexion (Side-Lying Plate)',
+    primaryMuscle: 'Neck',
+    secondaryMuscles: [],
+    equipment: 'Other',
+    instructions:
+      'Lie on your side on a bench with your head supported off the edge and a light cushioned plate on the side of your head. Flex laterally ear-to-shoulder cleanly on both sides.',
     isCustom: false,
     createdAt: SEED_TIMESTAMP,
   },

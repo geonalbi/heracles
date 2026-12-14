@@ -429,6 +429,22 @@ export async function applyMigrations(db: DbClient): Promise<void> {
       await db.run('UPDATE users SET friend_code = ? WHERE id = ?', code, row.id);
     }
   }
+
+  // Re-categorize existing forged forearm exercises saved under Biceps
+  // before Forearms was added as a dedicated muscle group.
+  await db.run(
+    `UPDATE user_exercises
+     SET primary_muscle = 'Forearms'
+     WHERE primary_muscle = 'Biceps'
+       AND (
+         LOWER(name) LIKE '%wrist%'
+         OR LOWER(name) LIKE '%forearm%'
+         OR LOWER(name) LIKE '%brachioradialis%'
+         OR (LOWER(name) LIKE '%reverse%' AND LOWER(name) LIKE '%curl%')
+         OR LOWER(name) LIKE '%grip%'
+         OR LOWER(name) LIKE '%farmer%'
+       )`,
+  );
 }
 
 export async function recordAuditEvent(

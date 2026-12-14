@@ -306,7 +306,11 @@ export const heraclesApi = {
     return apiFetch<SystemStats>('/api/system/stats');
   },
 
-  // User-owned training data
+  // Public community Codex + user-owned training data
+  getPublicCodex(): Promise<{ customExercises: ExerciseItem[] }> {
+    return apiFetch<{ customExercises: ExerciseItem[] }>('/api/training/codex');
+  },
+
   getTrainingState(): Promise<TrainingStateResponse> {
     return apiFetch<TrainingStateResponse>('/api/training/state');
   },

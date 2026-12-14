@@ -29,11 +29,13 @@ export const ANATOMICAL_MUSCLES: readonly MuscleGroup[] = [
   'Chest',
   'Back',
   'Shoulders',
+  'Neck',
   'Quadriceps',
   'Hamstrings',
   'Glutes',
   'Biceps',
   'Triceps',
+  'Forearms',
   'Calves',
   'Core',
 ] as const;

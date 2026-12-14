@@ -1,4 +1,4 @@
-import { Dumbbell, History, Plus, Trash2 } from 'lucide-react';
+import { Dumbbell, Hammer, History, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
 import type { ExerciseItem, LastExercisePerformance } from '../../types/fitness';
@@ -77,8 +77,13 @@ export function ExerciseDetailModal({
             PRIMARY: {exercise.primaryMuscle}
           </span>
           {exercise.isCustom && (
-            <span className="px-2.5 py-1 bg-[var(--h-badge-bg)] text-[var(--h-badge-ink)]">
-              FORGED
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)]">
+              <Hammer className="w-3 h-3 shrink-0" />
+              {exercise.forgerName
+                ? `FORGED BY ${exercise.forgerName}${exercise.forgerUsername ? ` (@${exercise.forgerUsername})` : ''}`
+                : exercise.forgerUsername
+                  ? `FORGED BY @${exercise.forgerUsername}`
+                  : 'COMMUNITY FORGED'}
             </span>
           )}
         </div>

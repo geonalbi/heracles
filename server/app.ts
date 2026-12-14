@@ -2096,7 +2096,49 @@ export function createHeraclesServer(options: CreateAppOptions) {
       }
 
       // ======================================================================
-      // USER-OWNED TRAINING DATA (Workouts & Custom Exercises linked to user_id)
+      // PUBLIC COMMUNITY CODEX (All forged custom exercises + forger identity)
+      // ======================================================================
+      if (method === 'GET' && pathname === '/api/training/codex') {
+        const customRows = await db.all<{
+          id: string;
+          user_id: string;
+          name: string;
+          primary_muscle: string;
+          secondary_muscles_json: string;
+          equipment: string;
+          instructions: string;
+          created_at: number;
+          forger_name: string | null;
+          forger_username: string | null;
+        }>(
+          `SELECT ue.id, ue.user_id, ue.name, ue.primary_muscle, ue.secondary_muscles_json,
+                  ue.equipment, ue.instructions, ue.created_at,
+                  u.display_name AS forger_name, u.username AS forger_username
+           FROM user_exercises ue
+           LEFT JOIN users u ON u.id = ue.user_id
+           ORDER BY LOWER(ue.name) ASC`,
+        );
+
+        const customExercises = customRows.map((row) => ({
+          id: row.id,
+          name: row.name,
+          primaryMuscle: row.primary_muscle,
+          secondaryMuscles: JSON.parse(row.secondary_muscles_json),
+          equipment: row.equipment,
+          instructions: row.instructions,
+          isCustom: true,
+          createdAt: row.created_at,
+          createdByUserId: row.user_id,
+          ...(row.forger_name ? { forgerName: row.forger_name } : {}),
+          ...(row.forger_username ? { forgerUsername: row.forger_username } : {}),
+        }));
+
+        sendJson(res, 200, { customExercises });
+        return;
+      }
+
+      // ======================================================================
+      // USER-OWNED TRAINING DATA (Workouts linked to user_id; Codex is public)
       // ======================================================================
       if (pathname.startsWith('/api/training/')) {
         if (!ctx.viewer) {
@@ -2122,15 +2164,22 @@ export function createHeraclesServer(options: CreateAppOptions) {
             ),
             db.all<{
               id: string;
+              user_id: string;
               name: string;
               primary_muscle: string;
               secondary_muscles_json: string;
               equipment: string;
               instructions: string;
               created_at: number;
+              forger_name: string | null;
+              forger_username: string | null;
             }>(
-              'SELECT * FROM user_exercises WHERE user_id = ? ORDER BY LOWER(name) ASC',
-              userId,
+              `SELECT ue.id, ue.user_id, ue.name, ue.primary_muscle, ue.secondary_muscles_json,
+                      ue.equipment, ue.instructions, ue.created_at,
+                      u.display_name AS forger_name, u.username AS forger_username
+               FROM user_exercises ue
+               LEFT JOIN users u ON u.id = ue.user_id
+               ORDER BY LOWER(ue.name) ASC`,
             ),
           ]);
 
@@ -2163,6 +2212,9 @@ export function createHeraclesServer(options: CreateAppOptions) {
             instructions: row.instructions,
             isCustom: true,
             createdAt: row.created_at,
+            createdByUserId: row.user_id,
+            ...(row.forger_name ? { forgerName: row.forger_name } : {}),
+            ...(row.forger_username ? { forgerUsername: row.forger_username } : {}),
           }));
 
           sendJson(res, 200, {
@@ -2436,11 +2488,21 @@ export function createHeraclesServer(options: CreateAppOptions) {
         );
         if (method === 'DELETE' && deleteExMatch) {
           const exId = decodeURIComponent(deleteExMatch[1]);
-          await db.run(
-            'DELETE FROM user_exercises WHERE id = ? AND user_id = ?',
+          const existing = await db.get<{ id: string; user_id: string }>(
+            'SELECT id, user_id FROM user_exercises WHERE id = ?',
             exId,
-            userId,
           );
+          if (!existing) {
+            sendJson(res, 404, { error: 'Forged trial not found.' });
+            return;
+          }
+          if (existing.user_id !== userId && ctx.viewer.role !== 'admin') {
+            sendJson(res, 403, {
+              error: 'Only the original Forger or an Admin can delete this trial.',
+            });
+            return;
+          }
+          await db.run('DELETE FROM user_exercises WHERE id = ?', exId);
           sendJson(res, 200, { ok: true });
           return;
         }

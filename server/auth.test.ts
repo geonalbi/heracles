@@ -1882,4 +1882,139 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       await app.close();
     }
   });
+
+  it('exposes forged Codex exercises publicly with Forger attribution and enforces owner/admin delete permissions', async () => {
+    const app = await createTestHarness({ seedDemo: false });
+    try {
+      // First user becomes admin; register two regular members too
+      const adminReg = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'codex.admin@example.com',
+          username: 'codex_admin',
+          displayName: 'Zeus Admin',
+          password: 'StrongPassword!123',
+        },
+      });
+      assert.equal(adminReg.status, 201);
+
+      const forgerReg = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'codex.forger@example.com',
+          username: 'geo_forger',
+          displayName: 'Geo Forger',
+          password: 'StrongPassword!123',
+        },
+      });
+      assert.equal(forgerReg.status, 201);
+
+      const viewerReg = await app.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'codex.viewer@example.com',
+          username: 'athena_viewer',
+          displayName: 'Athena Viewer',
+          password: 'StrongPassword!123',
+        },
+      });
+      assert.equal(viewerReg.status, 201);
+
+      // Forger creates custom Forearms, Neck, and quirky Shoulder trials
+      const forge1 = await app.request('/api/training/exercises', {
+        method: 'POST',
+        cookie: forgerReg.cookiePair,
+        body: {
+          exercise: {
+            id: 'custom-weird-lat-raise',
+            name: 'Unilateral Side Lateral Raise Bench Supported',
+            primaryMuscle: 'Shoulders',
+            secondaryMuscles: ['Forearms'],
+            equipment: 'Dumbbell',
+            instructions: 'Lean on incline bench and raise strictly.',
+          },
+        },
+      });
+      assert.equal(forge1.status, 201);
+
+      const forge2 = await app.request('/api/training/exercises', {
+        method: 'POST',
+        cookie: forgerReg.cookiePair,
+        body: {
+          exercise: {
+            id: 'custom-neck-bridge',
+            name: 'Weighted Neck Flexion',
+            primaryMuscle: 'Neck',
+            secondaryMuscles: [],
+            equipment: 'Other',
+            instructions: 'Strict controlled neck flexion.',
+          },
+        },
+      });
+      assert.equal(forge2.status, 201);
+
+      // Unauthenticated public codex sees both forged exercises with forger metadata
+      const pubRes = await app.request('/api/training/codex');
+      assert.equal(pubRes.status, 200);
+      const pubList = pubRes.json.customExercises as Array<{
+        id: string;
+        name: string;
+        primaryMuscle: string;
+        forgerName?: string;
+        forgerUsername?: string;
+      }>;
+      const weirdEx = pubList.find((e) => e.id === 'custom-weird-lat-raise');
+      assert.ok(weirdEx);
+      assert.equal(weirdEx.forgerName, 'Geo Forger');
+      assert.equal(weirdEx.forgerUsername, 'geo_forger');
+
+      // Another signed-in user also sees them in GET /api/training/state
+      const viewerState = await app.request('/api/training/state', {
+        cookie: viewerReg.cookiePair,
+      });
+      assert.equal(viewerState.status, 200);
+      const viewerList = viewerState.json.customExercises as Array<{
+        id: string;
+        forgerName?: string;
+      }>;
+      assert.ok(
+        viewerList.some(
+          (e) =>
+            e.id === 'custom-weird-lat-raise' && e.forgerName === 'Geo Forger',
+        ),
+      );
+
+      // Non-owner non-admin cannot delete Forger's exercise
+      const forbiddenDel = await app.request(
+        '/api/training/exercises/custom-weird-lat-raise',
+        {
+          method: 'DELETE',
+          cookie: viewerReg.cookiePair,
+        },
+      );
+      assert.equal(forbiddenDel.status, 403);
+
+      // Original Forger can delete their own exercise
+      const ownerDel = await app.request(
+        '/api/training/exercises/custom-weird-lat-raise',
+        {
+          method: 'DELETE',
+          cookie: forgerReg.cookiePair,
+        },
+      );
+      assert.equal(ownerDel.status, 200);
+
+      // Admin can moderate/delete another user's forged exercise
+      const adminDel = await app.request(
+        '/api/training/exercises/custom-neck-bridge',
+        {
+          method: 'DELETE',
+          cookie: adminReg.cookiePair,
+        },
+      );
+      assert.equal(adminDel.status, 200);
+    } finally {
+      await app.close();
+    }
+  });
 });

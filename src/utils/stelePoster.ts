@@ -161,10 +161,15 @@ function drawMiniMuscleSilhouette(
 
     // Head
     ctx.beginPath();
-    ctx.arc(0, 18, 13, 0, Math.PI * 2);
+    ctx.arc(0, 16, 12, 0, Math.PI * 2);
     ctx.fillStyle = palette.base;
     ctx.fill();
     ctx.stroke();
+
+    // Neck
+    ctx.fillStyle = fillFor('Neck');
+    ctx.fillRect(-7, 27, 14, 9);
+    ctx.strokeRect(-7, 27, 14, 9);
 
     // Shoulders / Delts
     ctx.fillStyle = fillFor('Shoulders');
@@ -189,12 +194,19 @@ function drawMiniMuscleSilhouette(
     ctx.fillRect(-16, 78, 32, 30);
     ctx.strokeRect(-16, 78, 32, 30);
 
-    // Arms (Biceps on Front / Triceps on Back)
+    // Upper Arms (Biceps on Front / Triceps on Back)
     ctx.fillStyle = fillFor(isBack ? 'Triceps' : 'Biceps');
-    ctx.fillRect(-42, 60, 14, 42);
-    ctx.strokeRect(-42, 60, 14, 42);
-    ctx.fillRect(28, 60, 14, 42);
-    ctx.strokeRect(28, 60, 14, 42);
+    ctx.fillRect(-42, 60, 14, 30);
+    ctx.strokeRect(-42, 60, 14, 30);
+    ctx.fillRect(28, 60, 14, 30);
+    ctx.strokeRect(28, 60, 14, 30);
+
+    // Forearms
+    ctx.fillStyle = fillFor('Forearms');
+    ctx.fillRect(-43, 92, 12, 26);
+    ctx.strokeRect(-43, 92, 12, 26);
+    ctx.fillRect(31, 92, 12, 26);
+    ctx.strokeRect(31, 92, 12, 26);
 
     if (isBack) {
       // Glutes

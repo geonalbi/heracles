@@ -2,12 +2,14 @@ export type MuscleGroup =
   | 'Chest'
   | 'Back'
   | 'Shoulders'
+  | 'Neck'
   | 'Quadriceps'
   | 'Hamstrings'
   | 'Glutes'
   | 'Calves'
   | 'Biceps'
   | 'Triceps'
+  | 'Forearms'
   | 'Core'
   | 'Full Body';
 
@@ -15,12 +17,14 @@ export const MUSCLE_GROUPS: readonly MuscleGroup[] = [
   'Chest',
   'Back',
   'Shoulders',
+  'Neck',
   'Quadriceps',
   'Hamstrings',
   'Glutes',
   'Calves',
   'Biceps',
   'Triceps',
+  'Forearms',
   'Core',
   'Full Body',
 ] as const;
@@ -57,6 +61,9 @@ export interface ExerciseItem {
   instructions: string;
   isCustom: boolean;
   createdAt: number;
+  createdByUserId?: string;
+  forgerName?: string;
+  forgerUsername?: string;
 }
 
 export interface SetEntry {

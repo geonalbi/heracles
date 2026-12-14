@@ -390,6 +390,52 @@ const CHAMPION_MUSCLE_TITLES: Record<MuscleGroup, GenderedPool> = {
       'Twelve-Labours Speedrunner',
     ],
   },
+  Forearms: {
+    male: [
+      'Popeye of Mount Olympus',
+      'Iron-Grip Warlord',
+      'Jar-Opening Sovereign',
+      'Vascular Forearm Gladiator',
+      'Crushing-Handshake Baron',
+    ],
+    female: [
+      'Valkyrie of the Steel Grip',
+      'Iron-Forearm Goddess',
+      'Unbreakable-Grip Empress',
+      'Athena of the Crushing Grip',
+      'Jar-Opening Queen',
+    ],
+    neutral: [
+      'Popeye of Mount Olympus',
+      'Iron-Grip Sovereign',
+      'Jar-Opening Champion',
+      'Steel-Vice Colossus',
+      'Gravity-Holding Legend',
+    ],
+  },
+  Neck: {
+    male: [
+      'F1-Driver Neck Gladiator',
+      'Collar-Splitting Warlord',
+      'Unchokeable Iron Baron',
+      'Thick-Necked Colossus',
+      'Steel-Pillar Centurion',
+    ],
+    female: [
+      'Iron-Collar Valkyrie',
+      'F1-Driver Neck Goddess',
+      'Unshakeable Crown Empress',
+      'Athena of the Steel Pillar',
+      'Unbreakable-Neck Amazon',
+    ],
+    neutral: [
+      'F1-Driver Neck Titan',
+      'Collar-Splitting Colossus',
+      'Unchokeable Iron Legend',
+      'Steel-Pillar Champion',
+      'Shirt-Collar Destroyer',
+    ],
+  },
 };
 
 const CHAMPION_MUSCLE_BADGES: Record<MuscleGroup, string> = {
@@ -397,10 +443,12 @@ const CHAMPION_MUSCLE_BADGES: Record<MuscleGroup, string> = {
   Chest: 'CHEST ARMOR',
   Back: 'WINGSPAN TITAN',
   Shoulders: 'BOULDER DELTS',
+  Neck: 'IRON COLLAR',
   Quadriceps: 'QUADZILLA',
   Hamstrings: 'POSTERIOR CHAIN',
   Biceps: 'SLEEVE RIPPER',
   Triceps: 'HORSESHOE ARMS',
+  Forearms: 'STEEL GRIP',
   Calves: 'CALF UNICORN',
   Core: 'MARBLE CORE',
   'Full Body': 'ALL-IRON POLYMATH',
@@ -1083,6 +1131,46 @@ const WORKOUT_MUSCLE_TITLES: Record<MuscleGroup, GenderedPool> = {
       'All-Muscles-Invited Chaos',
       'Twelve Labours Speedrun',
       'Zero-Mercy Olympian Rampage',
+    ],
+  },
+  Forearms: {
+    male: [
+      'Popeye Forearm Smelting',
+      'Crushing-Grip Torture',
+      'Rolled-Sleeves Propaganda',
+      'Pickle-Jar Destruction Protocol',
+    ],
+    female: [
+      'Steel-Grip Goddess Session',
+      'Forearm-Pump Perfection',
+      'Pickle-Jar Destruction Protocol',
+      'Valkyrie Vice-Grip Ritual',
+    ],
+    neutral: [
+      'Popeye Forearm Smelting',
+      'Steel-Vice Grip Session',
+      'Pickle-Jar Destruction Protocol',
+      'Zero-Straps Forearm Siege',
+    ],
+  },
+  Neck: {
+    male: [
+      'F1-Grid Neck Forging',
+      'Collar-Button Extinction',
+      'Iron-Pillar Neck Ritual',
+      'Unchokeable Spartan Prep',
+    ],
+    female: [
+      'F1-Grid Neck Forging',
+      'Steel-Pillar Goddess Session',
+      'Crown-Holding Neck Ritual',
+      'Unshakeable Valkyrie Prep',
+    ],
+    neutral: [
+      'F1-Grid Neck Forging',
+      'Collar-Button Extinction',
+      'Iron-Pillar Neck Ritual',
+      'Formula-One G-Force Prep',
     ],
   },
 };

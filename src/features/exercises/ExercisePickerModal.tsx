@@ -45,7 +45,8 @@ export function ExercisePickerModal({
         return false;
       }
       if (normalized) {
-        const hay = `${ex.name} ${ex.primaryMuscle} ${ex.equipment}`.toLowerCase();
+        const hay =
+          `${ex.name} ${ex.primaryMuscle} ${ex.equipment} ${ex.forgerName ?? ''} ${ex.forgerUsername ?? ''}`.toLowerCase();
         return hay.includes(normalized);
       }
       return true;
@@ -159,6 +160,15 @@ export function ExercisePickerModal({
                           <span className={getExerciseNameClass(exercise.name, 'list')}>
                             {exercise.name}
                           </span>
+                          {exercise.isCustom && (
+                            <span className="font-mono text-[8.5px] font-extrabold uppercase px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] shrink-0">
+                              {exercise.forgerName
+                                ? `BY ${exercise.forgerName}`
+                                : exercise.forgerUsername
+                                  ? `BY @${exercise.forgerUsername}`
+                                  : 'FORGED'}
+                            </span>
+                          )}
                           {inWorkout && (
                             <span className="font-mono text-[9px] font-bold uppercase px-1.5 py-0.5 bg-[var(--h-band)] border border-[var(--h-rule-strong)] text-[var(--h-muted)] shrink-0">
                               ACTIVE

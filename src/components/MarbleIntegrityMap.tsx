@@ -164,14 +164,13 @@ export function MarbleIntegrityMap({
                 stroke="var(--h-rule-strong)"
                 strokeWidth="1.2"
               />
+              {/* Neck */}
               <rect
                 x="63"
                 y="36"
                 width="14"
                 height="9"
-                fill="var(--h-band)"
-                stroke="var(--h-rule-strong)"
-                strokeWidth="1"
+                {...regionProps('Neck')}
               />
 
               {/* Shoulders (Delts) */}
@@ -186,19 +185,9 @@ export function MarbleIntegrityMap({
               <polygon points="27,70 41,73 39,106 23,103" {...regionProps('Biceps')} />
               <polygon points="113,70 99,73 101,106 117,103" {...regionProps('Biceps')} />
 
-              {/* Forearms (decorative marble) */}
-              <polygon
-                points="23,108 38,109 32,141 19,138"
-                fill="var(--h-surface)"
-                stroke="var(--h-rule)"
-                strokeWidth="1"
-              />
-              <polygon
-                points="117,108 102,109 108,141 121,138"
-                fill="var(--h-surface)"
-                stroke="var(--h-rule)"
-                strokeWidth="1"
-              />
+              {/* Forearms */}
+              <polygon points="23,108 38,109 32,141 19,138" {...regionProps('Forearms')} />
+              <polygon points="117,108 102,109 108,141 121,138" {...regionProps('Forearms')} />
 
               {/* Core / Abdominals */}
               <polygon points="50,80 90,80 86,124 54,124" {...regionProps('Core')} />
@@ -230,14 +219,13 @@ export function MarbleIntegrityMap({
                 stroke="var(--h-rule-strong)"
                 strokeWidth="1.2"
               />
+              {/* Neck */}
               <rect
                 x="63"
                 y="36"
                 width="14"
                 height="9"
-                fill="var(--h-band)"
-                stroke="var(--h-rule-strong)"
-                strokeWidth="1"
+                {...regionProps('Neck')}
               />
 
               {/* Rear Shoulders */}
@@ -255,18 +243,8 @@ export function MarbleIntegrityMap({
               <polygon points="113,70 99,73 101,106 117,103" {...regionProps('Triceps')} />
 
               {/* Forearms */}
-              <polygon
-                points="23,108 38,109 32,141 19,138"
-                fill="var(--h-surface)"
-                stroke="var(--h-rule)"
-                strokeWidth="1"
-              />
-              <polygon
-                points="117,108 102,109 108,141 121,138"
-                fill="var(--h-surface)"
-                stroke="var(--h-rule)"
-                strokeWidth="1"
-              />
+              <polygon points="23,108 38,109 32,141 19,138" {...regionProps('Forearms')} />
+              <polygon points="117,108 102,109 108,141 121,138" {...regionProps('Forearms')} />
 
               {/* Glutes */}
               <polygon points="48,116 69,116 69,142 46,139" {...regionProps('Glutes')} />

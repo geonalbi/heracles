@@ -1,7 +1,8 @@
-import { ChevronRight, Dumbbell, Plus } from 'lucide-react';
+import { ChevronRight, Dumbbell, Hammer, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import type { UserAccount } from '../../types/auth';
 import type {
   EquipmentType,
   ExerciseItem,
@@ -16,6 +17,7 @@ import { ExerciseFilterBar } from './ExerciseFilterBar';
 
 interface ExerciseCatalogViewProps {
   exercises: ExerciseItem[];
+  currentUser?: UserAccount | null;
   lastPerformanceMap: Map<string, LastExercisePerformance>;
   hasActiveWorkout: boolean;
   onCreateExercise: (exercise: ExerciseItem) => Promise<boolean>;
@@ -25,6 +27,7 @@ interface ExerciseCatalogViewProps {
 
 export function ExerciseCatalogView({
   exercises,
+  currentUser = null,
   lastPerformanceMap,
   hasActiveWorkout,
   onCreateExercise,
@@ -47,12 +50,26 @@ export function ExerciseCatalogView({
         return false;
       }
       if (normalized) {
-        const hay = `${ex.name} ${ex.primaryMuscle} ${ex.equipment}`.toLowerCase();
+        const hay =
+          `${ex.name} ${ex.primaryMuscle} ${ex.equipment} ${ex.forgerName ?? ''} ${ex.forgerUsername ?? ''}`.toLowerCase();
         return hay.includes(normalized);
       }
       return true;
     });
   }, [exercises, query, selectedMuscle, selectedEquipment]);
+
+  const canDeleteExercise = (exercise: ExerciseItem | null): boolean => {
+    if (!exercise?.isCustom) return false;
+    if (!currentUser) {
+      // Guest can only delete locally-forged exercises (no server owner)
+      return !exercise.createdByUserId;
+    }
+    return (
+      currentUser.role === 'admin' ||
+      !exercise.createdByUserId ||
+      exercise.createdByUserId === currentUser.id
+    );
+  };
 
   return (
     <div className="pb-8">
@@ -60,7 +77,7 @@ export function ExerciseCatalogView({
       <header className="safe-x pt-4 pb-3 border-b border-[var(--h-rule)] bg-[var(--h-surface)] flex items-end justify-between gap-3">
         <div className="min-w-0">
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--h-accent)] block">
-            CODEX // TRIAL INDEX
+            CODEX // PUBLIC TRIAL INDEX
           </span>
           <h1 className="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-[0.02em] text-[var(--h-ink)] leading-none mt-1">
             Movement Codex
@@ -116,6 +133,9 @@ export function ExerciseCatalogView({
           {filtered.map((exercise, idx) => {
             const last = lastPerformanceMap.get(exercise.id);
             const bestLast = last?.sets[0];
+            const forgerLabel =
+              exercise.forgerName ||
+              (exercise.forgerUsername ? `@${exercise.forgerUsername}` : null);
             return (
               <li key={exercise.id}>
                 <button
@@ -133,8 +153,9 @@ export function ExerciseCatalogView({
                           {exercise.name}
                         </span>
                         {exercise.isCustom && (
-                          <span className="px-1.5 py-0.5 bg-[var(--h-badge-bg)] text-[var(--h-badge-ink)] font-mono text-[9px] font-extrabold uppercase tracking-wider shrink-0">
-                            FORGED
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] font-mono text-[8.5px] font-extrabold uppercase tracking-wider shrink-0">
+                            <Hammer className="w-2.5 h-2.5 shrink-0" />
+                            {forgerLabel ? `BY ${forgerLabel}` : 'FORGED'}
                           </span>
                         )}
                       </div>
@@ -169,7 +190,9 @@ export function ExerciseCatalogView({
         hasActiveWorkout={hasActiveWorkout}
         onClose={() => setSelectedExercise(null)}
         onAddToWorkout={onAddToWorkout}
-        onDeleteCustom={onDeleteExercise}
+        onDeleteCustom={
+          canDeleteExercise(selectedExercise) ? onDeleteExercise : undefined
+        }
       />
 
       <CustomExerciseModal

@@ -242,15 +242,18 @@ export default function App() {
   }, []);
 
   const loadLocalTrainingData = useCallback(async (repo: FitnessRepository) => {
-    const [loadedExercises, loadedActive, loadedHistory, loadedTimer] =
+    const [loadedExercises, loadedActive, loadedHistory, loadedTimer, publicCodex] =
       await Promise.all([
         repo.getExercises(),
         repo.getActiveWorkout(),
         repo.getCompletedWorkouts(),
         repo.getRestTimerState(),
+        heraclesApi.getPublicCodex().catch(() => ({ customExercises: [] as ExerciseItem[] })),
       ]);
 
-    setExercises(loadedExercises.length > 0 ? loadedExercises : SEED_EXERCISES);
+    const localCustoms = loadedExercises.filter((e) => e.isCustom);
+    const mergedCustoms = [...publicCodex.customExercises, ...localCustoms];
+    setExercises(mergeSeedAndCustomExercises(mergedCustoms));
     setActiveWorkout(loadedActive);
     setCompletedWorkouts(loadedHistory);
     if (loadedTimer) {
@@ -706,9 +709,19 @@ export default function App() {
 
   const handleCreateExercise = useCallback(
     async (exercise: ExerciseItem): Promise<boolean> => {
-      if (currentUserRef.current) {
+      const viewer = currentUserRef.current;
+      const stampedExercise: ExerciseItem = viewer
+        ? {
+            ...exercise,
+            createdByUserId: viewer.id,
+            forgerName: viewer.displayName,
+            forgerUsername: viewer.username,
+          }
+        : exercise;
+
+      if (viewer) {
         try {
-          await heraclesApi.saveCustomExercise(exercise);
+          await heraclesApi.saveCustomExercise(stampedExercise);
         } catch (err) {
           reportError(err, 'Could not save custom trial to database.');
           return false;
@@ -717,7 +730,7 @@ export default function App() {
         const repo = repoRef.current;
         if (repo) {
           try {
-            await repo.saveExercise(exercise);
+            await repo.saveExercise(stampedExercise);
           } catch (err) {
             reportError(err, 'Could not save custom exercise to local storage.');
             return false;
@@ -725,7 +738,7 @@ export default function App() {
         }
       }
       setExercises((prev) =>
-        [...prev, exercise].sort((a, b) => a.name.localeCompare(b.name)),
+        [...prev, stampedExercise].sort((a, b) => a.name.localeCompare(b.name)),
       );
       void refreshSystemStats();
       return true;
@@ -1135,6 +1148,7 @@ export default function App() {
           ) : tab === 'exercises' ? (
             <ExerciseCatalogView
               exercises={exercises}
+              currentUser={currentUser}
               lastPerformanceMap={lastPerformanceMap}
               hasActiveWorkout={Boolean(activeWorkout)}
               onCreateExercise={handleCreateExercise}
