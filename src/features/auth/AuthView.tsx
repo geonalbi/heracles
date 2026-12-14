@@ -1,4 +1,5 @@
 import {
+  Construction,
   ExternalLink,
   Eye,
   EyeOff,
@@ -22,7 +23,11 @@ import type {
   UnitPreference,
   UserAccount,
 } from '../../types/auth';
-import { OAuthSetupModal, ProviderGlyph } from './OAuthBrandIcons';
+import {
+  AppleUnderConstructionModal,
+  OAuthSetupModal,
+  ProviderGlyph,
+} from './OAuthBrandIcons';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 
 const UNIT_OPTIONS: readonly SelectOption<UnitPreference>[] = [
@@ -84,6 +89,7 @@ export function AuthView({
     redirectUrl: string;
   } | null>(null);
   const [oauthBusy, setOAuthBusy] = useState<string | null>(null);
+  const [appleConstructionOpen, setAppleConstructionOpen] = useState(false);
 
   const switchMode = (next: 'login' | 'register') => {
     setMode(next);
@@ -92,6 +98,10 @@ export function AuthView({
   };
 
   const handleOAuthClick = async (provider: OAuthProviderMeta) => {
+    if (provider.provider === 'apple' && !provider.configured) {
+      setAppleConstructionOpen(true);
+      return;
+    }
     if (!provider.configured) {
       setSetupModalProvider(provider);
       return;
@@ -301,33 +311,70 @@ export function AuthView({
         </div>
 
         <div className="space-y-2">
-          {providerList.map((prov) => (
-            <button
-              key={prov.provider}
-              id={`oauth-btn-${prov.provider}`}
-              type="button"
-              disabled={oauthBusy === prov.provider}
-              onClick={() => void handleOAuthClick(prov)}
-              className="w-full min-h-11 px-3.5 py-2.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] hover:bg-[var(--h-hover)] transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-60"
-            >
-              <span className="inline-flex items-center gap-2.5 font-condensed text-sm font-bold uppercase tracking-[0.1em] text-[var(--h-ink)]">
-                <ProviderGlyph provider={prov.provider} className="w-4 h-4 shrink-0" />
-                {oauthBusy === prov.provider
-                  ? `Starting ${prov.label}...`
-                  : `Continue with ${prov.label}`}
-              </span>
-              <span
-                className={[
-                  'px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase tracking-wider border shrink-0',
-                  prov.configured
-                    ? 'bg-[var(--h-done-bg)] border-[var(--h-done-border)] text-[var(--h-done-text)]'
-                    : 'bg-[var(--h-band)] border-[var(--h-rule-strong)] text-[var(--h-muted)]',
-                ].join(' ')}
+          {providerList.map((prov) => {
+            const isAppleUnderConstruction =
+              prov.provider === 'apple' && !prov.configured;
+            if (isAppleUnderConstruction) {
+              return (
+                <button
+                  key={prov.provider}
+                  id={`oauth-btn-${prov.provider}`}
+                  type="button"
+                  onClick={() => void handleOAuthClick(prov)}
+                  aria-label="Continue with Apple — under construction"
+                  className="apple-construction-btn w-full border transition-all active:scale-[0.99] cursor-pointer text-left"
+                >
+                  <span
+                    className="apple-caution-tape w-full block"
+                    aria-hidden="true"
+                  />
+                  <div className="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2.5 font-condensed text-sm font-bold uppercase tracking-[0.1em] text-[var(--h-muted)]">
+                      <ProviderGlyph
+                        provider={prov.provider}
+                        className="w-4 h-4 shrink-0 opacity-75"
+                      />
+                      <span className="line-through decoration-[var(--h-gold)]">
+                        Continue with {prov.label}
+                      </span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[8.5px] font-extrabold uppercase tracking-wider border bg-[var(--h-gold-bg)] border-[var(--h-gold-border)] text-[var(--h-gold)] shrink-0">
+                      <Construction className="w-3 h-3 shrink-0" />
+                      UNDER CONSTRUCTION
+                    </span>
+                  </div>
+                </button>
+              );
+            }
+
+            return (
+              <button
+                key={prov.provider}
+                id={`oauth-btn-${prov.provider}`}
+                type="button"
+                disabled={oauthBusy === prov.provider}
+                onClick={() => void handleOAuthClick(prov)}
+                className="w-full min-h-11 px-3.5 py-2.5 bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] hover:bg-[var(--h-hover)] transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:opacity-60"
               >
-                {prov.configured ? 'READY' : 'SETUP'}
-              </span>
-            </button>
-          ))}
+                <span className="inline-flex items-center gap-2.5 font-condensed text-sm font-bold uppercase tracking-[0.1em] text-[var(--h-ink)]">
+                  <ProviderGlyph provider={prov.provider} className="w-4 h-4 shrink-0" />
+                  {oauthBusy === prov.provider
+                    ? `Starting ${prov.label}...`
+                    : `Continue with ${prov.label}`}
+                </span>
+                <span
+                  className={[
+                    'px-2 py-0.5 font-mono text-[9px] font-extrabold uppercase tracking-wider border shrink-0',
+                    prov.configured
+                      ? 'bg-[var(--h-done-bg)] border-[var(--h-done-border)] text-[var(--h-done-text)]'
+                      : 'bg-[var(--h-band)] border-[var(--h-rule-strong)] text-[var(--h-muted)]',
+                  ].join(' ')}
+                >
+                  {prov.configured ? 'READY' : 'SETUP'}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -560,6 +607,11 @@ export function AuthView({
       <OAuthSetupModal
         provider={setupModalProvider}
         onClose={() => setSetupModalProvider(null)}
+      />
+
+      <AppleUnderConstructionModal
+        open={appleConstructionOpen}
+        onClose={() => setAppleConstructionOpen(false)}
       />
 
       <Modal

@@ -672,6 +672,43 @@
   will-change: transform, opacity;
 }
 
+@keyframes caution-march {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 28px 0;
+  }
+}
+
+.apple-construction-btn {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--h-band);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(212, 152, 42, 0.11) 0px,
+    rgba(212, 152, 42, 0.11) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  border-style: dashed;
+  border-color: var(--h-gold-border);
+}
+
+.apple-caution-tape {
+  height: 4px;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #d4982a 0px,
+    #d4982a 7px,
+    #1b1613 7px,
+    #1b1613 14px
+  );
+  background-size: 28px 28px;
+  animation: caution-march 1.8s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-up,
   .animate-sheet-down,
@@ -691,7 +728,8 @@
   .animate-forge-rule,
   .animate-forge-bar,
   .animate-splash-exit,
-  .animate-step-in {
+  .animate-step-in,
+  .apple-caution-tape {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;

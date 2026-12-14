@@ -1,4 +1,4 @@
-import { Check, Copy, KeyRound, ShieldAlert } from 'lucide-react';
+import { Check, Construction, Copy, Hammer, KeyRound, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
@@ -156,6 +156,64 @@ export function OAuthSetupModal({
           </div>
           <p className="text-xs text-[var(--h-muted)] leading-relaxed pt-1">
             {provider.notes}
+          </p>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+export function AppleUnderConstructionModal({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      id="apple-under-construction-modal"
+      open={open}
+      onClose={onClose}
+      title="Apple Sign-In Under Construction"
+      subtitle="OLYMPUS WORKSHOP // FORGING IN PROGRESS"
+      footer={
+        <Button fullWidth onClick={onClose}>
+          Got It — Try Another Method
+        </Button>
+      }
+    >
+      <div className="space-y-4">
+        <div className="border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] overflow-hidden">
+          <div className="apple-caution-tape w-full" aria-hidden="true" />
+          <div className="p-4 flex items-start gap-3">
+            <span className="h-10 w-10 shrink-0 border border-[var(--h-gold-border)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-gold)]">
+              <Construction className="w-5 h-5" />
+            </span>
+            <div className="space-y-1 min-w-0">
+              <p className="font-condensed text-sm font-extrabold uppercase tracking-[0.08em] text-[var(--h-ink)] flex items-center gap-1.5">
+                <Hammer className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
+                Currently Under Construction
+              </p>
+              <p className="font-mono text-[11px] text-[var(--h-ink-body)] leading-relaxed">
+                Sign in with Apple is still being forged in the workshop. Please
+                try another method for now!
+              </p>
+            </div>
+          </div>
+          <div className="apple-caution-tape w-full" aria-hidden="true" />
+        </div>
+
+        <div className="p-3 bg-[var(--h-surface)] border border-[var(--h-rule)] space-y-1.5">
+          <span className="font-mono text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--h-accent)] block">
+            AVAILABLE ENTRY METHODS
+          </span>
+          <p className="font-mono text-[11px] text-[var(--h-muted)] leading-relaxed">
+            Use <strong className="text-[var(--h-ink)]">Google</strong>,{' '}
+            <strong className="text-[var(--h-ink)]">Meta</strong>,{' '}
+            <strong className="text-[var(--h-ink)]">Email &amp; Password</strong>,
+            or jump right in with{' '}
+            <strong className="text-[var(--h-ink)]">Continue as Guest</strong>.
           </p>
         </div>
       </div>

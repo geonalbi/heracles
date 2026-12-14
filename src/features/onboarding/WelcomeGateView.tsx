@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  Construction,
   Flame,
   LogIn,
   ScrollText,
@@ -21,7 +22,11 @@ import type {
 import { playForgeSound } from '../../utils/forgeAudio';
 import type { ThemeMode } from '../../utils/theme';
 import { AuthView } from '../auth/AuthView';
-import { OAuthSetupModal, ProviderGlyph } from '../auth/OAuthBrandIcons';
+import {
+  AppleUnderConstructionModal,
+  OAuthSetupModal,
+  ProviderGlyph,
+} from '../auth/OAuthBrandIcons';
 
 interface WelcomeGateViewProps {
   providers: OAuthProviderMeta[];
@@ -54,6 +59,7 @@ export function WelcomeGateView({
   const [screen, setScreen] = useState<GateScreen>('menu');
   const [setupModalProvider, setSetupModalProvider] =
     useState<OAuthProviderMeta | null>(null);
+  const [appleConstructionOpen, setAppleConstructionOpen] = useState(false);
 
   const goTo = (next: GateScreen) => {
     playForgeSound('nav');
@@ -62,6 +68,10 @@ export function WelcomeGateView({
 
   const handleQuickOAuth = (prov: OAuthProviderMeta) => {
     playForgeSound('ironTap');
+    if (prov.provider === 'apple' && !prov.configured) {
+      setAppleConstructionOpen(true);
+      return;
+    }
     if (!prov.configured) {
       setSetupModalProvider(prov);
       return;
@@ -246,23 +256,58 @@ export function WelcomeGateView({
                     OR QUICK CONNECT
                   </span>
                   <div className="grid grid-cols-3 gap-2">
-                    {quickProviders.map((prov) => (
-                      <button
-                        key={prov.provider}
-                        id={`welcome-oauth-${prov.provider}`}
-                        type="button"
-                        onClick={() => handleQuickOAuth(prov)}
-                        className="min-h-11 px-2 py-2 bg-[var(--h-band)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <ProviderGlyph
-                          provider={prov.provider}
-                          className="w-4 h-4 shrink-0"
-                        />
-                        <span className="font-condensed text-xs font-extrabold uppercase tracking-wider text-[var(--h-ink)]">
-                          {prov.label}
-                        </span>
-                      </button>
-                    ))}
+                    {quickProviders.map((prov) => {
+                      const isAppleUnderConstruction =
+                        prov.provider === 'apple' && !prov.configured;
+                      if (isAppleUnderConstruction) {
+                        return (
+                          <button
+                            key={prov.provider}
+                            id={`welcome-oauth-${prov.provider}`}
+                            type="button"
+                            onClick={() => handleQuickOAuth(prov)}
+                            aria-label="Apple sign-in under construction"
+                            className="apple-construction-btn min-h-11 border active:scale-95 transition-all flex flex-col items-stretch justify-between cursor-pointer group"
+                          >
+                            <span
+                              className="apple-caution-tape w-full block"
+                              aria-hidden="true"
+                            />
+                            <span className="px-1.5 py-1 flex items-center justify-center gap-1">
+                              <ProviderGlyph
+                                provider={prov.provider}
+                                className="w-3.5 h-3.5 shrink-0 text-[var(--h-muted)] opacity-75"
+                              />
+                              <span className="font-condensed text-[11px] font-extrabold uppercase tracking-wider text-[var(--h-muted)] line-through decoration-[var(--h-gold)]">
+                                {prov.label}
+                              </span>
+                            </span>
+                            <span className="px-1 pb-1 inline-flex items-center justify-center gap-0.5 font-mono text-[7.5px] font-extrabold uppercase tracking-wider text-[var(--h-gold)]">
+                              <Construction className="w-2.5 h-2.5 shrink-0" />
+                              SOON
+                            </span>
+                          </button>
+                        );
+                      }
+
+                      return (
+                        <button
+                          key={prov.provider}
+                          id={`welcome-oauth-${prov.provider}`}
+                          type="button"
+                          onClick={() => handleQuickOAuth(prov)}
+                          className="min-h-11 px-2 py-2 bg-[var(--h-band)] border border-[var(--h-rule-strong)] hover:border-[var(--h-ink)] active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <ProviderGlyph
+                            provider={prov.provider}
+                            className="w-4 h-4 shrink-0"
+                          />
+                          <span className="font-condensed text-xs font-extrabold uppercase tracking-wider text-[var(--h-ink)]">
+                            {prov.label}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -325,6 +370,11 @@ export function WelcomeGateView({
         <OAuthSetupModal
           provider={setupModalProvider}
           onClose={() => setSetupModalProvider(null)}
+        />
+
+        <AppleUnderConstructionModal
+          open={appleConstructionOpen}
+          onClose={() => setAppleConstructionOpen(false)}
         />
       </div>
     </div>
