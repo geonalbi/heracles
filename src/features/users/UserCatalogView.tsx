@@ -31,6 +31,7 @@ import {
 } from '../../components/HeraclesSelect';
 import { Modal } from '../../components/Modal';
 import { OlympianRankBadge } from '../../components/OlympianRankBadge';
+import { PolisBadge } from '../../components/PolisMark';
 import { SocialBrandIcon } from '../../components/SocialBrandIcon';
 import { UserAvatar } from '../../components/UserAvatar';
 import type {
@@ -654,6 +655,7 @@ export function UserCatalogView({
                       <span className="font-sans text-[14px] font-bold text-[var(--h-ink)] truncate">
                         {user.displayName}
                       </span>
+                      <PolisBadge polis={user.patronPolis ?? 'sparta'} />
                       {isSelf && (
                         <span className="px-2 py-0.5 rounded-full bg-[var(--h-done-bg)] border border-[var(--h-done-border)] text-[var(--h-done-text)] font-sans text-[10px] font-semibold">
                           You
@@ -812,6 +814,7 @@ export function UserCatalogView({
                       totalVolumeKg={selectedProgress.totalVolumeKg}
                       variant="pill"
                     />
+                    <PolisBadge polis={selectedUser.patronPolis ?? 'sparta'} />
                   </div>
                   <div className="grid grid-cols-3 border border-[var(--h-rule)] divide-x divide-[var(--h-rule)] bg-[var(--h-band)] font-mono text-[11px] tabular-nums">
                     <div className="p-2">

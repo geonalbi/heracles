@@ -64,14 +64,23 @@ import {
   verifyPassword,
   verifySameOriginRequest,
 } from './security.ts';
-import type {
-  AuthAuditLogRow,
-  OAuthAccountRow,
-  ServerConfig,
-  SessionInfo,
-  SessionRow,
-  UserRow,
+import {
+  PATRON_POLISES,
+  type AuthAuditLogRow,
+  type OAuthAccountRow,
+  type PatronPolis,
+  type ServerConfig,
+  type SessionInfo,
+  type SessionRow,
+  type UserRow,
 } from './types.ts';
+
+function isValidPatronPolis(value: unknown): value is PatronPolis {
+  return (
+    typeof value === 'string' &&
+    (PATRON_POLISES as readonly string[]).includes(value)
+  );
+}
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024; // 2 MB for batch workout sim payloads
 
@@ -1240,6 +1249,151 @@ export function createHeraclesServer(options: CreateAppOptions) {
         return;
       }
 
+      if (method === 'POST' && pathname === '/api/workouts/mythic-art') {
+        if (!ctx.viewer || !ctx.currentSession) {
+          sendJson(res, 401, { error: 'Authentication required.' });
+          return;
+        }
+
+        if (!config.geminiApiKey) {
+          sendJson(res, 501, {
+            error:
+              'Minimalist Relief Print requires GEMINI_API_KEY in server environment variables.',
+            configured: false,
+          });
+          return;
+        }
+
+        const body = await readJsonBody(req);
+        const titleRaw =
+          typeof body.title === 'string'
+            ? body.title.trim().slice(0, 80)
+            : 'Olympian Labour';
+        const musclesArr = Array.isArray(body.muscles)
+          ? body.muscles
+              .filter((m): m is string => typeof m === 'string')
+              .map((m) => m.trim().slice(0, 24))
+              .filter(Boolean)
+              .slice(0, 5)
+          : [];
+        const volumeKg =
+          typeof body.volumeKg === 'number' && Number.isFinite(body.volumeKg)
+            ? Math.max(0, Math.round(body.volumeKg))
+            : 0;
+        const polisRaw = isValidPatronPolis(body.polis) ? body.polis : 'sparta';
+        const styleRaw =
+          typeof body.style === 'string'
+            ? body.style.trim().toLowerCase()
+            : 'marble';
+
+        const POLIS_MOTIFS: Record<PatronPolis, string> = {
+          sparta: 'a minimalist Spartan hoplite shield with geometric chevron linework',
+          athens: 'a minimalist geometric Athenian owl and single olive branch',
+          nemea: 'a minimalist carved Nemean lion silhouette and laurel',
+          thebes: 'a minimalist Boeotian shield and ancient carved club',
+          corinth: 'a minimalist Corinthian helmet profile',
+          delphi: 'a minimalist Pythian tripod and single laurel sprig',
+        };
+
+        const STYLE_PROMPTS: Record<string, string> = {
+          marble:
+            'Ultra-minimalist gallery-grade carved white Pentelic marble Cycladic architectural bas-relief print, vast calm ivory negative space, gentle raking museum gallery light, serene geometric classical sculpture proportions, Dieter Rams meets Acropolis Museum restraint, strictly no letters, no words, no text, no watermark',
+          vase:
+            'Ultra-minimalist ancient Attic red-figure pottery gallery poster print, matte obsidian black glaze with restrained warm terracotta clay silhouette and single fine geometric hairline border, abundant calm negative space, museum graphic art aesthetic, strictly no letters, no words, no text, no watermark',
+        };
+
+        const stylePrompt = STYLE_PROMPTS[styleRaw];
+        if (!stylePrompt) {
+          sendJson(res, 400, {
+            error: 'Style must be marble or vase.',
+          });
+          return;
+        }
+
+        const nowMs = Date.now();
+        const dayAgo = nowMs - 24 * 60 * 60 * 1000;
+        const recent = (mythicForgeTimestamps.get(ctx.viewer.id) ?? []).filter(
+          (ts) => ts > dayAgo,
+        );
+        if (recent.length >= 5) {
+          sendJson(res, 429, {
+            error:
+              'Daily AI Relief Print limit reached (5 prints per 24h). Try again tomorrow.',
+          });
+          return;
+        }
+
+        const muscleText =
+          musclesArr.length > 0 ? musclesArr.join(', ') : 'balanced strength';
+        const prompt = `${stylePrompt}. Subject: a serene, sculptural minimalist tribute to an athletic strength trial ("${titleRaw}", ${muscleText}, ${volumeKg.toLocaleString('en-US')} kg lifted), subtly incorporating ${POLIS_MOTIFS[polisRaw]}. Vertical 9:16 composition, calm whitespace, zero text anywhere.`;
+
+        const activeFetch = fetchFn ?? fetch;
+        const geminiRes = await activeFetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(config.geminiApiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                responseModalities: ['IMAGE'],
+              },
+            }),
+          },
+        );
+
+        if (!geminiRes.ok) {
+          sendJson(res, 502, {
+            error: `Relief Print forge failed (${geminiRes.status}). Check your GEMINI_API_KEY or try again shortly.`,
+          });
+          return;
+        }
+
+        const geminiJson = (await geminiRes.json()) as {
+          candidates?: Array<{
+            content?: {
+              parts?: Array<{
+                inlineData?: { mimeType?: string; data?: string };
+                inline_data?: { mime_type?: string; data?: string };
+              }>;
+            };
+          }>;
+        };
+
+        let outMime = '';
+        let outBase64 = '';
+        for (const candidate of geminiJson.candidates ?? []) {
+          for (const part of candidate.content?.parts ?? []) {
+            const inline = part.inlineData ?? part.inline_data;
+            if (inline?.data) {
+              outBase64 = inline.data;
+              outMime =
+                part.inlineData?.mimeType ||
+                part.inline_data?.mime_type ||
+                'image/png';
+              break;
+            }
+          }
+          if (outBase64) break;
+        }
+
+        if (!outBase64) {
+          sendJson(res, 502, {
+            error: 'Relief Print returned no image. Please try again.',
+          });
+          return;
+        }
+
+        recent.push(nowMs);
+        mythicForgeTimestamps.set(ctx.viewer.id, recent);
+
+        sendJson(res, 200, {
+          artDataUrl: `data:${outMime};base64,${outBase64}`,
+          remainingToday: Math.max(0, 5 - recent.length),
+        });
+        return;
+      }
+
       if (method === 'PATCH' && pathname === '/api/auth/me') {
         if (!ctx.viewer || !ctx.currentSession) {
           sendJson(res, 401, { error: 'Authentication required.' });
@@ -1431,6 +1585,21 @@ export function createHeraclesServer(options: CreateAppOptions) {
           }
         }
 
+        let nextPatronPolis: PatronPolis = isValidPatronPolis(
+          ctx.viewer.patron_polis,
+        )
+          ? ctx.viewer.patron_polis
+          : 'sparta';
+        if (body.patronPolis !== undefined || body.patron_polis !== undefined) {
+          const candidate = body.patronPolis ?? body.patron_polis;
+          if (!isValidPatronPolis(candidate)) {
+            fieldErrors.patronPolis =
+              'Patron Polis must be sparta, athens, nemea, thebes, corinth, or delphi.';
+          } else {
+            nextPatronPolis = candidate;
+          }
+        }
+
         if (Object.keys(fieldErrors).length > 0) {
           const status = fieldErrors.username?.includes('taken') ? 409 : 400;
           sendJson(res, status, {
@@ -1444,7 +1613,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
         await db.run(
           `UPDATE users
           SET display_name = ?, username = ?, avatar_url = ?, profile_visibility = ?, unit_preference = ?,
-              experience_level = ?, primary_goal = ?, gender = ?, bodyweight = ?, age = ?, height_cm = ?,
+              experience_level = ?, primary_goal = ?, gender = ?, patron_polis = ?, bodyweight = ?, age = ?, height_cm = ?,
               address = ?, hobbies = ?, social_links_json = ?, bio = ?, onboarding_completed = ?,
               updated_at = ?
           WHERE id = ?`,
@@ -1456,6 +1625,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
           nextExp,
           nextGoal,
           nextGender,
+          nextPatronPolis,
           nextBodyweight,
           nextAge,
           nextHeightCm,

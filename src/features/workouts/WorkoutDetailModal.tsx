@@ -10,7 +10,7 @@ import {
   buildWarScrollFromWorkout,
   saveCustomWarScroll,
 } from '../../data/warScrollPresets';
-import type { ChampionGender } from '../../types/auth';
+import type { ChampionGender, PatronPolis } from '../../types/auth';
 import type { WorkoutSession } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { playForgeSound } from '../../utils/forgeAudio';
@@ -35,6 +35,9 @@ interface WorkoutDetailModalProps {
   championName?: string;
   championEpithet?: string;
   gender?: ChampionGender;
+  patronPolis?: PatronPolis;
+  isAuthenticated?: boolean;
+  mythicAiConfigured?: boolean;
   onClose: () => void;
   onEdit?: () => void;
   onDelete: (workoutId: string) => Promise<void>;
@@ -47,6 +50,9 @@ export function WorkoutDetailModal({
   championName,
   championEpithet,
   gender = 'neutral',
+  patronPolis = 'sparta',
+  isAuthenticated = false,
+  mythicAiConfigured = false,
   onClose,
   onEdit,
   onDelete,
@@ -367,6 +373,9 @@ export function WorkoutDetailModal({
         championName={championName}
         championEpithet={championEpithet}
         gender={gender}
+        patronPolis={patronPolis}
+        isAuthenticated={isAuthenticated}
+        mythicAiConfigured={mythicAiConfigured}
       />
     </>
   );

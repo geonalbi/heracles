@@ -1,13 +1,15 @@
-import { Check, Download, Share2 } from 'lucide-react';
+import { Check, Download, Share2, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { Button } from '../../components/Button';
-import { FoilCard } from '../../components/FoilCard';
 import { Modal } from '../../components/Modal';
-import type { ChampionGender } from '../../types/auth';
+import { PolisMark } from '../../components/PolisMark';
+import type { ChampionGender, PatronPolis } from '../../types/auth';
 import type { WorkoutSession } from '../../types/fitness';
 import { playForgeSound } from '../../utils/forgeAudio';
 import { generateSessionStoryEpithet } from '../../utils/mythicTitles';
 import type { SessionPRSummary } from '../../utils/personalRecords';
+import { getPatronPolisMeta } from '../../utils/polis';
 import {
   getTonnageComparison,
   renderStelePosterDataUrl,
@@ -23,7 +25,13 @@ interface StelePosterModalProps {
   championName?: string;
   championEpithet?: string;
   gender?: ChampionGender;
+  patronPolis?: PatronPolis;
+  isAuthenticated?: boolean;
+  mythicAiConfigured?: boolean;
 }
+
+type PosterTab = 'stele' | 'relief';
+type ReliefStyle = 'marble' | 'vase';
 
 function slugifyFilename(title: string): string {
   return (
@@ -43,10 +51,21 @@ export function StelePosterModal({
   championName,
   championEpithet,
   gender = 'neutral',
+  patronPolis = 'sparta',
+  isAuthenticated = false,
+  mythicAiConfigured = false,
 }: StelePosterModalProps) {
+  const [tab, setTab] = useState<PosterTab>('stele');
   const [finish, setFinish] = useState<PosterFinish>('bone');
+  const [reliefStyle, setReliefStyle] = useState<ReliefStyle>('marble');
+  const [reliefArtUrl, setReliefArtUrl] = useState<string | null>(null);
+  const [reliefBusy, setReliefBusy] = useState(false);
+  const [reliefError, setReliefError] = useState<string | null>(null);
+  const [reliefRemaining, setReliefRemaining] = useState<number | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+
+  const polisMeta = getPatronPolisMeta(patronPolis);
 
   const sessionEpithet = useMemo(() => {
     if (!workout) return null;
@@ -62,34 +81,69 @@ export function StelePosterModal({
       prSummary,
       championName,
       championEpithet: resolvedEpithet,
+      patronPolis,
       finish,
     });
-  }, [open, workout, prSummary, championName, resolvedEpithet, finish]);
+  }, [open, workout, prSummary, championName, resolvedEpithet, patronPolis, finish]);
 
   if (!workout) return null;
 
-  const tonnageComp = getTonnageComparison(calculateWorkoutVolume(workout));
-  const filename = `heracles-stele-${slugifyFilename(workout.title)}.png`;
+  const volumeKg = calculateWorkoutVolume(workout);
+  const tonnageComp = getTonnageComparison(volumeKg);
+  const activeImageUrl = tab === 'relief' ? reliefArtUrl : posterDataUrl;
+  const filename =
+    tab === 'relief'
+      ? `heracles-relief-${slugifyFilename(workout.title)}.png`
+      : `heracles-stele-${slugifyFilename(workout.title)}.png`;
+
+  const handleGenerateRelief = async () => {
+    setReliefError(null);
+    setReliefBusy(true);
+    try {
+      const muscles = Array.from(
+        new Set(workout.exercises.map((ex) => ex.primaryMuscle)),
+      ).slice(0, 5);
+      const res = await heraclesApi.paintMythicSteleArt({
+        title: workout.title,
+        muscles,
+        volumeKg,
+        polis: patronPolis,
+        style: reliefStyle,
+      });
+      setReliefArtUrl(res.artDataUrl);
+      setReliefRemaining(res.remainingToday);
+      playForgeSound('seal');
+    } catch (err) {
+      if (err instanceof ApiRequestError) {
+        setReliefError(err.message);
+      } else {
+        setReliefError('Could not generate relief print right now.');
+      }
+      playForgeSound('error');
+    } finally {
+      setReliefBusy(false);
+    }
+  };
 
   const handleDownload = () => {
-    if (!posterDataUrl) return;
+    if (!activeImageUrl) return;
     playForgeSound('seal');
     const a = document.createElement('a');
-    a.href = posterDataUrl;
+    a.href = activeImageUrl;
     a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setStatusMessage('Stele poster saved to your device.');
+    setStatusMessage('Poster saved to your device.');
     window.setTimeout(() => setStatusMessage(null), 2400);
   };
 
   const handleNativeShare = async () => {
-    if (!posterDataUrl) return;
+    if (!activeImageUrl) return;
     setSharing(true);
     setStatusMessage(null);
     try {
-      const res = await fetch(posterDataUrl);
+      const res = await fetch(activeImageUrl);
       const blob = await res.blob();
       const file = new File([blob], filename, { type: 'image/png' });
 
@@ -104,12 +158,11 @@ export function StelePosterModal({
           text: `${workout.title} · ${tonnageComp.headline}`,
           files: [file],
         });
-        setStatusMessage('Stele poster shared.');
+        setStatusMessage('Story shared.');
       } else {
         handleDownload();
       }
     } catch (err) {
-      // User canceled share sheet -> ignore silently; otherwise fallback to download
       if (err instanceof Error && err.name !== 'AbortError') {
         handleDownload();
       }
@@ -124,7 +177,7 @@ export function StelePosterModal({
       open={open}
       onClose={onClose}
       title="Carve Stele Poster"
-      subtitle="9:16 Story Card · IG, TikTok & Pantheon"
+      subtitle={`9:16 Story Edition · ${polisMeta.name}`}
       maxHeightClass="max-h-[92dvh]"
       footer={
         <div className="flex items-center gap-2">
@@ -133,7 +186,7 @@ export function StelePosterModal({
             variant="secondary"
             sound="none"
             className="flex-1"
-            disabled={!posterDataUrl}
+            disabled={!activeImageUrl}
             onClick={handleDownload}
           >
             <Download className="w-4 h-4" />
@@ -144,149 +197,244 @@ export function StelePosterModal({
             variant="primary"
             sound="none"
             className="flex-1"
-            disabled={!posterDataUrl || sharing}
+            disabled={!activeImageUrl || sharing}
             onClick={() => void handleNativeShare()}
           >
             <Share2 className="w-4 h-4" />
-            {sharing ? 'Carving...' : 'Share Story'}
+            {sharing ? 'Preparing...' : 'Share Story'}
           </Button>
         </div>
       }
     >
       <div className="space-y-3.5">
-        {/* Finish Switcher: Bone Marble / Obsidian / Blood & Gold / IG Sticker */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl border border-[var(--h-rule)] bg-[var(--h-band)]">
+        {/* Clean Mode Switcher: Editorial Stele vs Opt-In Relief Print (AI) */}
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-[var(--h-rule)] bg-[var(--h-band)]">
           <button
-            id="poster-finish-bone"
+            id="poster-tab-stele"
             type="button"
             onClick={() => {
               playForgeSound('click');
-              setFinish('bone');
+              setTab('stele');
             }}
             className={[
-              'py-2 px-1.5 rounded-lg font-sans text-[11.5px] font-semibold transition-all cursor-pointer',
-              finish === 'bone'
-                ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm border border-[var(--h-rule)]'
+              'py-2 px-2 rounded-lg font-sans text-xs font-semibold transition-all cursor-pointer',
+              tab === 'stele'
+                ? 'bg-[var(--h-surface)] text-[var(--h-ink)] border border-[var(--h-rule)]'
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
             ].join(' ')}
           >
-            Bone Marble
+            Editorial Stele
           </button>
           <button
-            id="poster-finish-obsidian"
+            id="poster-tab-relief"
             type="button"
             onClick={() => {
               playForgeSound('click');
-              setFinish('obsidian');
+              setTab('relief');
             }}
             className={[
-              'py-2 px-1.5 rounded-lg font-sans text-[11.5px] font-semibold transition-all cursor-pointer',
-              finish === 'obsidian'
-                ? 'bg-[var(--h-ink)] text-[var(--h-canvas)] shadow-sm'
+              'py-2 px-2 rounded-lg font-sans text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer',
+              tab === 'relief'
+                ? 'bg-[var(--h-surface)] text-[var(--h-ink)] border border-[var(--h-rule)]'
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
             ].join(' ')}
           >
-            Obsidian
-          </button>
-          <button
-            id="poster-finish-crimson"
-            type="button"
-            onClick={() => {
-              playForgeSound('click');
-              setFinish('crimson');
-            }}
-            className={[
-              'py-2 px-1.5 rounded-lg font-sans text-[11.5px] font-semibold transition-all cursor-pointer',
-              finish === 'crimson'
-                ? 'bg-[#6B121B] text-[#F4C259] shadow-sm border border-[#B78930]'
-                : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
-            ].join(' ')}
-          >
-            Blood &amp; Gold
-          </button>
-          <button
-            id="poster-finish-sticker"
-            type="button"
-            onClick={() => {
-              playForgeSound('click');
-              setFinish('sticker');
-            }}
-            className={[
-              'py-2 px-1.5 rounded-lg font-sans text-[11.5px] font-semibold transition-all cursor-pointer',
-              finish === 'sticker'
-                ? 'bg-[var(--h-gold)] text-[#1a1308] shadow-sm'
-                : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
-            ].join(' ')}
-          >
-            IG Sticker
+            <Sparkles className="w-3.5 h-3.5 text-[var(--h-muted)]" />
+            Relief Print
           </button>
         </div>
 
-        {/* Session-Matched Story Epithet Strip */}
-        {sessionEpithet && (
-          <div className="px-3.5 py-2.5 rounded-xl bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)]">
-            <span className="font-sans text-[11px] font-semibold text-[var(--h-gold)] block">
-              Story Epithet · {sessionEpithet.badge}
-            </span>
-            <p
-              id="stele-poster-epithet-text"
-              className="font-display text-sm font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-snug break-words mt-0.5"
+        {tab === 'stele' ? (
+          <>
+            {/* 4 Restrained Editorial Finishes */}
+            <div className="grid grid-cols-4 gap-1 p-1 rounded-xl border border-[var(--h-rule)] bg-[var(--h-band)]">
+              {(
+                [
+                  { id: 'bone', label: 'Bone' },
+                  { id: 'obsidian', label: 'Obsidian' },
+                  { id: 'terracotta', label: 'Terracotta' },
+                  { id: 'sticker', label: 'Sticker' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  id={`poster-finish-${opt.id}`}
+                  type="button"
+                  onClick={() => {
+                    playForgeSound('click');
+                    setFinish(opt.id);
+                  }}
+                  className={[
+                    'py-2 px-1 rounded-lg font-sans text-[11.5px] font-semibold transition-all cursor-pointer',
+                    finish === opt.id
+                      ? 'bg-[var(--h-surface)] text-[var(--h-ink)] border border-[var(--h-rule)]'
+                      : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                  ].join(' ')}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Session Epithet + Quiet Polis Seal Strip */}
+            {sessionEpithet && (
+              <div className="px-3.5 py-2.5 rounded-xl bg-[var(--h-canvas)] border border-[var(--h-rule)] flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--h-muted)] block">
+                    {sessionEpithet.badge} · {polisMeta.name}
+                  </span>
+                  <p
+                    id="stele-poster-epithet-text"
+                    className="font-display text-sm font-bold text-[var(--h-ink)] leading-snug break-words mt-0.5"
+                  >
+                    &ldquo;{sessionEpithet.title}&rdquo;
+                  </p>
+                </div>
+                <PolisMark
+                  polis={patronPolis}
+                  size={22}
+                  className="text-[var(--h-ink)] mt-0.5"
+                />
+              </div>
+            )}
+
+            {/* Flat, Clean 9:16 Poster Preview */}
+            <div
+              className={[
+                'flex flex-col items-center justify-center rounded-2xl border border-[var(--h-rule)] p-3.5 gap-2.5',
+                finish === 'sticker'
+                  ? 'sticker-preview-backdrop'
+                  : 'bg-[var(--h-band)]',
+              ].join(' ')}
             >
-              &ldquo;{sessionEpithet.title}&rdquo;
-            </p>
-            <span className="font-sans text-[11px] text-[var(--h-muted)] block mt-0.5">
-              {sessionEpithet.subtitle}
-            </span>
+              {posterDataUrl ? (
+                <img
+                  id="stele-poster-preview-img"
+                  src={posterDataUrl}
+                  alt={`HERACLES Stele Story Poster for ${workout.title}`}
+                  className="w-full max-w-[256px] aspect-[9/16] object-contain rounded-xl border border-[var(--h-rule-strong)]"
+                />
+              ) : (
+                <div className="w-full max-w-[256px] aspect-[9/16] flex items-center justify-center font-sans text-xs text-[var(--h-muted)]">
+                  Rendering preview...
+                </div>
+              )}
+              {finish === 'sticker' && (
+                <p className="font-sans text-[11px] text-[#e8dfd5] text-center max-w-[256px] leading-snug">
+                  Transparent PNG — place directly over a gym photo in Stories.
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          /* Opt-In Minimalist Relief Print (Nano Banana AI) */
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-[var(--h-rule)] bg-[var(--h-band)]">
+              {(
+                [
+                  { id: 'marble', label: 'Pentelic Marble' },
+                  { id: 'vase', label: 'Attic Terracotta' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  id={`relief-style-${opt.id}`}
+                  type="button"
+                  onClick={() => {
+                    playForgeSound('click');
+                    setReliefStyle(opt.id);
+                  }}
+                  className={[
+                    'py-2 px-2 rounded-lg font-sans text-xs font-semibold transition-all cursor-pointer',
+                    reliefStyle === opt.id
+                      ? 'bg-[var(--h-surface)] text-[var(--h-ink)] border border-[var(--h-rule)]'
+                      : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                  ].join(' ')}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="rounded-2xl border border-[var(--h-rule)] bg-[var(--h-band)] p-4 flex flex-col items-center justify-center gap-3 min-h-[280px] text-center">
+              {reliefArtUrl ? (
+                <img
+                  id="stele-relief-preview-img"
+                  src={reliefArtUrl}
+                  alt={`Minimalist relief print for ${workout.title}`}
+                  className="w-full max-w-[256px] aspect-[9/16] object-cover rounded-xl border border-[var(--h-rule-strong)]"
+                />
+              ) : (
+                <div className="max-w-[260px] space-y-2 py-6">
+                  <div className="mx-auto w-11 h-11 rounded-full border border-[var(--h-rule-strong)] bg-[var(--h-surface)] flex items-center justify-center text-[var(--h-ink)]">
+                    <PolisMark polis={patronPolis} size={22} />
+                  </div>
+                  <p className="font-sans text-xs font-semibold text-[var(--h-ink)]">
+                    Gallery Relief Print
+                  </p>
+                  <p className="font-sans text-[11.5px] text-[var(--h-muted)] leading-relaxed">
+                    Generate a quiet, text-free{' '}
+                    {reliefStyle === 'marble'
+                      ? 'Pentelic marble carving'
+                      : 'Attic terracotta print'}{' '}
+                    inspired by this labour and your {polisMeta.name} mark.
+                  </p>
+                </div>
+              )}
+
+              {!isAuthenticated ? (
+                <p className="font-sans text-[11px] text-[var(--h-muted)]">
+                  Sign in on Agora to generate optional AI Relief Prints.
+                </p>
+              ) : !mythicAiConfigured ? (
+                <p className="font-sans text-[11px] text-[var(--h-muted)]">
+                  Optional AI Relief Prints require GEMINI_API_KEY on the server.
+                </p>
+              ) : (
+                <Button
+                  id="generate-relief-print-btn"
+                  variant="secondary"
+                  size="sm"
+                  disabled={reliefBusy}
+                  onClick={() => void handleGenerateRelief()}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {reliefBusy
+                    ? 'Carving Print...'
+                    : reliefArtUrl
+                      ? 'Generate New Print'
+                      : 'Generate Relief Print'}
+                </Button>
+              )}
+
+              {reliefRemaining !== null && (
+                <p className="font-mono text-[10px] text-[var(--h-muted)]">
+                  {reliefRemaining} prints remaining today
+                </p>
+              )}
+
+              {reliefError && (
+                <p className="font-sans text-[11.5px] text-[var(--h-accent)]">
+                  {reliefError}
+                </p>
+              )}
+            </div>
           </div>
         )}
 
-        {/* High-Res 9:16 Interactive Foil Poster Preview */}
-        <div
-          className={[
-            'flex flex-col items-center justify-center rounded-2xl border border-[var(--h-rule)] p-3.5 gap-2.5',
-            finish === 'sticker'
-              ? 'sticker-preview-backdrop'
-              : 'bg-[var(--h-band)]',
-          ].join(' ')}
-        >
-          {posterDataUrl ? (
-            <FoilCard
-              maxTilt={6}
-              className="w-full max-w-[260px] rounded-xl shadow-xl shadow-black/30 border border-[var(--h-rule-strong)]"
-            >
-              <img
-                id="stele-poster-preview-img"
-                src={posterDataUrl}
-                alt={`HERACLES Stele Story Poster for ${workout.title}`}
-                className="w-full aspect-[9/16] object-contain block"
-              />
-            </FoilCard>
-          ) : (
-            <div className="w-full max-w-[260px] aspect-[9/16] flex items-center justify-center font-sans text-[12px] text-[var(--h-muted)]">
-              Rendering preview...
-            </div>
-          )}
-          {finish === 'sticker' && (
-            <p className="font-sans text-[11px] text-[#e8dfd5] text-center max-w-[260px] leading-snug">
-              Transparent PNG — drop directly on top of a gym selfie in
-              Instagram or TikTok Stories.
-            </p>
-          )}
-        </div>
-
-        {/* Absurd Tonnage Callout */}
+        {/* Quiet Tonnage Equivalent */}
         <div className="px-3.5 py-2.5 rounded-xl bg-[var(--h-surface)] border border-[var(--h-rule)]">
-          <span className="font-sans text-[12px] font-semibold text-[var(--h-accent)] block">
-            Tonnage equivalent · {tonnageComp.headline}
+          <span className="font-sans text-xs font-semibold text-[var(--h-ink)] block">
+            {tonnageComp.headline}
           </span>
-          <p className="font-sans text-[12px] text-[var(--h-muted)] mt-0.5">
+          <p className="font-sans text-[11.5px] text-[var(--h-muted)] mt-0.5">
             {tonnageComp.detail}
           </p>
         </div>
 
         {statusMessage && (
-          <p className="font-sans text-[12px] font-medium text-[var(--h-done-text)] flex items-center gap-1.5">
-            <Check className="w-4 h-4 shrink-0" />
+          <p className="flex items-center justify-center gap-1.5 font-sans text-xs font-semibold text-[var(--h-done-accent)]">
+            <Check className="w-3.5 h-3.5" />
             {statusMessage}
           </p>
         )}

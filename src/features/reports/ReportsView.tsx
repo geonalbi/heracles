@@ -2,6 +2,7 @@ import { Check, Copy, Crown, Flame } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ForgeMosaicGrid } from '../../components/ForgeMosaicGrid';
 import { MarbleIntegrityMap } from '../../components/MarbleIntegrityMap';
+import { MeanderRule } from '../../components/MeanderRule';
 import { OracleRoastModal } from '../../components/OracleRoastModal';
 import type { ChampionGender } from '../../types/auth';
 import type { MuscleGroup, WorkoutSession } from '../../types/fitness';
@@ -153,6 +154,7 @@ export function ReportsView({
           </button>
         </div>
       </header>
+      <MeanderRule />
 
       {/* Champion Epithet Card */}
       <section

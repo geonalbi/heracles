@@ -7,7 +7,8 @@ import {
   CarvedSteleIcon,
   LaurelMedalIcon,
 } from '../../components/HeraclesIcons';
-import type { ChampionGender } from '../../types/auth';
+import { MeanderRule } from '../../components/MeanderRule';
+import type { ChampionGender, PatronPolis } from '../../types/auth';
 import type { ExerciseItem, WorkoutSession } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { buildHistoricalPRSummaryMap } from '../../utils/personalRecords';
@@ -29,6 +30,9 @@ interface WorkoutHistoryViewProps {
   championName?: string;
   championEpithet?: string;
   gender?: ChampionGender;
+  patronPolis?: PatronPolis;
+  isAuthenticated?: boolean;
+  mythicAiConfigured?: boolean;
   onUpdateWorkout: (updated: WorkoutSession) => Promise<boolean>;
   onDeleteWorkout: (workoutId: string) => Promise<void>;
   onCreateExercise: (exercise: ExerciseItem) => Promise<boolean>;
@@ -42,6 +46,9 @@ export function WorkoutHistoryView({
   championName,
   championEpithet,
   gender = 'neutral',
+  patronPolis = 'sparta',
+  isAuthenticated = false,
+  mythicAiConfigured = false,
   onUpdateWorkout,
   onDeleteWorkout,
   onCreateExercise,
@@ -103,6 +110,7 @@ export function WorkoutHistoryView({
           </p>
         )}
       </header>
+      <MeanderRule />
 
       {workouts.length === 0 ? (
         <div className="p-4">
@@ -322,6 +330,9 @@ export function WorkoutHistoryView({
         championName={championName}
         championEpithet={championEpithet}
         gender={gender}
+        patronPolis={patronPolis}
+        isAuthenticated={isAuthenticated}
+        mythicAiConfigured={mythicAiConfigured}
         onClose={() => setSelectedWorkoutId(null)}
         onEdit={
           selectedWorkout

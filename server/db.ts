@@ -11,15 +11,24 @@ import {
   maskEmail,
   slugifyUsernameCandidate,
 } from './security.ts';
-import type {
-  AuditEvent,
-  LifterProgressSummary,
-  LinkedProviderSummary,
-  OAuthAccountRow,
-  PublicUser,
-  SessionRow,
-  UserRow,
+import {
+  PATRON_POLISES,
+  type AuditEvent,
+  type LifterProgressSummary,
+  type LinkedProviderSummary,
+  type OAuthAccountRow,
+  type PatronPolis,
+  type PublicUser,
+  type SessionRow,
+  type UserRow,
 } from './types.ts';
+
+function isValidPatronPolis(value: unknown): value is PatronPolis {
+  return (
+    typeof value === 'string' &&
+    (PATRON_POLISES as readonly string[]).includes(value)
+  );
+}
 
 export type SqlArg = string | number | null | Uint8Array;
 
@@ -263,6 +272,7 @@ const SCHEMA_STATEMENTS: string[] = [
     experience_level TEXT NOT NULL DEFAULT 'intermediate' CHECK (experience_level IN ('beginner', 'intermediate', 'advanced')),
     primary_goal TEXT NOT NULL DEFAULT 'strength' CHECK (primary_goal IN ('hypertrophy', 'strength', 'powerlifting', 'general')),
     gender TEXT NOT NULL DEFAULT 'neutral' CHECK (gender IN ('male', 'female', 'neutral')),
+    patron_polis TEXT NOT NULL DEFAULT 'sparta',
     bodyweight REAL,
     age INTEGER,
     height_cm REAL,
@@ -408,6 +418,11 @@ export async function applyMigrations(db: DbClient): Promise<void> {
   if (!colNames.has('gender')) {
     alterStmts.push(
       "ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT 'neutral'",
+    );
+  }
+  if (!colNames.has('patron_polis')) {
+    alterStmts.push(
+      "ALTER TABLE users ADD COLUMN patron_polis TEXT NOT NULL DEFAULT 'sparta'",
     );
   }
   if (!colNames.has('onboarding_completed')) {
@@ -683,6 +698,9 @@ export function formatPublicUser(
     experienceLevel: user.experience_level,
     primaryGoal: user.primary_goal,
     gender: isValidChampionGender(user.gender) ? user.gender : 'neutral',
+    patronPolis: isValidPatronPolis(user.patron_polis)
+      ? user.patron_polis
+      : 'sparta',
     bodyweight: user.bodyweight,
     age: user.age ?? null,
     heightCm: user.height_cm ?? null,

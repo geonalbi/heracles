@@ -1,5 +1,7 @@
+import type { PatronPolis } from '../types/auth';
 import type { MuscleGroup, WorkoutSession } from '../types/fitness';
 import type { SessionPRSummary } from './personalRecords';
+import { getPatronPolisMeta } from './polis';
 import {
   calculateExerciseVolume,
   calculateWorkoutVolume,
@@ -9,7 +11,12 @@ import {
   formatWorkoutDuration,
 } from './workoutMath';
 
-export type PosterFinish = 'bone' | 'obsidian' | 'crimson' | 'sticker';
+export type PosterFinish =
+  | 'bone'
+  | 'obsidian'
+  | 'terracotta'
+  | 'crimson'
+  | 'sticker';
 
 export interface TonnageComparison {
   headline: string;
@@ -362,19 +369,98 @@ export interface RenderStelePosterOptions {
   prSummary?: SessionPRSummary;
   championName?: string;
   championEpithet?: string;
+  patronPolis?: PatronPolis;
   finish: PosterFinish;
 }
 
 /**
- * Renders a 1080×1920 (9:16) museum-grade HERACLES Stele Story Poster
- * (Bone Marble, Obsidian Forge, or Transparent IG Story Sticker PNG).
+ * Draws a crisp, single-weight geometric Polis mark directly onto the 1080x1920
+ * Canvas in normalized 24x24 coordinates — infinitely sharp, zero text.
+ */
+function drawPolisSealOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  polis: PatronPolis,
+  cx: number,
+  cy: number,
+  size: number,
+  strokeColor: string,
+): void {
+  const scale = size / 24;
+  ctx.save();
+  ctx.translate(cx - size / 2, cy - size / 2);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = strokeColor;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Outer hairline seal ring
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.arc(12, 12, 10.2, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.lineWidth = 1.65;
+  const strokePath = (d: string) => ctx.stroke(new Path2D(d));
+
+  if (polis === 'sparta') {
+    strokePath('M7.6 16.5 L12 6.8 L16.4 16.5 M9.8 16.5 H6.8 M17.2 16.5 H14.2');
+  } else if (polis === 'athens') {
+    strokePath(
+      'M7.8 8.2 L9.8 9.4 H14.2 L16.2 8.2 V13.2 C16.2 16 14.3 17.8 12 17.8 C9.7 17.8 7.8 16 7.8 13.2 Z',
+    );
+    ctx.beginPath();
+    ctx.arc(10.2, 11.8, 0.9, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(13.8, 11.8, 0.9, 0, Math.PI * 2);
+    ctx.stroke();
+    strokePath('M12 13 V14.6');
+  } else if (polis === 'nemea') {
+    strokePath(
+      'M12 6.2 L14.4 8.2 L17.2 8.6 L16.2 11.4 L17.4 14 L14.8 15.8 L12 17.8 L9.2 15.8 L6.6 14 L7.8 11.4 L6.8 8.6 L9.6 8.2 Z',
+    );
+    strokePath('M10 11.2 H11 M13 11.2 H14 M11 14 L12 13.2 L13 14');
+  } else if (polis === 'thebes') {
+    strokePath(
+      'M12 6 C14.8 6 16.4 7.7 16.2 10 C15 10.6 15 13.4 16.2 14 C16.4 16.3 14.8 18 12 18 C9.2 18 7.6 16.3 7.8 14 C9 13.4 9 10.6 7.8 10 C7.6 7.7 9.2 6 12 6 Z',
+    );
+    ctx.beginPath();
+    ctx.arc(12, 12, 1.4, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (polis === 'corinth') {
+    strokePath(
+      'M8.2 10.5 C8.2 7.4 10.4 6 12.8 6.4 C15.2 6.8 16.6 8.8 16.6 11.5 L16.2 16.8 L13.4 15.2 V12.4 H10.8 V16.8 L8.4 15.6 Z',
+    );
+    strokePath('M9.6 6.4 C11.4 4.8 14.6 5 16.8 7.2');
+  } else {
+    strokePath(
+      'M7.6 9.2 H16.4 C16 11.8 14.3 13 12 13 C9.7 13 8 11.8 7.6 9.2 Z',
+    );
+    strokePath('M9.6 12.6 L8.4 17.5 M14.4 12.6 L15.6 17.5 M12 13 V17.5');
+    strokePath('M10.2 7.2 C10.8 6.2 13.2 6.2 13.8 7.2');
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Renders a 1080×1920 (9:16) editorial HERACLES Stele Story Poster
+ * (Bone, Obsidian, Attic Terracotta, or Transparent Story Sticker PNG).
  */
 export function renderStelePosterDataUrl(
   options: RenderStelePosterOptions,
 ): string | null {
   if (typeof document === 'undefined') return null;
 
-  const { workout, prSummary, championName, championEpithet, finish } = options;
+  const {
+    workout,
+    prSummary,
+    championName,
+    championEpithet,
+    patronPolis = 'sparta',
+    finish,
+  } = options;
+  const polisMeta = getPatronPolisMeta(patronPolis);
   const W = 1080;
   const H = 1920;
 
@@ -386,6 +472,7 @@ export function renderStelePosterDataUrl(
 
   const isSticker = finish === 'sticker';
   const isBone = finish === 'bone';
+  const isTerracotta = finish === 'terracotta';
   const isCrimson = finish === 'crimson';
   const pal = isSticker
     ? {
@@ -414,46 +501,63 @@ export function renderStelePosterDataUrl(
           muted: '#63554e',
           rule: '#c8b8a8',
           ruleStrong: '#9f8d7d',
-          accent: '#d91e36',
+          accent: '#b81d2c',
           accentInk: '#f7f3ee',
           gold: '#9e6b14',
           goldBg: '#f6ebd6',
           goldBorder: '#d2b278',
           muscleIdle: '#dfd5ca',
         }
-      : isCrimson
+      : isTerracotta
         ? {
-            bg: '#2A090F',
-            surface: '#3B0F17',
-            band: '#1E060A',
-            ink: '#FAF3E8',
-            inkBody: '#EBDCD0',
-            muted: '#D3B09F',
-            rule: '#5B1F2A',
-            ruleStrong: '#8E3947',
-            accent: '#F0BC4E',
-            accentInk: '#1F070A',
-            gold: '#F0BC4E',
-            goldBg: '#46161E',
-            goldBorder: '#B78930',
-            muscleIdle: '#511A24',
+            bg: '#151210',
+            surface: '#1D1815',
+            band: '#110E0D',
+            ink: '#F4EFE8',
+            inkBody: '#DDD4C9',
+            muted: '#A89B8E',
+            rule: '#352B25',
+            ruleStrong: '#574439',
+            accent: '#C65D3B',
+            accentInk: '#FAF6F0',
+            gold: '#D49A5A',
+            goldBg: '#231A15',
+            goldBorder: '#6B4935',
+            muscleIdle: '#2C2420',
           }
-        : {
-            bg: '#161315',
-            surface: '#211d1f',
-            band: '#120f11',
-            ink: '#f2ece6',
-            inkBody: '#d9cfc8',
-            muted: '#9b8f89',
-            rule: '#362f33',
-            ruleStrong: '#52474d',
-            accent: '#eb2d44',
-            accentInk: '#f7f3ee',
-            gold: '#dda952',
-            goldBg: '#2b2215',
-            goldBorder: '#6e552c',
-            muscleIdle: '#302a2d',
-          };
+        : isCrimson
+          ? {
+              bg: '#2A090F',
+              surface: '#3B0F17',
+              band: '#1E060A',
+              ink: '#FAF3E8',
+              inkBody: '#EBDCD0',
+              muted: '#D3B09F',
+              rule: '#5B1F2A',
+              ruleStrong: '#8E3947',
+              accent: '#F0BC4E',
+              accentInk: '#1F070A',
+              gold: '#F0BC4E',
+              goldBg: '#46161E',
+              goldBorder: '#B78930',
+              muscleIdle: '#511A24',
+            }
+          : {
+              bg: '#161315',
+              surface: '#211d1f',
+              band: '#120f11',
+              ink: '#f2ece6',
+              inkBody: '#d9cfc8',
+              muted: '#9b8f89',
+              rule: '#362f33',
+              ruleStrong: '#52474d',
+              accent: '#eb2d44',
+              accentInk: '#f7f3ee',
+              gold: '#dda952',
+              goldBg: '#2b2215',
+              goldBorder: '#6e552c',
+              muscleIdle: '#302a2d',
+            };
 
   if (isSticker) {
     // True alpha-transparent PNG for overlaying on gym photos in IG Stories
@@ -462,58 +566,59 @@ export function renderStelePosterDataUrl(
     ctx.shadowBlur = 16;
     ctx.shadowOffsetY = 3;
   } else {
-    // 1. Stone / Obsidian / Blood & Gold Background + Procedural Marble Texture
+    // 1. Matte Editorial Stone / Obsidian / Attic Terracotta Surface
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, W, H);
-    if (isCrimson) {
-      const vig = ctx.createRadialGradient(W * 0.5, H * 0.25, 80, W * 0.5, H * 0.5, H * 0.72);
-      vig.addColorStop(0, 'rgba(153, 27, 34, 0.48)');
-      vig.addColorStop(1, 'rgba(18, 4, 7, 0.52)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, W, H);
-    }
     drawStoneTexture(ctx, W, H, isBone);
 
-    // Outer museum architectural frame
-    ctx.strokeStyle = isCrimson ? pal.goldBorder : pal.ruleStrong;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(36, 36, W - 72, H - 72);
+    // Clean 2px architectural museum exhibition border
+    ctx.strokeStyle = isTerracotta ? pal.ruleStrong : pal.ruleStrong;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(42, 42, W - 84, H - 84);
 
-    // Top heritage bar & bottom gold footer rule
+    // Restrained 6px top accent rule & 4px bottom gold/terracotta rule
     ctx.fillStyle = pal.accent;
-    ctx.fillRect(36, 36, W - 72, 14);
+    ctx.fillRect(42, 42, W - 84, 6);
     ctx.fillStyle = pal.gold;
-    ctx.fillRect(36, H - 48, W - 72, 12);
+    ctx.fillRect(42, H - 46, W - 84, 4);
 
-    // Authentic Greek Meander border band inside top & bottom frame
+    // Quiet hairline Greek-key geometric meander line inside top & bottom frame
     const meanderColor = isBone
-      ? 'rgba(158, 107, 20, 0.35)'
-      : isCrimson
-        ? 'rgba(240, 188, 78, 0.44)'
-        : 'rgba(221, 169, 82, 0.32)';
-    drawGreekMeanderLine(ctx, 64, 62, W - 128, meanderColor);
-    drawGreekMeanderLine(ctx, 64, H - 72, W - 128, meanderColor);
+      ? 'rgba(158, 107, 20, 0.28)'
+      : isTerracotta
+        ? 'rgba(198, 93, 59, 0.34)'
+        : 'rgba(221, 169, 82, 0.26)';
+    drawGreekMeanderLine(ctx, 68, 62, W - 136, meanderColor);
+    drawGreekMeanderLine(ctx, 68, H - 72, W - 136, meanderColor);
   }
 
   const PAD = 82;
   const INNER_W = W - PAD * 2;
-  let y = isSticker ? 124 : 118;
+  let y = isSticker ? 124 : 122;
 
-  // 2. Brand Masthead Row
+  // 2. Editorial Masthead Row with Monoline Polis Seal (Pure English)
+  drawPolisSealOnCanvas(ctx, patronPolis, PAD + 22, y - 8, 44, pal.accent);
+
   ctx.textAlign = 'left';
   ctx.fillStyle = pal.accent;
-  ctx.font = '800 24px "JetBrains Mono", monospace';
-  ctx.fillText(isSticker ? 'HERACLES // LIVE LABOUR' : 'HERACLES // INSCRIBED STELE', PAD, y);
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.fillText(
+    isSticker
+      ? `HERACLES · ${polisMeta.name.toUpperCase()}`
+      : `HERACLES · ${polisMeta.name.toUpperCase()}`,
+    PAD + 58,
+    y,
+  );
 
   const ts = workout.finishedAt ?? workout.startedAt;
   ctx.textAlign = 'right';
   ctx.fillStyle = pal.muted;
-  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.font = '700 21px "JetBrains Mono", monospace';
   ctx.fillText(formatWorkoutDate(ts).toUpperCase(), W - PAD, y);
 
-  y += 26;
+  y += 28;
   ctx.strokeStyle = pal.rule;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(PAD, y);
   ctx.lineTo(W - PAD, y);

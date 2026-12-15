@@ -1230,6 +1230,7 @@ export default function App() {
                   onGoToExercises={() => setTab('exercises')}
                   onGoToHistory={() => setTab('history')}
                   onOpenAccount={() => openAgora('account')}
+                  mythicAiConfigured={mythicAiConfigured}
                 />
               ) : tab === 'exercises' ? (
                 <ExerciseCatalogView
@@ -1250,6 +1251,9 @@ export default function App() {
                   championName={currentUser?.displayName}
                   championEpithet={championEpithet}
                   gender={championGender}
+                  patronPolis={currentUser?.patronPolis ?? 'sparta'}
+                  isAuthenticated={Boolean(currentUser)}
+                  mythicAiConfigured={mythicAiConfigured}
                   onUpdateWorkout={handleUpdateCompletedWorkout}
                   onDeleteWorkout={handleDeleteCompletedWorkout}
                   onCreateExercise={handleCreateExercise}
@@ -1442,6 +1446,9 @@ export default function App() {
           championName={currentUser?.displayName}
           championEpithet={championEpithet}
           gender={championGender}
+          patronPolis={currentUser?.patronPolis ?? 'sparta'}
+          isAuthenticated={Boolean(currentUser)}
+          mythicAiConfigured={mythicAiConfigured}
         />
 
         {/* Daily Atlas & Stele Oracle Roast Pop-up */}

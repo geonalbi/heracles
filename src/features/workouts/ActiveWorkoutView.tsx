@@ -83,6 +83,7 @@ interface ActiveWorkoutViewProps {
   onGoToExercises: () => void;
   onGoToHistory: () => void;
   onOpenAccount: () => void;
+  mythicAiConfigured?: boolean;
 }
 
 export function ActiveWorkoutView({
@@ -107,6 +108,7 @@ export function ActiveWorkoutView({
   onGoToExercises,
   onGoToHistory,
   onOpenAccount,
+  mythicAiConfigured = false,
 }: ActiveWorkoutViewProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [finishModalOpen, setFinishModalOpen] = useState(false);
@@ -180,16 +182,6 @@ export function ActiveWorkoutView({
       <div className="px-4 pt-4 pb-8 space-y-4">
         {/* Hero Bento Card */}
         <section className="bento-card relative overflow-hidden rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-5 space-y-5">
-          {/* Subtle Ambient Radial Glow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full opacity-45 blur-2xl"
-            style={{
-              background:
-                'radial-gradient(circle, var(--h-accent-soft) 0%, transparent 70%)',
-            }}
-          />
-
           {/* Readiness Ring & Champion Epithet Row */}
           <div className="relative flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -1130,6 +1122,9 @@ export function ActiveWorkoutView({
         championName={currentUser?.displayName}
         championEpithet={championEpithet}
         gender={currentUser?.gender ?? 'neutral'}
+        patronPolis={currentUser?.patronPolis ?? 'sparta'}
+        isAuthenticated={Boolean(currentUser)}
+        mythicAiConfigured={mythicAiConfigured}
       />
 
       {/* Abandon Labour Modal */}

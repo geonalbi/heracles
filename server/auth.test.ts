@@ -2386,4 +2386,117 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       await app.close();
     }
   });
+
+  it('persists Patron Polis allegiance on profile updates and supports optional minimalist Relief Print AI generation', async () => {
+    const unconfigured = await createTestHarness({
+      configOverrides: { geminiApiKey: '' },
+    });
+    try {
+      const reg = await unconfigured.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'polis.champion@example.com',
+          username: 'polis_champ',
+          displayName: 'Leonidas',
+          password: 'StrongPassword123',
+        },
+      });
+      assert.equal(reg.status, 201);
+      assert.equal((reg.json.user as Record<string, unknown>).patronPolis, 'sparta');
+
+      // Update Patron Polis to athens
+      const patchOk = await unconfigured.request('/api/auth/me', {
+        method: 'PATCH',
+        cookie: reg.cookiePair,
+        body: { patronPolis: 'athens' },
+      });
+      assert.equal(patchOk.status, 200);
+      assert.equal((patchOk.json.user as Record<string, unknown>).patronPolis, 'athens');
+
+      // Invalid Polis rejected with 400
+      const patchBad = await unconfigured.request('/api/auth/me', {
+        method: 'PATCH',
+        cookie: reg.cookiePair,
+        body: { patronPolis: 'atlantis' },
+      });
+      assert.equal(patchBad.status, 400);
+
+      // Relief Print requires auth (401) and GEMINI_API_KEY (501)
+      const unauthArt = await unconfigured.request('/api/workouts/mythic-art', {
+        method: 'POST',
+        body: { title: 'Iron Bench', muscles: ['Chest'], volumeKg: 4200, polis: 'athens', style: 'marble' },
+      });
+      assert.equal(unauthArt.status, 401);
+
+      const unconfArt = await unconfigured.request('/api/workouts/mythic-art', {
+        method: 'POST',
+        cookie: reg.cookiePair,
+        body: { title: 'Iron Bench', muscles: ['Chest'], volumeKg: 4200, polis: 'athens', style: 'marble' },
+      });
+      assert.equal(unconfArt.status, 501);
+    } finally {
+      await unconfigured.close();
+    }
+
+    const mockFetch: FetchLike = async (input) => {
+      const urlStr = typeof input === 'string' ? input : input.toString();
+      if (urlStr.includes('gemini-2.5-flash-image')) {
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      inlineData: {
+                        mimeType: 'image/png',
+                        data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2f0AAAAASUVORK5CYII=',
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      throw new Error(`Unexpected fetch URL: ${urlStr}`);
+    };
+
+    const configured = await createTestHarness({
+      configOverrides: { geminiApiKey: 'test-gemini-key' },
+      fetchFn: mockFetch,
+    });
+    try {
+      const reg = await configured.request('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: 'relief.artist@example.com',
+          username: 'relief_artist',
+          displayName: 'Phidias',
+          password: 'StrongPassword123',
+        },
+      });
+      assert.equal(reg.status, 201);
+
+      const badStyle = await configured.request('/api/workouts/mythic-art', {
+        method: 'POST',
+        cookie: reg.cookiePair,
+        body: { title: 'Leg Trial', muscles: ['Quadriceps'], volumeKg: 5000, polis: 'sparta', style: 'neon' },
+      });
+      assert.equal(badStyle.status, 400);
+
+      const okArt = await configured.request('/api/workouts/mythic-art', {
+        method: 'POST',
+        cookie: reg.cookiePair,
+        body: { title: 'Leg Trial', muscles: ['Quadriceps'], volumeKg: 5000, polis: 'delphi', style: 'vase' },
+      });
+      assert.equal(okArt.status, 200);
+      assert.match(String(okArt.json.artDataUrl), /^data:image\/png;base64,/);
+      assert.equal(okArt.json.remainingToday, 4);
+    } finally {
+      await configured.close();
+    }
+  });
 });

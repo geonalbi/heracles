@@ -5,6 +5,13 @@ export type UnitPreference = 'lb' | 'kg';
 export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
 export type PrimaryGoal = 'hypertrophy' | 'strength' | 'powerlifting' | 'general';
 export type ChampionGender = 'male' | 'female' | 'neutral';
+export type PatronPolis =
+  | 'sparta'
+  | 'athens'
+  | 'nemea'
+  | 'thebes'
+  | 'corinth'
+  | 'delphi';
 export type OAuthProvider = 'apple' | 'google' | 'meta';
 
 export type SocialPlatform =
@@ -42,6 +49,7 @@ export interface UserAccount {
   experienceLevel: ExperienceLevel;
   primaryGoal: PrimaryGoal;
   gender: ChampionGender;
+  patronPolis?: PatronPolis;
   bodyweight: number | null;
   age: number | null;
   heightCm: number | null;

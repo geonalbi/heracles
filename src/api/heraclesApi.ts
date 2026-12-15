@@ -3,6 +3,7 @@ import type {
   ExperienceLevel,
   LifterProgressSummary,
   OAuthProviderMeta,
+  PatronPolis,
   PrimaryGoal,
   ProfileVisibility,
   SessionItem,
@@ -167,6 +168,7 @@ export const heraclesApi = {
     experienceLevel?: ExperienceLevel;
     primaryGoal?: PrimaryGoal;
     gender?: ChampionGender;
+    patronPolis?: PatronPolis;
     bodyweight?: number | null;
     age?: number | null;
     heightCm?: number | null;
@@ -202,6 +204,22 @@ export const heraclesApi = {
   }): Promise<{ avatarDataUrl: string; remainingToday: number }> {
     return apiFetch<{ avatarDataUrl: string; remainingToday: number }>(
       '/api/auth/me/mythic-avatar',
+      {
+        method: 'POST',
+        body: payload,
+      },
+    );
+  },
+
+  paintMythicSteleArt(payload: {
+    title: string;
+    muscles: string[];
+    volumeKg: number;
+    polis: PatronPolis;
+    style: 'marble' | 'vase';
+  }): Promise<{ artDataUrl: string; remainingToday: number }> {
+    return apiFetch<{ artDataUrl: string; remainingToday: number }>(
+      '/api/workouts/mythic-art',
       {
         method: 'POST',
         body: payload,
