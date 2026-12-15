@@ -37,8 +37,6 @@ import {
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { AvatarCropModal } from '../../components/AvatarCropModal';
 import { Button } from '../../components/Button';
-import { CrestPickerModal } from '../../components/CrestPickerModal';
-import { HeraclesLogo } from '../../components/HeraclesLogo';
 import {
   HeraclesSelect,
   type SelectOption,
@@ -63,11 +61,6 @@ import {
   formatHeightCm,
   parseHobbiesList,
 } from '../../utils/championProfile';
-import {
-  getCrestPaletteMeta,
-  getCrestShapeMeta,
-  useActiveCrest,
-} from '../../utils/crest';
 import { playForgeSound } from '../../utils/forgeAudio';
 import { generateChampionTitle } from '../../utils/mythicTitles';
 import { buildHistoricalPRSummaryMap } from '../../utils/personalRecords';
@@ -476,10 +469,6 @@ export function MyAccountView({
     window.location.assign(`/api/auth/oauth/${prov.provider}/start?mode=link`);
   };
 
-  const activeCrest = useActiveCrest();
-  const activeShapeMeta = getCrestShapeMeta(activeCrest.shape);
-  const activePaletteMeta = getCrestPaletteMeta(activeCrest.palette);
-  const [crestPickerOpen, setCrestPickerOpen] = useState(false);
   const [openSheet, setOpenSheet] = useState<
     'profile' | 'security' | 'privacy' | null
   >(null);
@@ -888,31 +877,6 @@ export function MyAccountView({
               <span className="font-sans text-[12px] text-[var(--h-muted)] block truncate mt-0.5">
                 Password, connected accounts &amp; {sessions.length} active{' '}
                 {sessions.length === 1 ? 'session' : 'sessions'}
-              </span>
-            </div>
-          </div>
-          <ChevronRight className="w-4 h-4 text-[var(--h-faint)] shrink-0" />
-        </button>
-
-        <button
-          id="account-open-crest-picker-btn"
-          type="button"
-          onClick={() => {
-            playForgeSound('click');
-            setCrestPickerOpen(true);
-          }}
-          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--h-band)] active:bg-[var(--h-band)] transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] shrink-0 block">
-              <HeraclesLogo size={36} framed />
-            </span>
-            <div className="min-w-0">
-              <span className="font-sans text-[14px] font-semibold text-[var(--h-ink)] block truncate">
-                App Icon &amp; Crest
-              </span>
-              <span className="font-sans text-[12px] text-[var(--h-muted)] block truncate mt-0.5">
-                {activeShapeMeta.label} · {activePaletteMeta.label}
               </span>
             </div>
           </div>
@@ -1745,12 +1709,6 @@ export function MyAccountView({
           onConfirm={handleConfirmCroppedAvatar}
         />
       )}
-
-      {/* Brand Crest Picker */}
-      <CrestPickerModal
-        open={crestPickerOpen}
-        onClose={() => setCrestPickerOpen(false)}
-      />
 
       {/* Permanent Account Deletion Modal */}
       <Modal

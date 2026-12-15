@@ -11,7 +11,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType, SVGProps } from 'react';
 import { heraclesApi } from './api/heraclesApi';
 import { AppSplashScreen } from './components/AppSplashScreen';
-import { CrestPickerModal } from './components/CrestPickerModal';
 import { ErrorBanner } from './components/ErrorBanner';
 import {
   AtlasAstrolabeIcon,
@@ -59,7 +58,6 @@ import type {
   WorkoutExercise,
   WorkoutSession,
 } from './types/fitness';
-import { applyCrestToDocument, getActiveCrest } from './utils/crest';
 import {
   playForgeSound,
   setForgeSoundEnabled,
@@ -228,10 +226,6 @@ export default function App() {
     applyThemeToDocument(themeMode);
   }, [themeMode]);
 
-  useEffect(() => {
-    applyCrestToDocument(getActiveCrest());
-  }, []);
-
   const handleChangeTheme = useCallback((next: ThemeMode) => {
     setThemeMode(next);
     saveTheme(next);
@@ -244,7 +238,6 @@ export default function App() {
     null,
   );
   const [restSheetOpen, setRestSheetOpen] = useState(false);
-  const [crestPickerOpen, setCrestPickerOpen] = useState(false);
   const [roastDismissed, setRoastDismissed] = useState(false);
   const [victoryData, setVictoryData] = useState<LabourVictoryData | null>(null);
   const [victoryPosterWorkout, setVictoryPosterWorkout] =
@@ -989,17 +982,21 @@ export default function App() {
           <>
             <div className="safe-x py-3 border-b border-[var(--h-rule-soft)] bg-[var(--h-surface)] flex items-center justify-between gap-2">
               <button
-                id="open-crest-picker-btn"
+                id="brand-home-btn"
                 type="button"
-                onClick={() => setCrestPickerOpen(true)}
-                title="Customize app icon"
-                aria-label="Customize app icon"
+                onClick={() => {
+                  if (tab !== 'workout') {
+                    playForgeSound('nav');
+                    setTab('workout');
+                  }
+                }}
+                aria-label="HERACLES Home"
                 className="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer active:scale-[0.98] transition-transform"
               >
-                <span className="w-[34px] h-[34px] rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)] group-hover:border-[var(--h-accent)] transition-colors shrink-0 block">
+                <span className="w-[34px] h-[34px] rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)] group-hover:border-[var(--h-ink)]/50 transition-colors shrink-0 block">
                   <HeraclesLogo size={34} framed />
                 </span>
-                <span className="font-display text-base sm:text-lg font-extrabold uppercase tracking-[0.06em] text-[var(--h-ink)] group-hover:text-[var(--h-accent)] transition-colors leading-none block truncate">
+                <span className="font-display text-base sm:text-lg font-extrabold uppercase tracking-[0.06em] text-[var(--h-ink)] leading-none block truncate">
                   HERACLES
                 </span>
               </button>
@@ -1408,12 +1405,6 @@ export default function App() {
           onSkip={skipRestTimer}
           onAdjust={adjustRestTimer}
           onToggleMute={toggleRestMute}
-        />
-
-        {/* Brand Crest & Home Screen Icon Picker */}
-        <CrestPickerModal
-          open={crestPickerOpen}
-          onClose={() => setCrestPickerOpen(false)}
         />
 
         {/* Cinematic Labour Sealed Victory Stele */}

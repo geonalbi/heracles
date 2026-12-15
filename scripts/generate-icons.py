@@ -1,384 +1,138 @@
 #!/usr/bin/env python3
-"""Generate optically centered HERACLES brand crest SVGs, PNGs, and ICOs.
+"""Generate the single canonical HERACLES logo SVGs, PNGs, Apple Touch Icons, and ICO.
 
-Produces:
-  - Root default icons in public/ (optically centered Heracles & Nemean Lion on Bone)
-  - All 16 selectable crest variants (4 shapes x 4 palettes) in public/icons/<shape>-<palette>/
+Produces root canonical icons in public/ for the minimalist Heracles wearing
+the Nemean Lion pelt coin emblem.
 """
 
-import os
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public"
 
-PathCmd = tuple
+
+def build_canonical_svg(scale: float = 1.0) -> str:
+    transform = (
+        f' transform="translate(50 50) scale({scale:.3f}) translate(-50 -50)"'
+        if abs(scale - 1.0) > 1e-4
+        else ""
+    )
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <rect width="100" height="100" fill="#F2ECE6"/>
+  <defs>
+    <clipPath id="heracles-coin-clip">
+      <circle cx="50" cy="50" r="41.2"/>
+    </clipPath>
+  </defs>
+  <g{transform}>
+    <circle cx="50" cy="50" r="42" fill="#141112"/>
+    <g clip-path="url(#heracles-coin-clip)">
+      <path fill="#F2ECE6" d="M 17 95 C 12 80, 12 62, 16.2 45 C 20.6 26.5, 34 14.8, 51.2 14.2 C 52.6 10.6, 57.6 10.8, 59.0 14.6 C 64.6 15.0, 69.6 16.8, 73.2 19.0 L 79.8 19.4 C 82.0 19.7, 83.4 21.5, 83.0 24.4 L 81.8 30.0 C 81.2 33.0, 78.4 34.8, 74.6 35.2 L 72.2 35.4 L 69.0 42.2 L 66.6 35.4 C 60.6 33.8, 52.2 34.4, 46.6 38.4 C 41.6 42.0, 39.6 49.8, 40.4 60.2 C 41.3 72.0, 43.6 83.5, 46.2 95 Z"/>
+      <path fill="#141112" d="M 53.0 14.5 C 54.0 12.7, 56.2 12.8, 56.8 14.6 C 55.6 15.6, 54.0 15.5, 53.0 14.5 Z"/>
+      <path fill="#141112" d="M 80.2 21.4 L 83.4 21.6 L 82.8 24.8 C 81.4 24.4, 80.5 23.1, 80.2 21.4 Z"/>
+      <path fill="#B81D2C" d="M 63.2 21.0 L 72.4 23.6 L 68.6 26.0 L 62.2 23.2 Z"/>
+      <path fill="#141112" d="M 39.8 23.2 C 30.6 32.6, 26.8 47.4, 28.4 64.2 C 29.4 73.6, 31.8 82.4, 35.0 90.2 C 33.4 80.2, 32.8 69.6, 33.4 58.6 C 34.2 44.8, 37.2 32.4, 43.0 24.8 Z"/>
+      <path fill="#141112" d="M 27.4 38.6 C 21.2 47.2, 18.6 58.6, 19.6 71.4 C 20.2 77.6, 21.6 83.2, 23.6 88.0 C 22.8 79.8, 22.8 71.2, 23.8 62.2 C 24.8 52.8, 26.6 44.8, 29.4 39.4 Z"/>
+      <path fill="#F2ECE6" d="M 48.4 41.8 C 53.4 38.2, 60.0 38.0, 64.8 40.0 L 66.8 45.2 L 72.8 55.2 C 73.3 56.1, 72.7 57.3, 71.3 57.7 L 68.0 58.2 C 69.4 59.4, 69.4 60.8, 68.0 61.9 C 69.2 62.9, 69.2 64.3, 67.8 65.4 C 69.2 67.8, 69.0 71.5, 66.8 74.0 C 64.6 76.4, 60.8 77.2, 55.6 76.2 L 52.8 75.6 L 60.2 95 L 49.2 95 C 46.4 82.4, 44.6 69.2, 44.8 55.8 C 45.0 48.4, 46.2 43.6, 48.4 41.8 Z"/>
+      <path fill="#141112" d="M 57.0 46.6 C 60.4 45.4, 64.0 45.8, 65.8 47.0 C 63.6 47.8, 60.2 47.8, 57.0 46.6 Z"/>
+      <path fill="#141112" d="M 59.4 49.2 C 61.2 48.8, 63.2 49.0, 64.2 50.0 C 62.6 50.8, 60.6 50.8, 59.4 49.2 Z"/>
+    </g>
+    <circle cx="50" cy="50" r="41.5" stroke="#141112" stroke-width="1.4"/>
+  </g>
+</svg>
+"""
 
 
-def sample_path(cmds: list[PathCmd], steps: int = 24) -> list[tuple[float, float]]:
-    pts: list[tuple[float, float]] = []
-    cur = (0.0, 0.0)
-    for cmd in cmds:
-        op = cmd[0]
-        if op in ("M", "L"):
-            cur = (float(cmd[1]), float(cmd[2]))
-            pts.append(cur)
-        elif op == "Q":
-            _, cx, cy, x, y = cmd
-            x0, y0 = cur
-            for i in range(1, steps + 1):
-                t = i / steps
-                u = 1.0 - t
-                px = u * u * x0 + 2 * u * t * cx + t * t * x
-                py = u * u * y0 + 2 * u * t * cy + t * t * y
-                pts.append((px, py))
-            cur = (float(x), float(y))
-        elif op == "C":
-            _, c1x, c1y, c2x, c2y, x, y = cmd
-            x0, y0 = cur
-            for i in range(1, steps + 1):
-                t = i / steps
-                u = 1.0 - t
-                px = (u**3) * x0 + 3 * (u**2) * t * c1x + 3 * u * (t**2) * c2x + (t**3) * x
-                py = (u**3) * y0 + 3 * (u**2) * t * c1y + 3 * u * (t**2) * c2y + (t**3) * y
-                pts.append((px, py))
-            cur = (float(x), float(y))
-    return pts
-
-
-def cmds_to_svg_d(
-    cmds: list[PathCmd], cx: float, cy: float, scale: float
-) -> str:
-    def tx(x: float) -> float:
-        return (x - cx) * scale + 50.0
-
-    def ty(y: float) -> float:
-        return (y - cy) * scale + 50.0
-
-    parts: list[str] = []
-    for cmd in cmds:
-        op = cmd[0]
-        if op in ("M", "L"):
-            parts.append(f"{op}{tx(cmd[1]):.2f} {ty(cmd[2]):.2f}")
-        elif op == "Q":
-            parts.append(
-                f"Q{tx(cmd[1]):.2f} {ty(cmd[2]):.2f} {tx(cmd[3]):.2f} {ty(cmd[4]):.2f}"
-            )
-        elif op == "C":
-            parts.append(
-                f"C{tx(cmd[1]):.2f} {ty(cmd[2]):.2f} {tx(cmd[3]):.2f} {ty(cmd[4]):.2f} {tx(cmd[5]):.2f} {ty(cmd[6]):.2f}"
-            )
-    parts.append("Z")
-    return " ".join(parts)
-
-
-def poly_to_cmds(pts: list[tuple[float, float]]) -> list[PathCmd]:
-    return [("M", pts[0][0], pts[0][1])] + [("L", x, y) for (x, y) in pts[1:]]
-
-
-# Minimalist Greek coin-relief Heracles wearing the Nemean Lion pelt (chiseled profile facing right)
-NEMEAN_LION_PATHS: list[tuple[str, list[PathCmd]]] = [
-    # 1. Nemean Lion Pelt Hood, Blunt Feline Muzzle, Overhanging Fang & Sweeping Mane
-    (
-        "primary",
-        [
-            ("M", 45.8, 33.8),
-            ("Q", 55.5, 30.0, 65.5, 31.0),
-            ("Q", 68.8, 36.0, 70.4, 40.4),
-            ("Q", 73.2, 35.5, 74.5, 30.8),
-            ("Q", 80.5, 31.2, 83.2, 28.0),
-            ("L", 84.5, 22.8),
-            ("L", 82.8, 17.0),
-            ("Q", 79.0, 14.2, 72.2, 14.5),
-            ("Q", 66.5, 9.8, 55.8, 10.6),
-            ("C", 52.4, 5.0, 42.8, 5.4, 41.2, 12.6),
-            ("Q", 26.2, 13.5, 17.2, 24.8),
-            ("Q", 11.0, 33.5, 12.2, 43.0),
-            ("Q", 17.8, 38.2, 22.8, 36.8),
-            ("Q", 13.0, 47.8, 11.8, 59.8),
-            ("Q", 17.8, 55.5, 22.8, 53.8),
-            ("Q", 14.8, 65.8, 17.0, 77.8),
-            ("Q", 22.8, 73.8, 27.0, 71.2),
-            ("Q", 24.0, 81.2, 28.5, 89.2),
-            ("L", 42.8, 89.2),
-            ("Q", 40.2, 76.2, 39.2, 65.2),
-            ("Q", 38.2, 51.0, 41.0, 40.5),
-            ("Q", 42.2, 35.8, 45.8, 33.8),
-        ],
-    ),
-    # 2. Rounded lion ear inner cutout
-    (
-        "bg",
-        [
-            ("M", 44.0, 11.8),
-            ("Q", 46.8, 8.8, 49.4, 12.0),
-            ("Q", 46.8, 14.6, 44.0, 11.8),
-        ],
-    ),
-    # 3. Fierce downward-angled Crimson Lion Eye
-    (
-        "accent",
-        poly_to_cmds([(61.2, 17.6), (73.5, 20.8), (68.5, 25.0), (60.8, 21.6)]),
-    ),
-    # 4. Sweeping negative-space mane carve
-    (
-        "bg",
-        [
-            ("M", 36.8, 20.5),
-            ("Q", 27.2, 33.2, 26.5, 49.2),
-            ("Q", 26.2, 61.8, 30.6, 71.8),
-            ("Q", 30.8, 60.8, 31.8, 49.5),
-            ("Q", 33.4, 36.2, 39.8, 24.0),
-        ],
-    ),
-    # 5. Heracles' Solid Coin-Relief Classical Profile with Razor-Chiseled Square Chin & Jawline
-    (
-        "primary",
-        [
-            ("M", 47.2, 37.2),
-            ("Q", 55.5, 34.0, 64.2, 35.2),
-            ("L", 67.6, 39.8),
-            ("L", 77.6, 52.8),
-            ("L", 76.0, 55.2),
-            ("L", 70.8, 55.4),
-            ("L", 73.2, 57.6),
-            ("L", 71.0, 59.4),
-            ("L", 72.8, 61.2),
-            ("L", 71.2, 63.2),
-            ("L", 74.0, 65.8),
-            ("L", 73.2, 73.4),
-            ("L", 66.8, 76.2),
-            ("L", 48.0, 70.6),
-            ("L", 43.2, 63.2),
-            ("L", 44.2, 46.2),
-            ("Q", 45.2, 40.5, 47.2, 37.2),
-        ],
-    ),
-    # 6. Stern classical brow shadow carve
-    (
-        "bg",
-        poly_to_cmds([(55.2, 42.4), (66.5, 41.6), (67.2, 44.0), (56.2, 44.6)]),
-    ),
-    # 7. Deep-set resolute warrior eye carve
-    (
-        "bg",
-        poly_to_cmds([(58.4, 46.2), (65.2, 46.0), (63.8, 48.6), (58.8, 48.3)]),
-    ),
-    # 8. Thick Muscular Warrior Neck carved cleanly beneath the razor jawline
-    (
-        "primary",
-        [
-            ("M", 46.0, 73.2),
-            ("L", 64.8, 78.8),
-            ("L", 67.0, 83.2),
-            ("L", 46.0, 83.2),
-        ],
-    ),
-    # 9. Architectural Crimson Warrior Mantle / Collar Base
-    (
-        "accent",
-        [
-            ("M", 46.0, 85.2),
-            ("L", 68.5, 85.2),
-            ("L", 71.2, 89.2),
-            ("L", 46.0, 89.2),
-        ],
-    ),
-]
-
-SHAPES: dict[str, list[tuple[str, list[PathCmd]]]] = {
-    "monolith": NEMEAN_LION_PATHS,
-    "spartan": [
-        ("accent", poly_to_cmds([(31, 25), (38, 11), (62, 11), (69, 25)])),
-        (
-            "primary",
-            poly_to_cmds(
-                [
-                    (18, 39),
-                    (29, 29),
-                    (71, 29),
-                    (82, 39),
-                    (82, 45),
-                    (54.5, 45),
-                    (54.5, 67),
-                    (50, 72.5),
-                    (45.5, 67),
-                    (45.5, 45),
-                    (18, 45),
-                ]
-            ),
-        ),
-        (
-            "primary",
-            poly_to_cmds(
-                [(18, 50), (34, 50), (41.5, 57.5), (41.5, 89), (27.5, 89), (18, 76)]
-            ),
-        ),
-        (
-            "primary",
-            poly_to_cmds(
-                [(82, 50), (66, 50), (58.5, 57.5), (58.5, 89), (72.5, 89), (82, 76)]
-            ),
-        ),
-    ],
-    "barbell": [
-        ("accent", poly_to_cmds([(10, 45), (16, 45), (16, 55), (10, 55)])),
-        ("primary", poly_to_cmds([(18, 28), (24, 22), (28, 22), (28, 78), (24, 78), (18, 72)])),
-        ("primary", poly_to_cmds([(32, 17), (38, 11), (43, 11), (43, 89), (38, 89), (32, 83)])),
-        ("accent", poly_to_cmds([(43, 44), (57, 44), (57, 56), (43, 56)])),
-        ("primary", poly_to_cmds([(57, 11), (62, 11), (68, 17), (68, 83), (62, 89), (57, 89)])),
-        ("primary", poly_to_cmds([(72, 22), (76, 22), (82, 28), (82, 72), (76, 78), (72, 78)])),
-        ("accent", poly_to_cmds([(84, 45), (90, 45), (90, 55), (84, 55)])),
-    ],
-    "temple": [
-        ("primary", poly_to_cmds([(12, 34), (50, 11), (88, 34), (88, 40), (12, 40)])),
-        ("accent", poly_to_cmds([(36, 35), (50, 24), (64, 35)])),
-        ("primary", poly_to_cmds([(19, 45), (33, 45), (33, 75), (19, 75)])),
-        ("primary", poly_to_cmds([(43, 45), (57, 45), (57, 75), (43, 75)])),
-        ("primary", poly_to_cmds([(67, 45), (81, 45), (81, 75), (67, 75)])),
-        ("primary", poly_to_cmds([(15, 79), (85, 79), (85, 83.5), (15, 83.5)])),
-        ("primary", poly_to_cmds([(11, 85.5), (89, 85.5), (89, 90), (11, 90)])),
-    ],
-}
-
-# Tuned optical centers so every emblem sits dead-center inside iOS squircles
-OPTICAL_CENTERS: dict[str, tuple[float, float]] = {
-    "monolith": (47.1, 47.8),
-    "spartan": (50.0, 51.8),
-    "barbell": (50.0, 50.0),
-    "temple": (50.0, 52.8),
-}
-
-PALETTES: dict[str, dict[str, str]] = {
-    "bone": {"bg": "#F2ECE6", "primary": "#110D0E", "accent": "#DC1E35"},
-    "obsidian": {"bg": "#110D0E", "primary": "#F2ECE6", "accent": "#EB2D44"},
-    "crimson": {"bg": "#DC1E35", "primary": "#F2ECE6", "accent": "#110D0E"},
-    "gold": {"bg": "#161314", "primary": "#DDA952", "accent": "#EB2D44"},
-}
-
-
-def render_png(shape_key: str, palette_key: str, size: int, scale: float) -> Image.Image:
-    ss = 4 if size <= 256 else 2
-    canvas = size * ss
-    pal = PALETTES[palette_key]
-    img = Image.new("RGB", (canvas, canvas), pal["bg"])
-    draw = ImageDraw.Draw(img)
-    cx, cy = OPTICAL_CENTERS[shape_key]
-    for role, cmds in SHAPES[shape_key]:
-        pts = sample_path(cmds)
-        mapped = [
-            (
-                ((x - cx) * scale + 50.0) / 100.0 * canvas,
-                ((y - cy) * scale + 50.0) / 100.0 * canvas,
-            )
-            for (x, y) in pts
-        ]
-        draw.polygon(mapped, fill=pal[role])
-    return img.resize((size, size), Image.Resampling.LANCZOS)
-
-
-def render_svg(shape_key: str, palette_key: str, scale: float = 0.80) -> str:
-    pal = PALETTES[palette_key]
-    cx, cy = OPTICAL_CENTERS[shape_key]
-    lines = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">',
-        f'  <rect width="100" height="100" fill="{pal["bg"]}"/>',
-    ]
-    for role, cmds in SHAPES[shape_key]:
-        d = cmds_to_svg_d(cmds, cx, cy, scale)
-        lines.append(f'  <path d="{d}" fill="{pal[role]}"/>')
-    lines.append("</svg>")
-    return "\n".join(lines) + "\n"
+def render_svg_to_png(svg_markup: str, master_size: int = 1024) -> Image.Image:
+    chrome = shutil.which("google-chrome") or shutil.which("chromium")
+    if not chrome:
+        raise RuntimeError("google-chrome or chromium is required to rasterize SVG icons.")
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        html_path = tmp_dir / "icon.html"
+        out_png = tmp_dir / "icon.png"
+        html_path.write_text(
+            f"""<!doctype html><html><head><style>
+            html,body{{margin:0;padding:0;width:{master_size}px;height:{master_size}px;overflow:hidden;background:#F2ECE6;}}
+            svg{{display:block;width:{master_size}px;height:{master_size}px;}}
+            </style></head><body>{svg_markup}</body></html>""",
+            encoding="utf-8",
+        )
+        subprocess.run(
+            [
+                chrome,
+                "--headless=new",
+                "--no-sandbox",
+                "--disable-gpu",
+                f"--window-size={master_size},{master_size}",
+                f"--screenshot={out_png}",
+                f"file://{html_path}",
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return Image.open(out_png).convert("RGB").copy()
 
 
 def main() -> None:
-    default_shape = "monolith"
-    default_palette = "bone"
+    standard_svg = build_canonical_svg(scale=1.0)
+    maskable_svg = build_canonical_svg(scale=0.84)
 
-    root_svg = render_svg(default_shape, default_palette, scale=0.80)
-    (PUBLIC / "heracles-logo.svg").write_text(root_svg, encoding="utf-8")
-    (PUBLIC / "favicon.svg").write_text(root_svg, encoding="utf-8")
+    (PUBLIC / "heracles-logo.svg").write_text(standard_svg, encoding="utf-8")
+    (PUBLIC / "favicon.svg").write_text(standard_svg, encoding="utf-8")
 
-    # Apple touch icons (balanced 78% scale inside iOS squircle safe zone)
-    render_png(default_shape, default_palette, 180, scale=0.78).save(
+    master_std = render_svg_to_png(standard_svg, 1024)
+    master_mask = render_svg_to_png(maskable_svg, 1024)
+
+    # Apple touch icons
+    master_std.resize((180, 180), Image.Resampling.LANCZOS).save(
         PUBLIC / "apple-touch-icon.png", optimize=True
     )
-    render_png(default_shape, default_palette, 167, scale=0.78).save(
+    master_std.resize((167, 167), Image.Resampling.LANCZOS).save(
         PUBLIC / "apple-touch-icon-167x167.png", optimize=True
     )
-    render_png(default_shape, default_palette, 152, scale=0.78).save(
+    master_std.resize((152, 152), Image.Resampling.LANCZOS).save(
         PUBLIC / "apple-touch-icon-152x152.png", optimize=True
     )
 
     # Standard & maskable PWA icons
-    render_png(default_shape, default_palette, 192, scale=0.78).save(
+    master_std.resize((192, 192), Image.Resampling.LANCZOS).save(
         PUBLIC / "icon-192.png", optimize=True
     )
-    render_png(default_shape, default_palette, 512, scale=0.78).save(
+    master_std.resize((512, 512), Image.Resampling.LANCZOS).save(
         PUBLIC / "icon-512.png", optimize=True
     )
-    render_png(default_shape, default_palette, 192, scale=0.68).save(
+    master_mask.resize((192, 192), Image.Resampling.LANCZOS).save(
         PUBLIC / "icon-maskable-192.png", optimize=True
     )
-    render_png(default_shape, default_palette, 512, scale=0.68).save(
+    master_mask.resize((512, 512), Image.Resampling.LANCZOS).save(
         PUBLIC / "icon-maskable-512.png", optimize=True
     )
 
-    # Browser favicons
-    f16 = render_png(default_shape, default_palette, 16, scale=0.84)
-    f32 = render_png(default_shape, default_palette, 32, scale=0.82)
-    f48 = render_png(default_shape, default_palette, 48, scale=0.80)
-    f16.save(PUBLIC / "favicon-16x16.png", optimize=True)
-    f32.save(PUBLIC / "favicon-32x32.png", optimize=True)
-    f48.save(
+    # Browser favicons & ICO
+    master_std.resize((16, 16), Image.Resampling.LANCZOS).save(
+        PUBLIC / "favicon-16x16.png", optimize=True
+    )
+    master_std.resize((32, 32), Image.Resampling.LANCZOS).save(
+        PUBLIC / "favicon-32x32.png", optimize=True
+    )
+    master_std.resize((48, 48), Image.Resampling.LANCZOS).save(
         PUBLIC / "favicon.ico",
         format="ICO",
         sizes=[(16, 16), (32, 32), (48, 48)],
     )
 
-    # All 16 selectable crest variants (4 shapes x 4 palettes)
-    icons_root = PUBLIC / "icons"
-    for shape_key in SHAPES:
-        for palette_key in PALETTES:
-            out_dir = icons_root / f"{shape_key}-{palette_key}"
-            os.makedirs(out_dir, exist_ok=True)
-            (out_dir / "favicon.svg").write_text(
-                render_svg(shape_key, palette_key, scale=0.80), encoding="utf-8"
-            )
-            render_png(shape_key, palette_key, 180, scale=0.78).save(
-                out_dir / "apple-touch-icon.png", optimize=True
-            )
-            render_png(shape_key, palette_key, 192, scale=0.78).save(
-                out_dir / "icon-192.png", optimize=True
-            )
-            render_png(shape_key, palette_key, 512, scale=0.78).save(
-                out_dir / "icon-512.png", optimize=True
-            )
-            render_png(shape_key, palette_key, 512, scale=0.68).save(
-                out_dir / "icon-maskable-512.png", optimize=True
-            )
+    # Remove legacy multi-variant icon folders if present
+    icons_dir = PUBLIC / "icons"
+    if icons_dir.exists():
+        shutil.rmtree(icons_dir)
 
-    # Verify optical pixel centroids on 180x180 apple-touch-icon
-    for shape_key in SHAPES:
-        ic = Image.open(icons_root / f"{shape_key}-bone" / "apple-touch-icon.png")
-        px = ic.load()
-        bg = px[0, 0]
-        xs, ys = [], []
-        for y in range(180):
-            for x in range(180):
-                if (
-                    abs(px[x, y][0] - bg[0])
-                    + abs(px[x, y][1] - bg[1])
-                    + abs(px[x, y][2] - bg[2])
-                    > 30
-                ):
-                    xs.append(x)
-                    ys.append(y)
-        print(
-            f"{shape_key:10s}: margins=(L={min(xs)}, R={179-max(xs)}, T={min(ys)}, B={179-max(ys)}) "
-            f"centroid=({sum(xs)/len(xs):.1f}, {sum(ys)/len(ys):.1f}) target=(89.5, 89.5)"
-        )
+    print("Generated canonical HERACLES icons cleanly in public/")
 
 
 if __name__ == "__main__":

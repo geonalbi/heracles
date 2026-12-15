@@ -1443,10 +1443,9 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
     assert.equal(calls.filter((c) => c.kind === 'close').length, 1);
   });
 
-  it('serves dynamic per-crest PWA manifests, variant PNG icons, and server-injected iOS apple-touch-icon HTML', async () => {
+  it('serves the single canonical PWA manifest, canonical PNG/SVG icons, and clean index.html regardless of query params', async () => {
     const app = await createTestHarness({ seedDemo: false });
     try {
-      // Dynamic manifest for Spartan Obsidian
       const manifestRes = await fetch(
         `${app.baseUrl}/api/manifest.webmanifest?crest=spartan-obsidian`,
       );
@@ -1460,39 +1459,26 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
         background_color: string;
         icons: Array<{ src: string }>;
       };
-      assert.equal(manifest.start_url, '/?crest=spartan-obsidian');
-      assert.equal(manifest.background_color, '#110D0E');
-      assert.ok(
-        manifest.icons.some(
-          (ic) => ic.src === '/icons/spartan-obsidian/icon-512.png',
-        ),
-      );
+      assert.equal(manifest.start_url, '/');
+      assert.equal(manifest.background_color, '#F2ECE6');
+      assert.ok(manifest.icons.some((ic) => ic.src === '/icon-512.png'));
+      assert.ok(manifest.icons.some((ic) => ic.src === '/heracles-logo.svg'));
 
-      // Server-rendered index.html injects exact crest apple-touch-icon for iOS Add to Home Screen
-      const htmlRes = await fetch(`${app.baseUrl}/?crest=barbell-gold`);
+      // index.html always serves the single canonical apple-touch-icon & manifest safely
+      const htmlRes = await fetch(`${app.baseUrl}/?crest=../../etc/passwd`);
       assert.equal(htmlRes.status, 200);
       const html = await htmlRes.text();
-      assert.match(
-        html,
-        /href="\/icons\/barbell-gold\/apple-touch-icon\.png"/,
-      );
-      assert.match(
-        html,
-        /href="\/api\/manifest\.webmanifest\?crest=barbell-gold"/,
-      );
+      assert.match(html, /href="\/apple-touch-icon\.png"/);
+      assert.match(html, /href="\/manifest\.webmanifest"/);
 
-      // Invalid crest param safely falls back without injection
-      const invalidRes = await fetch(`${app.baseUrl}/?crest=../../etc/passwd`);
-      assert.equal(invalidRes.status, 200);
-      const invalidHtml = await invalidRes.text();
-      assert.match(invalidHtml, /href="\/apple-touch-icon\.png"/);
-
-      // Variant PNG asset is served cleanly
-      const iconRes = await fetch(
-        `${app.baseUrl}/icons/temple-crimson/apple-touch-icon.png`,
-      );
+      // Canonical root PNG & SVG icons are served cleanly
+      const iconRes = await fetch(`${app.baseUrl}/apple-touch-icon.png`);
       assert.equal(iconRes.status, 200);
       assert.match(iconRes.headers.get('content-type') || '', /image\/png/i);
+
+      const svgRes = await fetch(`${app.baseUrl}/heracles-logo.svg`);
+      assert.equal(svgRes.status, 200);
+      assert.match(svgRes.headers.get('content-type') || '', /image\/svg\+xml/i);
     } finally {
       await app.close();
     }

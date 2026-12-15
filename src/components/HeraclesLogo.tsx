@@ -1,141 +1,24 @@
-import {
-  getCrestPaletteMeta,
-  useActiveCrest,
-  type CrestPalette,
-  type CrestShape,
-} from '../utils/crest';
+import { useId } from 'react';
 
 interface HeraclesLogoProps {
   size?: number;
   className?: string;
-  shape?: CrestShape;
-  palette?: CrestPalette;
-  /** Render as a framed icon tile with its palette background (great for header/previews). */
+  /** Render inside a clean theme-matched tile frame (ideal for headers & cards). */
   framed?: boolean;
 }
 
-type PathRole = 'primary' | 'accent' | 'bg';
-
-interface CrestShapeGeometry {
-  cx: number;
-  cy: number;
-  paths: Array<{ role: PathRole; d: string }>;
-}
-
-const SHAPE_GEOMETRY: Record<CrestShape, CrestShapeGeometry> = {
-  // Minimalist Greek coin-relief Heracles wearing the Nemean Lion pelt
-  monolith: {
-    cx: 47.1,
-    cy: 47.8,
-    paths: [
-      {
-        role: 'primary',
-        d: 'M45.8 33.8 Q55.5 30 65.5 31 Q68.8 36 70.4 40.4 Q73.2 35.5 74.5 30.8 Q80.5 31.2 83.2 28 L84.5 22.8 L82.8 17 Q79 14.2 72.2 14.5 Q66.5 9.8 55.8 10.6 C52.4 5 42.8 5.4 41.2 12.6 Q26.2 13.5 17.2 24.8 Q11 33.5 12.2 43 Q17.8 38.2 22.8 36.8 Q13 47.8 11.8 59.8 Q17.8 55.5 22.8 53.8 Q14.8 65.8 17 77.8 Q22.8 73.8 27 71.2 Q24 81.2 28.5 89.2 L42.8 89.2 Q40.2 76.2 39.2 65.2 Q38.2 51 41 40.5 Q42.2 35.8 45.8 33.8 Z',
-      },
-      {
-        role: 'bg',
-        d: 'M44 11.8 Q46.8 8.8 49.4 12 Q46.8 14.6 44 11.8 Z',
-      },
-      {
-        role: 'accent',
-        d: 'M61.2 17.6 L73.5 20.8 L68.5 25 L60.8 21.6 Z',
-      },
-      {
-        role: 'bg',
-        d: 'M36.8 20.5 Q27.2 33.2 26.5 49.2 Q26.2 61.8 30.6 71.8 Q30.8 60.8 31.8 49.5 Q33.4 36.2 39.8 24 Z',
-      },
-      {
-        role: 'primary',
-        d: 'M47.2 37.2 Q55.5 34 64.2 35.2 L67.6 39.8 L77.6 52.8 L76 55.2 L70.8 55.4 L73.2 57.6 L71 59.4 L72.8 61.2 L71.2 63.2 L74 65.8 L73.2 73.4 L66.8 76.2 L48 70.6 L43.2 63.2 L44.2 46.2 Q45.2 40.5 47.2 37.2 Z',
-      },
-      {
-        role: 'bg',
-        d: 'M55.2 42.4 L66.5 41.6 L67.2 44 L56.2 44.6 Z',
-      },
-      {
-        role: 'bg',
-        d: 'M58.4 46.2 L65.2 46 L63.8 48.6 L58.8 48.3 Z',
-      },
-      {
-        role: 'primary',
-        d: 'M46 73.2 L64.8 78.8 L67 83.2 L46 83.2 Z',
-      },
-      {
-        role: 'accent',
-        d: 'M46 85.2 L68.5 85.2 L71.2 89.2 L46 89.2 Z',
-      },
-    ],
-  },
-  spartan: {
-    cx: 50.0,
-    cy: 51.8,
-    paths: [
-      { role: 'accent', d: 'M31 25 L38 11 L62 11 L69 25 Z' },
-      {
-        role: 'primary',
-        d: 'M18 39 L29 29 L71 29 L82 39 L82 45 L54.5 45 L54.5 67 L50 72.5 L45.5 67 L45.5 45 L18 45 Z',
-      },
-      {
-        role: 'primary',
-        d: 'M18 50 L34 50 L41.5 57.5 L41.5 89 L27.5 89 L18 76 Z',
-      },
-      {
-        role: 'primary',
-        d: 'M82 50 L66 50 L58.5 57.5 L58.5 89 L72.5 89 L82 76 Z',
-      },
-    ],
-  },
-  barbell: {
-    cx: 50.0,
-    cy: 50.0,
-    paths: [
-      { role: 'accent', d: 'M10 45 L16 45 L16 55 L10 55 Z' },
-      { role: 'primary', d: 'M18 28 L24 22 L28 22 L28 78 L24 78 L18 72 Z' },
-      { role: 'primary', d: 'M32 17 L38 11 L43 11 L43 89 L38 89 L32 83 Z' },
-      { role: 'accent', d: 'M43 44 L57 44 L57 56 L43 56 Z' },
-      { role: 'primary', d: 'M57 11 L62 11 L68 17 L68 83 L62 89 L57 89 Z' },
-      { role: 'primary', d: 'M72 22 L76 22 L82 28 L82 72 L76 78 L72 78 Z' },
-      { role: 'accent', d: 'M84 45 L90 45 L90 55 L84 55 Z' },
-    ],
-  },
-  temple: {
-    cx: 50.0,
-    cy: 52.8,
-    paths: [
-      { role: 'primary', d: 'M12 34 L50 11 L88 34 L88 40 L12 40 Z' },
-      { role: 'accent', d: 'M36 35 L50 24 L64 35 Z' },
-      { role: 'primary', d: 'M19 45 L33 45 L33 75 L19 75 Z' },
-      { role: 'primary', d: 'M43 45 L57 45 L57 75 L43 75 Z' },
-      { role: 'primary', d: 'M67 45 L81 45 L81 75 L67 75 Z' },
-      { role: 'primary', d: 'M15 79 L85 79 L85 83.5 L15 83.5 Z' },
-      { role: 'primary', d: 'M11 85.5 L89 85.5 L89 90 L11 90 Z' },
-    ],
-  },
-};
-
 /**
- * Optically centered HERACLES Brand Crest.
- * Automatically reflects the user's selected emblem shape & colorway, or accepts explicit overrides.
+ * Single canonical HERACLES emblem:
+ * Minimalist ancient coin silhouette of Heracles wearing the Nemean Lion pelt
+ * — luminous bone relief inside an obsidian disc with one restrained crimson spark.
  */
 export function HeraclesLogo({
   size = 40,
   className = '',
-  shape,
-  palette,
   framed = false,
 }: HeraclesLogoProps) {
-  const active = useActiveCrest();
-  const resolvedShape = shape ?? active.shape;
-  const resolvedPalette = palette ?? active.palette;
-  const spec = SHAPE_GEOMETRY[resolvedShape];
-  const pal = getCrestPaletteMeta(resolvedPalette);
-
-  const scale = framed ? 0.78 : 0.9;
-  const fills: Record<PathRole, string> = {
-    primary: framed ? pal.primary : 'var(--h-logo-primary)',
-    accent: framed ? pal.accent : 'var(--h-logo-accent)',
-    bg: framed ? pal.bg : 'var(--h-canvas)',
-  };
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const clipId = `heracles-coin-${uid}`;
 
   return (
     <svg
@@ -144,21 +27,73 @@ export function HeraclesLogo({
       viewBox="0 0 100 100"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      aria-label={`Heracles ${resolvedShape} emblem`}
+      aria-label="HERACLES emblem"
       className={`shrink-0 select-none ${className}`}
     >
-      {framed && <rect width="100" height="100" fill={pal.bg} />}
-      <g
-        transform={`translate(50 50) scale(${scale}) translate(${-spec.cx} ${-spec.cy})`}
-      >
-        {spec.paths.map((item, idx) => (
-          <path
-            key={`${resolvedShape}-${idx}`}
-            d={item.d}
-            fill={fills[item.role]}
-          />
-        ))}
+      {framed && <rect width="100" height="100" fill="var(--h-canvas)" />}
+      <defs>
+        <clipPath id={clipId}>
+          <circle cx="50" cy="50" r="41.2" />
+        </clipPath>
+      </defs>
+
+      {/* Solid Obsidian Coin Disc */}
+      <circle cx="50" cy="50" r="42" fill="#141112" />
+
+      <g clipPath={`url(#${clipId})`}>
+        {/* Nemean Lion Pelt Hood: blunt feline muzzle, subtle ear, crisp fang, sweeping mane */}
+        <path
+          fill="#F2ECE6"
+          d="M 17 95 C 12 80, 12 62, 16.2 45 C 20.6 26.5, 34 14.8, 51.2 14.2 C 52.6 10.6, 57.6 10.8, 59.0 14.6 C 64.6 15.0, 69.6 16.8, 73.2 19.0 L 79.8 19.4 C 82.0 19.7, 83.4 21.5, 83.0 24.4 L 81.8 30.0 C 81.2 33.0, 78.4 34.8, 74.6 35.2 L 72.2 35.4 L 69.0 42.2 L 66.6 35.4 C 60.6 33.8, 52.2 34.4, 46.6 38.4 C 41.6 42.0, 39.6 49.8, 40.4 60.2 C 41.3 72.0, 43.6 83.5, 46.2 95 Z"
+        />
+        {/* Lion ear hollow & blunt feline nose bevel */}
+        <path
+          fill="#141112"
+          d="M 53.0 14.5 C 54.0 12.7, 56.2 12.8, 56.8 14.6 C 55.6 15.6, 54.0 15.5, 53.0 14.5 Z"
+        />
+        <path
+          fill="#141112"
+          d="M 80.2 21.4 L 83.4 21.6 L 82.8 24.8 C 81.4 24.4, 80.5 23.1, 80.2 21.4 Z"
+        />
+        {/* Single restrained crimson lion eye spark */}
+        <path
+          fill="#B81D2C"
+          d="M 63.2 21.0 L 72.4 23.6 L 68.6 26.0 L 62.2 23.2 Z"
+        />
+        {/* Two curved sculptural mane carves */}
+        <path
+          fill="#141112"
+          d="M 39.8 23.2 C 30.6 32.6, 26.8 47.4, 28.4 64.2 C 29.4 73.6, 31.8 82.4, 35.0 90.2 C 33.4 80.2, 32.8 69.6, 33.4 58.6 C 34.2 44.8, 37.2 32.4, 43.0 24.8 Z"
+        />
+        <path
+          fill="#141112"
+          d="M 27.4 38.6 C 21.2 47.2, 18.6 58.6, 19.6 71.4 C 20.2 77.6, 21.6 83.2, 23.6 88.0 C 22.8 79.8, 22.8 71.2, 23.8 62.2 C 24.8 52.8, 26.6 44.8, 29.4 39.4 Z"
+        />
+        {/* Heracles: Noble Classical Greek Profile */}
+        <path
+          fill="#F2ECE6"
+          d="M 48.4 41.8 C 53.4 38.2, 60.0 38.0, 64.8 40.0 L 66.8 45.2 L 72.8 55.2 C 73.3 56.1, 72.7 57.3, 71.3 57.7 L 68.0 58.2 C 69.4 59.4, 69.4 60.8, 68.0 61.9 C 69.2 62.9, 69.2 64.3, 67.8 65.4 C 69.2 67.8, 69.0 71.5, 66.8 74.0 C 64.6 76.4, 60.8 77.2, 55.6 76.2 L 52.8 75.6 L 60.2 95 L 49.2 95 C 46.4 82.4, 44.6 69.2, 44.8 55.8 C 45.0 48.4, 46.2 43.6, 48.4 41.8 Z"
+        />
+        {/* Stoic classical Greek brow & calm carved eye */}
+        <path
+          fill="#141112"
+          d="M 57.0 46.6 C 60.4 45.4, 64.0 45.8, 65.8 47.0 C 63.6 47.8, 60.2 47.8, 57.0 46.6 Z"
+        />
+        <path
+          fill="#141112"
+          d="M 59.4 49.2 C 61.2 48.8, 63.2 49.0, 64.2 50.0 C 62.6 50.8, 60.6 50.8, 59.4 49.2 Z"
+        />
       </g>
+
+      {/* Hairline coin rim (gives clean separation in both Bone and Dark themes) */}
+      <circle
+        cx="50"
+        cy="50"
+        r="41.5"
+        stroke="var(--h-rule-strong)"
+        strokeOpacity="0.45"
+        strokeWidth="1.4"
+      />
     </svg>
   );
 }
