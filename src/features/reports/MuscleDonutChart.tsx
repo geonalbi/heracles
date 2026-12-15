@@ -115,7 +115,7 @@ export function MuscleDonutChart({
 
       <div className="flex flex-col sm:flex-row items-center gap-4">
         {/* Radial Ring */}
-        <div className="bento-card relative w-36 h-36 shrink-0 rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-1.5">
+        <div className="bento-card animate-step-in relative w-36 h-36 shrink-0 rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-1.5">
           <svg
             viewBox="0 0 140 140"
             className="w-full h-full -rotate-90"

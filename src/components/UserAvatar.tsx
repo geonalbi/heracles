@@ -34,8 +34,8 @@ export function UserAvatar({
     status === 'suspended'
       ? 'bg-[var(--h-band)] text-[var(--h-faint)] border-[var(--h-rule-strong)]'
       : role === 'admin'
-        ? 'bg-[var(--h-accent)] text-[var(--h-accent-ink)] border-[var(--h-accent)]'
-        : 'bg-[var(--h-badge-bg)] text-[var(--h-badge-ink)] border-[var(--h-rule-strong)]';
+        ? 'bg-gradient-to-br from-[#991B22] to-[#6E1117] text-[#FBF8F3] border-[#991B22]'
+        : 'bg-gradient-to-br from-[#F0E8DA] to-[#DFD4C1] dark:from-[#2C2824] dark:to-[#1F1C19] text-[var(--h-badge-ink)] border-[var(--h-rule-strong)]';
 
   return (
     <span

@@ -310,7 +310,7 @@ export function SetRow({
             className="px-3 pb-2 pt-0.5 flex items-center justify-between gap-2 animate-pr-stamp"
           >
             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-gold)] text-[#1a1308] font-sans text-[10px] font-bold tracking-wide shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-gold)] text-[#1a1308] font-sans text-[10px] font-bold tracking-wide shrink-0 animate-pr-spark">
                 <LaurelMedalIcon className="w-3 h-3 shrink-0" />
                 {prBadge.shortLabel}
               </span>

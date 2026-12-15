@@ -943,7 +943,7 @@ export function ActiveWorkoutView({
                       ? 'Personal Records Shattered'
                       : 'New Personal Bests'}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-[var(--h-gold)] text-[#1a1308] font-mono text-[10px] font-bold tabular-nums shrink-0">
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--h-gold)] text-[#1a1308] font-mono text-[10px] font-bold tabular-nums shrink-0 animate-pr-spark">
                     {sessionPRs.totalMedals}{' '}
                     {sessionPRs.totalMedals === 1 ? 'Medal' : 'Medals'}
                   </span>

@@ -204,8 +204,20 @@ export function VolumeBarChart({
                         ? `url(#${hatchId}-active)`
                         : `url(#${hatchId}-idle)`
                     }
-                    className="transition-all duration-200"
+                    style={{ animationDelay: `${idx * 24}ms` }}
+                    className="animate-bar-rise transition-all duration-200"
                   />
+                )}
+
+                {bucket.volumeKg === maxVolume && maxVolume > 0 && (
+                  <text
+                    x={centerX}
+                    y={Math.max(10, y - 5)}
+                    textAnchor="middle"
+                    className="fill-[var(--h-accent)] font-mono text-[9px] font-bold pointer-events-none"
+                  >
+                    {formatVolume(bucket.volumeKg)}
+                  </text>
                 )}
 
                 {isSelected && height > 0 && (

@@ -2,6 +2,7 @@ import { ChevronRight, Dumbbell, Hammer, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import { MuscleGlyph } from '../../components/MuscleGlyph';
 import type { UserAccount } from '../../types/auth';
 import type {
   EquipmentType,
@@ -146,6 +147,7 @@ export function ExerciseCatalogView({
                   onClick={() => setSelectedExercise(exercise)}
                   className="w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[var(--h-hover)] active:bg-[var(--h-hover)] transition-colors cursor-pointer"
                 >
+                  <MuscleGlyph muscle={exercise.primaryMuscle} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className={getExerciseNameClass(exercise.name, 'list')}>

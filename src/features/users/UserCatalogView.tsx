@@ -621,7 +621,7 @@ export function UserCatalogView({
           />
         </div>
       ) : (
-        <ul className="divide-y divide-[var(--h-rule-soft)] bg-[var(--h-canvas)]">
+        <ul className="p-4 space-y-3 bg-[var(--h-canvas)]">
           {users.map((user) => {
             const isSelf = currentUser.id === user.id;
             const vitalsParts = [
@@ -637,7 +637,7 @@ export function UserCatalogView({
                 <button
                   type="button"
                   onClick={() => openUserDetail(user)}
-                  className="w-full text-left px-4 py-3.5 hover:bg-[var(--h-hover)] transition-colors flex items-start gap-3 cursor-pointer"
+                  className="bento-card w-full text-left p-4 rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-rule-strong)] active:scale-[0.99] transition-all flex items-start gap-3 cursor-pointer"
                 >
                   <UserAvatar
                     src={user.avatarUrl}

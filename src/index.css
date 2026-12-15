@@ -783,6 +783,44 @@
   will-change: transform, opacity;
 }
 
+@keyframes pr-spark-burst {
+  0% {
+    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.55), 0 0 0 0 rgba(212, 175, 55, 0.35);
+    transform: scale(0.92);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(212, 175, 55, 0.18), 0 0 18px 2px rgba(212, 175, 55, 0.28);
+    transform: scale(1.06);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(212, 175, 55, 0), 0 0 0 0 rgba(212, 175, 55, 0);
+    transform: scale(1);
+  }
+}
+
+.animate-pr-spark {
+  animation: pr-spark-burst 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, box-shadow;
+}
+
+@keyframes bar-rise {
+  0% {
+    transform: scaleY(0.08);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.animate-bar-rise {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: bar-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
 /* ==========================================================================
    FIGMA-GRADE SURFACE ELEVATION, PR GLOW & SKELETON SHIMMER
    ========================================================================== */
@@ -855,6 +893,8 @@
   .animate-step-in,
   .apple-caution-tape,
   .animate-pr-stamp,
+  .animate-pr-spark,
+  .animate-bar-rise,
   .shimmer-skeleton {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;

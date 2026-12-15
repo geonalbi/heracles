@@ -62,6 +62,8 @@ import {
 } from '../../utils/crest';
 import { playForgeSound } from '../../utils/forgeAudio';
 import { generateChampionTitle } from '../../utils/mythicTitles';
+import { buildHistoricalPRSummaryMap } from '../../utils/personalRecords';
+import { calculateWorkoutVolume, formatVolume } from '../../utils/workoutMath';
 import type {
   ChampionGender,
   ExperienceLevel,
@@ -653,6 +655,50 @@ export function MyAccountView({
             </p>
           </div>
         </div>
+
+        {/* Athlete Passport Stats */}
+        {(() => {
+          const totalTonnage = completedWorkouts.reduce(
+            (sum, w) => sum + calculateWorkoutVolume(w),
+            0,
+          );
+          const prMap = buildHistoricalPRSummaryMap(completedWorkouts);
+          let totalPRMedals = 0;
+          for (const summary of prMap.values()) {
+            totalPRMedals += summary.totalMedals;
+          }
+          return (
+            <div
+              id="agora-athlete-passport"
+              className="grid grid-cols-3 gap-2"
+            >
+              <div className="px-3 py-2.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule-soft)] text-center">
+                <p className="font-mono text-base font-bold tabular-nums text-[var(--h-ink)] leading-tight">
+                  {completedWorkouts.length}
+                </p>
+                <p className="font-sans text-[10px] font-semibold uppercase tracking-wider text-[var(--h-muted)] mt-0.5">
+                  Labours
+                </p>
+              </div>
+              <div className="px-3 py-2.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule-soft)] text-center">
+                <p className="font-mono text-base font-bold tabular-nums text-[var(--h-ink)] leading-tight truncate">
+                  {formatVolume(totalTonnage)}
+                </p>
+                <p className="font-sans text-[10px] font-semibold uppercase tracking-wider text-[var(--h-muted)] mt-0.5">
+                  Tonnage
+                </p>
+              </div>
+              <div className="px-3 py-2.5 rounded-xl bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-center">
+                <p className="font-mono text-base font-bold tabular-nums text-[var(--h-gold-ink)] leading-tight">
+                  {totalPRMedals}
+                </p>
+                <p className="font-sans text-[10px] font-semibold uppercase tracking-wider text-[var(--h-gold-ink)]/85 mt-0.5">
+                  PR Medals
+                </p>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Champion Epithet Ribbon */}
         <div

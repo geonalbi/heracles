@@ -2,6 +2,7 @@ import { Check, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
+import { MuscleGlyph } from '../../components/MuscleGlyph';
 import type {
   EquipmentType,
   ExerciseItem,
@@ -149,12 +150,13 @@ export function ExercisePickerModal({
                       type="button"
                       onClick={() => togglePick(exercise.id)}
                       className={[
-                        'w-full text-left px-3.5 py-3 flex items-start justify-between gap-3 transition-all duration-150 active:scale-[0.99] cursor-pointer border-l-2',
+                        'w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 transition-all duration-150 active:scale-[0.99] cursor-pointer border-l-2',
                         selected
                           ? 'bg-[var(--h-accent-soft)] border-l-[var(--h-accent)]'
                           : 'border-l-transparent hover:bg-[var(--h-band)]',
                       ].join(' ')}
                     >
+                      <MuscleGlyph muscle={exercise.primaryMuscle} size="sm" />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className={getExerciseNameClass(exercise.name, 'list')}>
