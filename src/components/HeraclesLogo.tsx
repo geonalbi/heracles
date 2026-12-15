@@ -41,14 +41,14 @@ export function HeraclesLogo({
           <rect width="100" height="100" fill="var(--h-canvas, #F4EFE6)" />
         )}
 
-        <g transform="translate(-8, 12) scale(1.12)">
+        <g transform="translate(-8, 2) scale(1.12)">
           <g fill="var(--h-ink, #12100E)">
             <circle cx="38" cy="28" r="8" />
             <circle cx="48" cy="23" r="8.5" />
             <circle cx="59" cy="25" r="7" />
             <circle cx="31" cy="38" r="8" />
             <circle cx="30" cy="49" r="6.5" />
-            <path d="M 48 22 C 58 21 65 25 67 34 L 74 47 C 74 49 71 50 68 50 L 70 54 L 67 56 L 69 59 C 70 66 66 74 56 76 L 52 76 L 52 90 L 32 90 L 33 63 C 33 48 37 26 48 22 Z" />
+            <path d="M 48 22 C 58 21 65 25 67 34 L 74 47 C 74 49 71 50 68 50 L 70 54 L 67 56 L 69 59 C 70 66 66 74 56 76 L 52 76 L 52 98 L 32 98 L 33 63 C 33 48 37 26 48 22 Z" />
           </g>
           <path
             d="M 55 37.5 L 65 38.5"
