@@ -78,6 +78,7 @@ export function SetRow({
       : SET_TYPE_META[set.setType].short;
 
   const hasPRMedal = Boolean(set.completed && prBadge);
+  const [justCompletedBurst, setJustCompletedBurst] = useState(false);
 
   const handleCheckClick = () => {
     if (!set.completed && !isSetValidForCompletion(set)) {
@@ -94,6 +95,8 @@ export function SetRow({
     } else {
       playForgeSound(willEarnPR ? 'prMedal' : 'setComplete');
       triggerForgeHaptic(willEarnPR ? 'pr' : 'complete');
+      setJustCompletedBurst(true);
+      window.setTimeout(() => setJustCompletedBurst(false), 450);
     }
     onToggleComplete();
   };
@@ -300,6 +303,15 @@ export function SetRow({
             ) : (
               <Check className="w-5 h-5 stroke-[2.5]" />
             )}
+            {justCompletedBurst && (
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-2 -right-2 w-5 h-5 text-[var(--h-gold)] animate-chisel-spark"
+              >
+                <path d="M12 2v4M18 6l-3 3M22 12h-4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+              </svg>
+            )}
           </button>
         </div>
 
@@ -310,7 +322,7 @@ export function SetRow({
             className="px-3 pb-2 pt-0.5 flex items-center justify-between gap-2 animate-pr-stamp"
           >
             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-gold)] text-[#1a1308] font-sans text-[10px] font-bold tracking-wide shrink-0 animate-pr-spark">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-[#1a1308]/30 bg-[var(--h-gold)] text-[#1a1308] font-sans text-[10px] font-extrabold uppercase tracking-wider shrink-0 animate-comic-stamp shadow-xs">
                 <LaurelMedalIcon className="w-3 h-3 shrink-0" />
                 {prBadge.shortLabel}
               </span>

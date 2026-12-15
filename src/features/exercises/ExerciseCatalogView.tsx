@@ -2,7 +2,10 @@ import { ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
-import { DiscusIcon, ForgeHammerIcon } from '../../components/HeraclesIcons';
+import {
+  CodexSearchVignette,
+  ForgeHammerIcon,
+} from '../../components/HeraclesIcons';
 import { MuscleGlyph } from '../../components/MuscleGlyph';
 import type { UserAccount } from '../../types/auth';
 import type {
@@ -120,7 +123,7 @@ export function ExerciseCatalogView({
       {filtered.length === 0 ? (
         <div className="p-4">
           <EmptyState
-            icon={<DiscusIcon className="w-6 h-6" />}
+            icon={<CodexSearchVignette className="w-10 h-10" />}
             title="No Trials Found"
             description="Widen your filters or forge a custom trial inside the Heracles Codex."
             action={

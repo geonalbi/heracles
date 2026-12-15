@@ -47,6 +47,7 @@ export function ReportsView({
   const [selectedMonth, setSelectedMonth] = useState<number>(() => today.month);
   const [copied, setCopied] = useState(false);
   const [roastOpen, setRoastOpen] = useState(false);
+  const [roastBurst, setRoastBurst] = useState(false);
 
   const championTitle = useMemo(
     () => generateChampionTitle(workouts, 0, gender),
@@ -179,12 +180,23 @@ export function ReportsView({
                 type="button"
                 onClick={() => {
                   playForgeSound('ironTap');
+                  setRoastBurst(true);
+                  window.setTimeout(() => setRoastBurst(false), 450);
                   setRoastOpen(true);
                 }}
-                className="h-8 px-2.5 h-btn-seal bg-[var(--h-accent-soft)] hover:bg-[var(--h-accent)] text-[var(--h-accent)] hover:text-[var(--h-accent-ink)] active:scale-95 transition-all font-sans text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="relative h-8 px-2.5 h-btn-seal bg-[var(--h-accent-soft)] hover:bg-[var(--h-accent)] text-[var(--h-accent)] hover:text-[var(--h-accent-ink)] active:scale-95 transition-all font-sans text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <OlympianTorchIcon className="w-3.5 h-3.5 shrink-0" />
                 Roast Me
+                {roastBurst && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-2 -right-2 w-5 h-5 text-[var(--h-gold)] animate-chisel-spark"
+                  >
+                    <path d="M12 2v4M18 6l-3 3M22 12h-4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                  </svg>
+                )}
               </button>
             )}
           </div>

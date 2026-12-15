@@ -426,3 +426,61 @@ export function SundialIcon({ className = 'w-4 h-4', ...props }: IconProps) {
     </svg>
   );
 }
+
+/** Playful Empty-State Vignette: Heracles squinting at a blank Stele with a tiny chisel */
+export function SteleChiselVignette({ className = 'w-10 h-10', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      {/* Blank Stone Stele */}
+      <path
+        d="M23 34V13l6-4 6 4v21H23Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="miter"
+      />
+      <path d="M26 18h6M26 22h4" stroke="currentColor" strokeWidth="1.4" opacity="0.4" />
+      {/* Mini Heracles Head + Chisel */}
+      <circle cx="10" cy="15" r="3" fill="currentColor" />
+      <circle cx="13.5" cy="14" r="2.6" fill="currentColor" />
+      <path
+        d="M8 14 C10 12 14 12 16 14 L18 18 L16 19 L17 22 C17 25 14 27 11 27 L11 34 L7 34 L7 23 C7 19 7 16 8 14 Z"
+        fill="currentColor"
+      />
+      <path d="M7 17 C10 15 14 14.5 17 15.5" stroke="#B82936" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M18 24 L23 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M21 18l1-1.5M23 19.5l1.5-.5" stroke="#C89B4B" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Playful Empty-State Vignette: Heracles peering through a Discus lens */
+export function CodexSearchVignette({ className = 'w-10 h-10', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      {/* Mini Heracles */}
+      <circle cx="10" cy="16" r="3" fill="currentColor" />
+      <circle cx="13.5" cy="15" r="2.6" fill="currentColor" />
+      <path
+        d="M8 15 C10 13 14 13 16 15 L18 19 L16 20 L17 23 C17 26 14 28 11 28 L11 34 L7 34 L7 24 C7 20 7 17 8 15 Z"
+        fill="currentColor"
+      />
+      <path d="M7 18 C10 16 14 15.5 17 16.5" stroke="#B82936" strokeWidth="2.2" strokeLinecap="round" />
+      {/* Magnifying Discus */}
+      <circle cx="27" cy="19" r="6.5" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="27" cy="19" r="2" stroke="#C89B4B" strokeWidth="1.4" />
+      <path d="M32 24 L36 28" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}

@@ -7,6 +7,7 @@ import {
   HeraldWingIcon,
   LaurelMedalIcon,
 } from '../../components/HeraclesIcons';
+import { HeraclesLogo } from '../../components/HeraclesLogo';
 import { MeanderRule } from '../../components/MeanderRule';
 import { Modal } from '../../components/Modal';
 import {
@@ -123,12 +124,19 @@ export function LabourVictoryModal({
       <div className="space-y-4">
         {/* Clean Minimalist Architectural Stele Plaque */}
         <div className="animate-victory-pop rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-5 text-center space-y-3.5">
-          <div className="mx-auto w-12 h-12 rounded-full border border-[var(--h-rule-strong)] bg-[var(--h-canvas)] flex items-center justify-center">
-            {prSummary.totalMedals > 0 ? (
-              <LaurelMedalIcon className="w-6 h-6 text-[var(--h-gold)]" />
-            ) : (
-              <AmphoraIcon className="w-5 h-5 text-[var(--h-ink)]" />
+          <div className="mx-auto flex items-center justify-center gap-2.5">
+            {prSummary.totalMedals > 0 && (
+              <span className="rounded-[22%] overflow-hidden border border-[var(--h-gold-border)] shadow-sm">
+                <HeraclesLogo size={46} framed mood="smirk" />
+              </span>
             )}
+            <div className="w-12 h-12 rounded-full border border-[var(--h-rule-strong)] bg-[var(--h-canvas)] flex items-center justify-center">
+              {prSummary.totalMedals > 0 ? (
+                <LaurelMedalIcon className="w-6 h-6 text-[var(--h-gold)]" />
+              ) : (
+                <AmphoraIcon className="w-5 h-5 text-[var(--h-ink)]" />
+              )}
+            </div>
           </div>
 
           <div className="space-y-1">

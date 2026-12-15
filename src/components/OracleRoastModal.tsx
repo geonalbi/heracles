@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { Button } from './Button';
 import { AspisShieldIcon, OlympianTorchIcon } from './HeraclesIcons';
+import { HeraclesLogo } from './HeraclesLogo';
 import { Modal } from './Modal';
 import type { OracleRoast } from '../utils/oracleRoast';
 
@@ -99,9 +100,18 @@ export function OracleRoastModal({
             </span>
           </div>
 
-          <h3 className="font-sans text-lg font-bold text-[var(--h-ink)] leading-snug">
-            {roast.title}
-          </h3>
+          <div className="flex items-center gap-3">
+            <span className="rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)] shrink-0">
+              <HeraclesLogo
+                size={44}
+                framed
+                mood={isCleanVerdict ? 'smirk' : 'judge'}
+              />
+            </span>
+            <h3 className="font-sans text-lg font-bold text-[var(--h-ink)] leading-snug">
+              {roast.title}
+            </h3>
+          </div>
 
           <p className="font-sans text-sm text-[var(--h-ink-body)] leading-relaxed">
             {roast.roast}

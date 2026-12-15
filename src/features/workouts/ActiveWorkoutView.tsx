@@ -731,13 +731,37 @@ export function ActiveWorkoutView({
                   />
                 </div>
 
-                <div className="px-3 py-2">
-                  <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
-                    Sets
-                  </span>
-                  <span className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums">
-                    <RollingNumber value={completedSetsCount} />
-                    <span className="text-[var(--h-muted)]">/{totalSetsCount}</span>
+                <div className="px-3 py-2 flex items-center justify-between gap-2">
+                  <div>
+                    <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
+                      Sets
+                    </span>
+                    <span className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums">
+                      <RollingNumber value={completedSetsCount} />
+                      <span className="text-[var(--h-muted)]">/{totalSetsCount}</span>
+                    </span>
+                  </div>
+                  <span
+                    title={
+                      isPeak || isMolten
+                        ? 'Forge Strain: Peak'
+                        : sessionPRs.totalMedals > 0
+                          ? 'PR Mood: Hyped'
+                          : 'Forge Mood: Stoic'
+                    }
+                    className="rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)] shrink-0"
+                  >
+                    <HeraclesLogo
+                      size={28}
+                      framed
+                      mood={
+                        isPeak || isMolten
+                          ? 'strain'
+                          : sessionPRs.totalMedals > 0
+                            ? 'smirk'
+                            : 'default'
+                      }
+                    />
                   </span>
                 </div>
               </div>

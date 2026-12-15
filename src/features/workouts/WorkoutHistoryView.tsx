@@ -4,9 +4,9 @@ import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { ForgeMosaicGrid } from '../../components/ForgeMosaicGrid';
 import {
-  CarvedSteleIcon,
   LaurelMedalIcon,
   SpearheadIcon,
+  SteleChiselVignette,
 } from '../../components/HeraclesIcons';
 import { MeanderRule } from '../../components/MeanderRule';
 import type { ChampionGender, PatronPolis } from '../../types/auth';
@@ -116,7 +116,7 @@ export function WorkoutHistoryView({
       {workouts.length === 0 ? (
         <div className="p-4">
           <EmptyState
-            icon={<CarvedSteleIcon className="w-6 h-6" />}
+            icon={<SteleChiselVignette className="w-10 h-10" />}
             title="Stele Uncarved"
             description="Complete your first labour to carve duration, tonnage, and personal records into stone."
             action={
