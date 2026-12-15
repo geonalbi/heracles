@@ -20,6 +20,7 @@ import {
   PantheonHelmIcon,
 } from './components/HeraclesIcons';
 import { HeraclesLogo } from './components/HeraclesLogo';
+import { MeanderRule } from './components/MeanderRule';
 import { OracleRoastModal } from './components/OracleRoastModal';
 import { ThemeModeSwitcher } from './components/ThemeModeSwitcher';
 import { UserAvatar } from './components/UserAvatar';
@@ -131,14 +132,15 @@ interface BannerMessage {
 const NAV_STATIONS: Array<{
   id: AppTab;
   code: string;
+  roman: string;
   label: string;
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
 }> = [
-  { id: 'workout', code: '01', label: 'Labour', Icon: ForgedAnvilIcon },
-  { id: 'exercises', code: '02', label: 'Codex', Icon: DoricCodexIcon },
-  { id: 'history', code: '03', label: 'Stele', Icon: CarvedSteleIcon },
-  { id: 'reports', code: '04', label: 'Atlas', Icon: AtlasAstrolabeIcon },
-  { id: 'agora', code: '05', label: 'Agora', Icon: PantheonHelmIcon },
+  { id: 'workout', code: '01', roman: 'I', label: 'Labour', Icon: ForgedAnvilIcon },
+  { id: 'exercises', code: '02', roman: 'II', label: 'Codex', Icon: DoricCodexIcon },
+  { id: 'history', code: '03', roman: 'III', label: 'Stele', Icon: CarvedSteleIcon },
+  { id: 'reports', code: '04', roman: 'IV', label: 'Atlas', Icon: AtlasAstrolabeIcon },
+  { id: 'agora', code: '05', roman: 'V', label: 'Agora', Icon: PantheonHelmIcon },
 ];
 
 const GUEST_SESSION_KEY = 'heracles_guest_session_active';
@@ -171,6 +173,7 @@ export default function App() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadSavedTheme());
   const forgeSoundEnabled = useForgeSoundEnabled();
   const [tab, setTab] = useState<AppTab>('workout');
+  const [navSparkTab, setNavSparkTab] = useState<AppTab | null>(null);
   const [agoraSubTab, setAgoraSubTab] = useState<AgoraSubTab>('account');
   const [loading, setLoading] = useState(true);
   const [splashMinElapsed, setSplashMinElapsed] = useState(false);
@@ -1332,12 +1335,15 @@ export default function App() {
         {/* Native 5-Station Frosted Bottom Tab Bar */}
         <nav
           aria-label="Primary navigation"
-          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)]/85 backdrop-blur-xl border-t border-[var(--h-rule)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] z-30 safe-bottom safe-x-nav"
+          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)]/88 backdrop-blur-xl border-t border-[var(--h-rule)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] z-30 safe-bottom safe-x-nav"
         >
+          <MeanderRule className="opacity-70" />
           <div className="grid grid-cols-5 h-16">
             {NAV_STATIONS.map((station) => {
               const active = tab === station.id;
               const StationIcon = station.Icon;
+              const isLiveLabour = station.id === 'workout' && Boolean(activeWorkout);
+              const isAgoraSignedIn = station.id === 'agora' && Boolean(currentUser);
               return (
                 <button
                   key={station.id}
@@ -1347,43 +1353,80 @@ export default function App() {
                     if (tab !== station.id) {
                       playForgeSound('nav');
                       setTab(station.id);
+                      setNavSparkTab(station.id);
+                      window.setTimeout(() => setNavSparkTab(null), 420);
                     }
                   }}
                   aria-current={active ? 'page' : undefined}
                   className={[
-                    'relative flex flex-col items-center justify-center gap-1 transition-all cursor-pointer px-1 active:scale-95',
+                    'relative flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer px-1 active:scale-95',
                     active
                       ? 'text-[var(--h-accent)]'
                       : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
                   ].join(' ')}
                 >
+                  {/* Top Crimson Keystone Indicator */}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-[2.5px] bg-[var(--h-accent)] rounded-b-sm"
+                    />
+                  )}
+
                   <span
                     className={[
-                      'relative inline-flex items-center justify-center h-7 w-11 rounded-full transition-all duration-200',
+                      'relative inline-flex items-center justify-center h-7 w-11 h-btn-stele transition-all duration-200',
                       active ? 'bg-[var(--h-accent-soft)] scale-105' : '',
+                      isLiveLabour
+                        ? 'ring-1 ring-[var(--h-done-accent)]/60 animate-pulse'
+                        : '',
                     ].join(' ')}
                   >
-                    <StationIcon className="w-[18px] h-[18px]" />
-                    {station.id === 'workout' && activeWorkout && (
+                    {isAgoraSignedIn ? (
+                      <span className="rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)]">
+                        <HeraclesLogo size={18} framed />
+                      </span>
+                    ) : (
+                      <StationIcon className="w-[18px] h-[18px]" />
+                    )}
+
+                    {isLiveLabour && (
                       <span
                         aria-hidden="true"
-                        className="absolute top-0.5 right-2 h-2 w-2 rounded-full bg-[var(--h-done-accent)] ring-2 ring-[var(--h-surface)]"
+                        className="absolute top-0.5 right-1.5 h-2 w-2 rounded-full bg-[var(--h-done-accent)] ring-2 ring-[var(--h-surface)]"
                       />
                     )}
-                    {station.id === 'agora' && currentUser && (
-                      <span
+
+                    {navSparkTab === station.id && (
+                      <svg
+                        viewBox="0 0 24 24"
                         aria-hidden="true"
-                        className="absolute top-0.5 right-2 h-2 w-2 rounded-full bg-[var(--h-accent)] ring-2 ring-[var(--h-surface)]"
-                      />
+                        className="pointer-events-none absolute -top-2 -right-1 w-4 h-4 text-[var(--h-gold)] animate-chisel-spark"
+                      >
+                        <path
+                          d="M12 2v4M18 6l-3 3M22 12h-4"
+                          stroke="currentColor"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                        />
+                      </svg>
                     )}
                   </span>
 
                   <span
                     className={[
-                      'font-sans text-[10.5px] leading-none transition-colors',
+                      'font-sans text-[10.5px] leading-none transition-colors inline-flex items-baseline gap-0.5',
                       active ? 'font-bold text-[var(--h-ink)]' : 'font-medium',
                     ].join(' ')}
                   >
+                    <span
+                      className={[
+                        'font-mono text-[8.5px] tracking-tight',
+                        active ? 'text-[var(--h-accent)]' : 'opacity-60',
+                      ].join(' ')}
+                    >
+                      {station.roman}
+                    </span>
                     {station.label}
                   </span>
                 </button>
