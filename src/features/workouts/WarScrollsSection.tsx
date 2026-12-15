@@ -43,7 +43,7 @@ export function WarScrollsSection({
   return (
     <section
       id="war-scrolls-section"
-      className="border-b border-[var(--h-rule)] bg-[var(--h-canvas)] px-4 py-4 space-y-3"
+      className="bg-[var(--h-surface)] px-4 py-4 space-y-3"
     >
       {/* Section Header */}
       <div className="flex items-center justify-between gap-2">
@@ -64,7 +64,7 @@ export function WarScrollsSection({
             playForgeSound('click');
             setBuilderOpen(true);
           }}
-          className="h-9 px-3 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-ink)]/40 active:scale-95 transition-all font-sans text-xs font-semibold text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          className="h-9 px-3 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-canvas)] hover:border-[var(--h-ink)]/40 active:scale-95 transition-all font-sans text-xs font-semibold text-[var(--h-ink)] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <Plus className="w-3.5 h-3.5 text-[var(--h-accent)]" />
           New
@@ -107,12 +107,12 @@ export function WarScrollsSection({
         </button>
       </div>
 
-      {/* Scrolls List */}
+      {/* Scrolls Horizontal Snap Deck */}
       {visibleScrolls.length === 0 ? (
-        <div className="p-5 rounded-2xl border border-dashed border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-center space-y-3">
+        <div className="p-5 rounded-2xl border border-dashed border-[var(--h-rule-strong)] bg-[var(--h-canvas)] text-center space-y-3">
           <p className="font-sans text-xs text-[var(--h-muted)] leading-relaxed max-w-xs mx-auto">
-            No custom routines saved yet. Build your own split or save any
-            completed workout from History.
+            No custom scrolls saved yet. Forge your own split or save any
+            completed labour from your Stele.
           </p>
           <button
             type="button"
@@ -123,11 +123,11 @@ export function WarScrollsSection({
             className="h-9 px-3.5 rounded-xl bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-sans text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
           >
             <Plus className="w-3.5 h-3.5" />
-            Create Routine
+            Create War Scroll
           </button>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 no-scrollbar -mx-1 px-1">
           {visibleScrolls.map((scroll) => {
             const expanded = expandedId === scroll.id;
             const totalTargetSets = scroll.exercises.reduce(
@@ -138,7 +138,7 @@ export function WarScrollsSection({
               <article
                 key={scroll.id}
                 data-war-scroll-id={scroll.id}
-                className="rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] overflow-hidden"
+                className="snap-start shrink-0 w-[82%] sm:w-[72%] rounded-2xl border border-[var(--h-rule)] bg-[var(--h-canvas)] overflow-hidden flex flex-col justify-between"
               >
                 <div className="p-3.5 flex items-start justify-between gap-3">
                   <button

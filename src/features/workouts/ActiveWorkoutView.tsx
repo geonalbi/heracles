@@ -146,75 +146,117 @@ export function ActiveWorkoutView({
 
   if (!activeWorkout) {
     const readinessPct = marbleIntegrity.overallIntegrityPct;
-    const readinessDotClass =
+    const readinessRingColor =
       readinessPct >= 80
-        ? 'bg-[var(--h-done-accent)]'
+        ? 'var(--h-done-accent)'
         : readinessPct >= 50
-          ? 'bg-[var(--h-gold)]'
-          : 'bg-[var(--h-accent)]';
+          ? 'var(--h-gold)'
+          : 'var(--h-accent)';
+    const ringR = 24;
+    const ringCirc = 2 * Math.PI * ringR;
+    const ringOffset = ringCirc * (1 - Math.max(0, Math.min(100, readinessPct)) / 100);
 
     return (
-      <div className="pb-8">
-        {/* Clean Editorial Cover Launcher */}
-        <section className="px-5 pt-6 pb-6 bg-[var(--h-surface)] border-b border-[var(--h-rule-soft)]">
-          <div className="space-y-5">
-            {/* Readiness & Champion Epithet Row */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--h-band)] font-sans text-xs font-medium text-[var(--h-ink-body)] tabular-nums">
-                <span
-                  className={`h-2 w-2 rounded-full ${readinessDotClass} shrink-0`}
-                />
-                Marble {readinessPct}%
-              </span>
-              <span className="font-sans text-xs font-semibold text-[var(--h-gold)] truncate">
-                {currentUser ? championEpithet : 'HERACLES Forge'}
-              </span>
-            </div>
+      <div className="px-4 pt-4 pb-8 space-y-4">
+        {/* Hero Bento Card */}
+        <section className="bento-card relative overflow-hidden rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-5 space-y-5">
+          {/* Subtle Ambient Radial Glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full opacity-45 blur-2xl"
+            style={{
+              background:
+                'radial-gradient(circle, var(--h-accent-soft) 0%, transparent 70%)',
+            }}
+          />
 
-            {/* Cover Masthead */}
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-[1.06]">
-                  Forge Your{' '}
-                  <span className="text-[var(--h-accent)]">Next Labour</span>
-                </h1>
-                <p className="font-sans text-sm text-[var(--h-muted)] leading-relaxed mt-2 max-w-[245px]">
-                  Carve every set into stone. Track raw tonnage, hunt live PR
-                  medals, and monitor 72h Marble Integrity.
-                </p>
+          {/* Readiness Ring & Champion Epithet Row */}
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="relative w-14 h-14 shrink-0 flex items-center justify-center">
+                <svg
+                  viewBox="0 0 56 56"
+                  className="w-full h-full -rotate-90"
+                  aria-label={`Marble readiness ${readinessPct}%`}
+                >
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r={ringR}
+                    fill="none"
+                    stroke="var(--h-band)"
+                    strokeWidth="4.5"
+                  />
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r={ringR}
+                    fill="none"
+                    stroke={readinessRingColor}
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCirc}
+                    strokeDashoffset={ringOffset}
+                    className="transition-all duration-500"
+                  />
+                </svg>
+                <span className="absolute font-mono text-[11px] font-bold text-[var(--h-ink)] tabular-nums">
+                  {readinessPct}%
+                </span>
               </div>
-              <span className="w-[68px] h-[68px] rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] shadow-sm shrink-0 block mt-0.5">
-                <HeraclesLogo size={68} framed />
-              </span>
+              <div className="min-w-0">
+                <span className="font-sans text-[11px] font-semibold text-[var(--h-muted)] block">
+                  Marble Readiness
+                </span>
+                <span className="font-sans text-xs font-bold text-[var(--h-gold)] truncate block mt-0.5">
+                  {currentUser ? championEpithet : 'HERACLES Forge'}
+                </span>
+              </div>
             </div>
 
-            {/* Primary Start CTA */}
-            <Button
-              id="start-workout-btn"
-              variant="primary"
-              size="lg"
-              sound="forgeStart"
-              fullWidth
-              onClick={() => {
-                triggerForgeHaptic('tap');
-                onStartWorkout();
-              }}
-            >
-              <ForgedAnvilIcon className="w-5 h-5" />
-              Begin New Labour
-            </Button>
+            <span className="w-12 h-12 rounded-[22.5%] overflow-hidden border border-[var(--h-rule-strong)] shadow-sm shrink-0 block">
+              <HeraclesLogo size={48} framed />
+            </span>
           </div>
+
+          {/* Cover Masthead */}
+          <div className="relative">
+            <h1 className="font-display text-[26px] sm:text-[30px] font-extrabold tracking-[-0.015em] text-[var(--h-ink)] leading-[1.08]">
+              Forge Your{' '}
+              <span className="text-[var(--h-accent)]">Next Labour</span>
+            </h1>
+            <p className="font-sans text-[13px] text-[var(--h-muted)] leading-relaxed mt-1.5">
+              Carve every set into stone. Track raw tonnage, hunt live PR
+              medals, and monitor 72h Marble Integrity.
+            </p>
+          </div>
+
+          {/* Primary Start CTA */}
+          <Button
+            id="start-workout-btn"
+            variant="primary"
+            size="lg"
+            sound="forgeStart"
+            fullWidth
+            onClick={() => {
+              triggerForgeHaptic('tap');
+              onStartWorkout();
+            }}
+          >
+            <ForgedAnvilIcon className="w-5 h-5" />
+            Begin New Labour
+          </Button>
         </section>
 
-        {/* Twin Overview Cards */}
-        <div className="grid grid-cols-2 gap-3 px-4 py-4 border-b border-[var(--h-rule)] bg-[var(--h-canvas)]">
+        {/* Bento Overview Grid */}
+        <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => {
               playForgeSound('nav');
               onGoToHistory();
             }}
-            className="text-left p-4 rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-rule-strong)] active:scale-[0.99] transition-all cursor-pointer"
+            className="bento-card text-left p-4 rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-rule-strong)] active:scale-[0.98] transition-all cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5 font-sans text-xs font-medium text-[var(--h-muted)]">
               <CarvedSteleIcon className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
@@ -223,9 +265,9 @@ export function ActiveWorkoutView({
             <p className="font-condensed text-3xl font-extrabold text-[var(--h-ink)] tabular-nums leading-none mt-2">
               {completedWorkoutsCount}
             </p>
-            <p className="font-sans text-[11.5px] text-[var(--h-muted)] mt-1.5 truncate">
+            <p className="font-sans text-[11px] text-[var(--h-muted)] mt-1.5 truncate">
               {latestCompletedWorkout
-                ? `Last carved ${formatWorkoutDate(latestCompletedWorkout.finishedAt ?? latestCompletedWorkout.startedAt)}`
+                ? `Last ${formatWorkoutDate(latestCompletedWorkout.finishedAt ?? latestCompletedWorkout.startedAt)}`
                 : 'Stele uncarved'}
             </p>
           </button>
@@ -236,7 +278,7 @@ export function ActiveWorkoutView({
               playForgeSound('nav');
               onGoToExercises();
             }}
-            className="text-left p-4 rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-rule-strong)] active:scale-[0.99] transition-all cursor-pointer"
+            className="bento-card text-left p-4 rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-rule-strong)] active:scale-[0.98] transition-all cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5 font-sans text-xs font-medium text-[var(--h-muted)]">
               <DoricCodexIcon className="w-3.5 h-3.5 text-[var(--h-accent)] shrink-0" />
@@ -245,33 +287,23 @@ export function ActiveWorkoutView({
             <p className="font-condensed text-3xl font-extrabold text-[var(--h-ink)] tabular-nums leading-none mt-2">
               {exercises.length}
             </p>
-            <p className="font-sans text-[11.5px] text-[var(--h-muted)] mt-1.5 truncate">
-              Browse or forge custom trials
+            <p className="font-sans text-[11px] text-[var(--h-muted)] mt-1.5 truncate">
+              Browse or forge trials
             </p>
           </button>
-        </div>
 
-        {/* Saved Templates ("War Scrolls") + Curated Pro Presets */}
-        <WarScrollsSection
-          scopeId={currentUser?.id ?? 'guest'}
-          exercises={exercises}
-          onStartFromScroll={onStartFromScroll}
-          onCreateExercise={onCreateExercise}
-        />
-
-        {/* 72-Hour Marble Integrity Muscle Recovery Statue Map */}
-        <MarbleIntegrityMap
-          completedWorkouts={completedWorkouts}
-          onStartMuscleLabour={onStartMuscleLabour}
-        />
-
-        {/* Most Recent Workout Card */}
-        {latestCompletedWorkout && (
-          <section className="px-4 py-4">
-            <div className="rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-4 space-y-2">
+          {latestCompletedWorkout && (
+            <button
+              type="button"
+              onClick={() => {
+                playForgeSound('nav');
+                onGoToHistory();
+              }}
+              className="bento-card col-span-2 text-left rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-rule-strong)] active:scale-[0.99] transition-all p-4 space-y-2 cursor-pointer"
+            >
               <div className="flex items-center justify-between font-sans text-xs">
                 <span className="text-[var(--h-muted)] font-medium">
-                  Latest workout
+                  Last Carved Labour
                 </span>
                 <span className="font-mono text-[11px] text-[var(--h-muted)]">
                   {formatWorkoutDate(
@@ -280,15 +312,15 @@ export function ActiveWorkoutView({
                   )}
                 </span>
               </div>
-              <p className="font-sans text-base font-bold text-[var(--h-ink)] leading-snug break-words [overflow-wrap:anywhere]">
+              <p className="font-sans text-[15px] font-bold text-[var(--h-ink)] leading-snug break-words [overflow-wrap:anywhere]">
                 {latestCompletedWorkout.title}
               </p>
               <div className="flex items-center gap-4 font-mono text-xs text-[var(--h-muted)] tabular-nums">
                 <span>
                   {latestCompletedWorkout.exercises.length}{' '}
                   {latestCompletedWorkout.exercises.length === 1
-                    ? 'exercise'
-                    : 'exercises'}
+                    ? 'trial'
+                    : 'trials'}
                 </span>
                 <span>
                   {countCompletedSets(latestCompletedWorkout)}{' '}
@@ -296,13 +328,31 @@ export function ActiveWorkoutView({
                     ? 'set'
                     : 'sets'}
                 </span>
-                <span className="text-[var(--h-ink)] font-semibold">
+                <span className="text-[var(--h-accent)] font-semibold">
                   {formatVolume(calculateWorkoutVolume(latestCompletedWorkout))}
                 </span>
               </div>
-            </div>
-          </section>
-        )}
+            </button>
+          )}
+        </div>
+
+        {/* Saved Templates ("War Scrolls") + Curated Pro Presets */}
+        <div className="bento-card rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] overflow-hidden">
+          <WarScrollsSection
+            scopeId={currentUser?.id ?? 'guest'}
+            exercises={exercises}
+            onStartFromScroll={onStartFromScroll}
+            onCreateExercise={onCreateExercise}
+          />
+        </div>
+
+        {/* 72-Hour Marble Integrity Muscle Recovery Statue Map */}
+        <div className="bento-card rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] overflow-hidden">
+          <MarbleIntegrityMap
+            completedWorkouts={completedWorkouts}
+            onStartMuscleLabour={onStartMuscleLabour}
+          />
+        </div>
       </div>
     );
   }
@@ -616,6 +666,22 @@ export function ActiveWorkoutView({
             </span>
           </div>
         </div>
+
+        {(restTimer.status === 'running' || restTimer.status === 'paused') &&
+          restTimer.durationSec > 0 && (
+            <div className="h-[3px] w-full bg-[var(--h-band)] overflow-hidden">
+              <div
+                className="h-full transition-all duration-300"
+                style={{
+                  width: `${Math.max(0, Math.min(100, (restTimer.remainingSec / restTimer.durationSec) * 100))}%`,
+                  backgroundColor:
+                    restTimer.status === 'paused'
+                      ? 'var(--h-gold)'
+                      : 'var(--h-accent)',
+                }}
+              />
+            </div>
+          )}
       </div>
 
       {/* Editable Labour Title & Rest Presets */}

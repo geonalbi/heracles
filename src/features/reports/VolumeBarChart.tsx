@@ -110,6 +110,14 @@ export function VolumeBarChart({
                 strokeWidth="2"
               />
             </pattern>
+            <linearGradient id={`${hatchId}-active`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--h-bar-active)" stopOpacity="1" />
+              <stop offset="100%" stopColor="var(--h-bar-active)" stopOpacity="0.45" />
+            </linearGradient>
+            <linearGradient id={`${hatchId}-idle`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--h-bar-idle)" stopOpacity="0.92" />
+              <stop offset="100%" stopColor="var(--h-bar-idle)" stopOpacity="0.45" />
+            </linearGradient>
           </defs>
 
           {[0, 0.5, 1].map((ratio) => {
@@ -122,7 +130,7 @@ export function VolumeBarChart({
                   x2={svgWidth - 6}
                   y2={y}
                   stroke={ratio === 0 ? 'var(--h-rule-strong)' : 'var(--h-rule)'}
-                  strokeWidth={ratio === 0 ? '1.5' : '1'}
+                  strokeWidth={ratio === 0 ? '1.25' : '1'}
                   strokeDasharray={ratio === 0 ? undefined : '2 3'}
                 />
                 {ratio > 0 && (
@@ -179,40 +187,32 @@ export function VolumeBarChart({
                   y={topPad}
                   width={barWidth}
                   height={plotHeight}
+                  rx="5"
                   fill={`url(#${hatchId})`}
-                  opacity={isSelected ? '1' : '0.45'}
+                  opacity={isSelected ? '0.85' : '0.35'}
                 />
 
                 {height > 0 && (
-                  <>
-                    <rect
-                      x={x}
-                      y={y}
-                      width={barWidth}
-                      height={height}
-                      fill={
-                        isSelected
-                          ? 'var(--h-bar-active)'
-                          : 'var(--h-bar-idle)'
-                      }
-                    />
-                    <rect
-                      x={x}
-                      y={y}
-                      width={barWidth}
-                      height={isSelected ? 3 : 2}
-                      fill={
-                        isSelected
-                          ? 'var(--h-bar-active-cap)'
-                          : 'var(--h-bar-idle-cap)'
-                      }
-                    />
-                  </>
+                  <rect
+                    x={x}
+                    y={y}
+                    width={barWidth}
+                    height={height}
+                    rx="5"
+                    fill={
+                      isSelected
+                        ? `url(#${hatchId}-active)`
+                        : `url(#${hatchId}-idle)`
+                    }
+                    className="transition-all duration-200"
+                  />
                 )}
 
-                {isSelected && (
-                  <polygon
-                    points={`${centerX},${Math.max(4, y - 9)} ${centerX + 3.5},${Math.max(8, y - 5)} ${centerX - 3.5},${Math.max(8, y - 5)}`}
+                {isSelected && height > 0 && (
+                  <circle
+                    cx={centerX}
+                    cy={Math.max(7, y - 6)}
+                    r="2.5"
                     fill="var(--h-bar-active)"
                   />
                 )}

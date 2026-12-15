@@ -20,7 +20,6 @@ const INTENSITY_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
 };
 
 export function MonthlyHeatmap({
-  sectionIndex = '02',
   monthLabel,
   firstDayOffsetMon,
   days,
@@ -38,27 +37,27 @@ export function MonthlyHeatmap({
     <section className="border-t border-[var(--h-rule)] bg-[var(--h-band)] safe-x py-5 space-y-3.5">
       <div className="flex items-end justify-between gap-2">
         <div>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
-            {sectionIndex} // BATTLE CALENDAR
-          </span>
-          <h3 className="font-display text-base font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] mt-0.5">
+          <h3 className="font-display text-base font-extrabold tracking-[-0.01em] text-[var(--h-ink)]">
             Training Cadence
           </h3>
+          <p className="font-sans text-[12px] text-[var(--h-muted)] mt-0.5">
+            Battle calendar · {monthLabel}
+          </p>
         </div>
-        <span className="font-mono text-[10px] uppercase text-[var(--h-gold)] font-bold tabular-nums">
-          {activeDaysCount} / {days.length} DAYS
+        <span className="px-2.5 py-1 rounded-full bg-[var(--h-surface)] border border-[var(--h-rule)] font-mono text-[11px] text-[var(--h-gold)] font-bold tabular-nums">
+          {activeDaysCount} / {days.length} days
         </span>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center font-mono text-[9px] font-bold tracking-wider text-[var(--h-muted)]">
+      <div className="grid grid-cols-7 gap-1.5 text-center font-sans text-[10px] font-semibold text-[var(--h-muted)]">
         {WEEKDAY_LABELS.map((lbl) => (
           <span key={lbl}>{lbl}</span>
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-1.5">
         {Array.from({ length: firstDayOffsetMon }).map((_, idx) => (
-          <div key={`pad-${idx}`} className="h-11" />
+          <div key={`pad-${idx}`} className="h-10" />
         ))}
 
         {days.map((cell) => {
@@ -70,7 +69,7 @@ export function MonthlyHeatmap({
               onClick={() => setSelectedDateKey(cell.dateKey)}
               aria-label={`Day ${cell.day}: ${cell.workoutsCount} workouts, ${formatVolume(cell.volumeKg)}`}
               className={[
-                'h-11 border font-mono text-xs font-bold tabular-nums relative transition-all active:scale-95 cursor-pointer',
+                'h-10 rounded-xl border font-mono text-xs font-bold tabular-nums relative transition-all active:scale-95 cursor-pointer',
                 INTENSITY_CLASSES[cell.intensity],
                 isSelected
                   ? 'ring-2 ring-[var(--h-ink)] ring-offset-1 ring-offset-[var(--h-band)] z-10'
@@ -80,7 +79,7 @@ export function MonthlyHeatmap({
               {String(cell.day).padStart(2, '0')}
               {cell.intensity === 4 && (
                 <span
-                  className="absolute top-0.5 right-0.5 h-1.5 w-1.5"
+                  className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: 'var(--h-hm4-pip)' }}
                 />
               )}
@@ -90,28 +89,28 @@ export function MonthlyHeatmap({
       </div>
 
       {selectedCell && (
-        <div className="border-l-2 border-l-[var(--h-accent)] border-y border-r border-[var(--h-rule)] bg-[var(--h-surface)] px-3 py-2.5 font-mono text-[11px]">
+        <div className="rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] px-3.5 py-3 font-sans text-[12px]">
           {selectedCell.workoutsCount === 0 ? (
-            <p className="text-[var(--h-muted)] uppercase">
-              RECOVERY DAY // {monthLabel.split(' ')[0]} {selectedCell.day}
+            <p className="text-[var(--h-muted)] font-medium">
+              Recovery day · {monthLabel.split(' ')[0]} {selectedCell.day}
             </p>
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-bold uppercase text-[var(--h-ink)]">
+                <span className="font-bold text-[var(--h-ink)]">
                   {monthLabel.split(' ')[0]} {selectedCell.day}
                 </span>
-                <span className="font-bold text-[var(--h-accent)] tabular-nums">
+                <span className="font-mono font-bold text-[var(--h-accent)] tabular-nums">
                   {formatVolume(selectedCell.volumeKg)}
                 </span>
               </div>
               {selectedCell.workouts.map((w) => (
                 <div
                   key={w.id}
-                  className="flex items-center justify-between text-[10px] text-[var(--h-muted)]"
+                  className="flex items-center justify-between text-[11.5px] text-[var(--h-muted)]"
                 >
-                  <span className="truncate uppercase">{w.title}</span>
-                  <span className="tabular-nums shrink-0 ml-2 font-bold text-[var(--h-ink)]">
+                  <span className="truncate font-medium">{w.title}</span>
+                  <span className="font-mono tabular-nums shrink-0 ml-2 font-bold text-[var(--h-ink)]">
                     {formatVolume(calculateWorkoutVolume(w))}
                   </span>
                 </div>

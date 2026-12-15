@@ -590,8 +590,19 @@ export function UserCatalogView({
           </div>
         </div>
       ) : loading ? (
-        <div className="px-4 py-12 text-center font-sans text-[13px] text-[var(--h-muted)]">
-          Consulting the Hall of Champions...
+        <div className="p-4 space-y-3" aria-busy="true" aria-label="Consulting the Hall of Champions">
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="p-4 rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] flex items-center gap-3"
+            >
+              <div className="w-11 h-11 rounded-full shimmer-skeleton shrink-0" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3.5 w-36 rounded-md shimmer-skeleton" />
+                <div className="h-3 w-48 rounded-md shimmer-skeleton" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : users.length === 0 ? (
         <div className="p-4">

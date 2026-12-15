@@ -10,7 +10,6 @@ interface MuscleDonutChartProps {
 }
 
 export function MuscleDonutChart({
-  sectionIndex = '03',
   title,
   items,
   themeMode,
@@ -84,44 +83,39 @@ export function MuscleDonutChart({
     <section className="border-t border-[var(--h-rule)] bg-[var(--h-canvas)] safe-x py-5 space-y-4">
       <div className="flex items-end justify-between gap-2">
         <div>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--h-accent)] block">
-            {sectionIndex} // ANATOMICAL ARMOR
-          </span>
-          <h3 className="font-display text-base font-extrabold uppercase tracking-[0.03em] text-[var(--h-ink)] mt-0.5">
+          <h3 className="font-display text-base font-extrabold tracking-[-0.01em] text-[var(--h-ink)]">
             {title}
           </h3>
+          <p className="font-sans text-[12px] text-[var(--h-muted)] mt-0.5">
+            Anatomical armor distribution
+          </p>
         </div>
-        <span className="font-mono text-[10px] uppercase text-[var(--h-muted)] tabular-nums">
-          [{slices.length} ZONES]
+        <span className="px-2.5 py-0.5 rounded-full bg-[var(--h-surface)] border border-[var(--h-rule)] font-mono text-[10px] font-semibold text-[var(--h-muted)] tabular-nums">
+          {slices.length} zones
         </span>
       </div>
 
       {/* Segmented Linear Ribbon Bar */}
-      <div className="h-3 w-full flex gap-[2px] bg-[var(--h-surface)] p-[2px] border border-[var(--h-rule)]">
+      <div className="h-3 w-full flex gap-[2px] rounded-full bg-[var(--h-surface)] p-[2px] border border-[var(--h-rule)] overflow-hidden">
         {segments.map((seg, idx) => (
           <button
             key={seg.label}
             type="button"
             aria-label={`${seg.label}: ${seg.sharePct}%`}
             onClick={() => setActiveIdx(idx)}
-            className="h-full transition-opacity cursor-pointer"
+            className="h-full first:rounded-l-full last:rounded-r-full transition-opacity cursor-pointer"
             style={{
               width: `${Math.max(3, seg.sharePct)}%`,
               backgroundColor: seg.color,
-              opacity: idx === safeIdx ? 1 : 0.72,
+              opacity: idx === safeIdx ? 1 : 0.68,
             }}
           />
         ))}
       </div>
 
       <div className="flex flex-col sm:flex-row items-center gap-4">
-        {/* Radial Compass Ring */}
-        <div className="relative w-36 h-36 shrink-0 border border-[var(--h-rule)] bg-[var(--h-surface)] p-1">
-          <span className="absolute top-1 left-1 w-2 h-2 border-t border-l border-[var(--h-accent)]" />
-          <span className="absolute top-1 right-1 w-2 h-2 border-t border-r border-[var(--h-accent)]" />
-          <span className="absolute bottom-1 left-1 w-2 h-2 border-b border-l border-[var(--h-accent)]" />
-          <span className="absolute bottom-1 right-1 w-2 h-2 border-b border-r border-[var(--h-accent)]" />
-
+        {/* Radial Ring */}
+        <div className="bento-card relative w-36 h-36 shrink-0 rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-1.5">
           <svg
             viewBox="0 0 140 140"
             className="w-full h-full -rotate-90"
@@ -147,10 +141,10 @@ export function MuscleDonutChart({
                   r={radius}
                   fill="none"
                   stroke={seg.color}
-                  strokeWidth={isFocused ? 18 : 13}
+                  strokeWidth={isFocused ? 17 : 13}
                   strokeDasharray={`${Math.max(1, seg.dashLength - gap)} ${circumference}`}
                   strokeDashoffset={seg.dashOffset}
-                  strokeLinecap="butt"
+                  strokeLinecap="round"
                   className="transition-all duration-200 cursor-pointer"
                   onClick={() => setActiveIdx(idx)}
                   onMouseEnter={() => setActiveIdx(idx)}
@@ -160,7 +154,7 @@ export function MuscleDonutChart({
           </svg>
 
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
-            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--h-muted)] truncate max-w-[84px]">
+            <span className="font-sans text-[10px] font-semibold text-[var(--h-muted)] truncate max-w-[84px]">
               {focused.muscle}
             </span>
             <span className="font-condensed text-2xl font-extrabold text-[var(--h-ink)] tabular-nums leading-none mt-0.5">
@@ -172,8 +166,8 @@ export function MuscleDonutChart({
           </div>
         </div>
 
-        {/* Ruled Telemetry Legend */}
-        <div className="w-full flex-1 divide-y divide-[var(--h-rule-soft)] border border-[var(--h-rule)] bg-[var(--h-surface)]">
+        {/* Rounded Legend Card */}
+        <div className="w-full flex-1 rounded-2xl divide-y divide-[var(--h-rule-soft)] border border-[var(--h-rule)] bg-[var(--h-surface)] overflow-hidden">
           {segments.map((seg, idx) => {
             const isFocused = idx === safeIdx;
             return (

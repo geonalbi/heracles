@@ -205,9 +205,9 @@ export function SetRow({
           transition: swiping ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
         className={[
-          'relative rounded-xl transition-colors',
+          'relative rounded-xl transition-all duration-200',
           hasPRMedal
-            ? 'bg-[var(--h-gold-bg)]'
+            ? 'bg-[var(--h-gold-bg)] pr-set-glow'
             : set.completed
               ? 'bg-[var(--h-done-bg)]'
               : 'bg-[var(--h-canvas)]',
@@ -236,8 +236,8 @@ export function SetRow({
               <button
                 type="button"
                 onClick={handleApplyPrevious}
-                title="Tap to copy previous weight & reps"
-                className="w-full py-1.5 px-1 rounded-lg font-mono text-xs text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-band)] tabular-nums transition-colors cursor-pointer truncate"
+                title="Tap to auto-fill previous weight & reps"
+                className="w-full py-1.5 px-1.5 rounded-lg bg-[var(--h-band)]/70 hover:bg-[var(--h-band)] border border-transparent hover:border-[var(--h-rule)] font-mono text-[11px] font-medium text-[var(--h-muted)] hover:text-[var(--h-ink)] tabular-nums active:scale-95 transition-all cursor-pointer truncate"
               >
                 {formatWeight(previousSet.weightKg)}×{previousSet.reps}
               </button>

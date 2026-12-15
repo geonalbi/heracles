@@ -1174,86 +1174,97 @@ export default function App() {
           ].join(' ')}
         >
           {loading ? (
-            <div className="min-h-[60dvh]" aria-busy="true" />
-          ) : tab === 'workout' ? (
-            <ActiveWorkoutView
-              currentUser={currentUser}
-              activeWorkout={activeWorkout}
-              completedWorkouts={completedWorkouts}
-              completedWorkoutsCount={completedWorkouts.length}
-              latestCompletedWorkout={completedWorkouts[0] ?? null}
-              exercises={exercises}
-              lastPerformanceMap={lastPerformanceMap}
-              restTimer={restTimer}
-              onStartWorkout={() => handleStartWorkout([])}
-              onStartFromScroll={handleStartFromScroll}
-              onStartMuscleLabour={handleStartMuscleLabour}
-              onUpdateWorkout={handleUpdateWorkout}
-              onAddExercises={handleAddExercisesToWorkout}
-              onFinishWorkout={handleFinishWorkout}
-              onDiscardWorkout={handleDiscardWorkout}
-              onCreateExercise={handleCreateExercise}
-              onOpenRestTimer={handleOpenRestSheet}
-              onQuickStartRest={handleQuickStartRest}
-              onGoToExercises={() => setTab('exercises')}
-              onGoToHistory={() => setTab('history')}
-              onOpenAccount={() => openAgora('account')}
-            />
-          ) : tab === 'exercises' ? (
-            <ExerciseCatalogView
-              exercises={exercises}
-              currentUser={currentUser}
-              lastPerformanceMap={lastPerformanceMap}
-              hasActiveWorkout={Boolean(activeWorkout)}
-              onCreateExercise={handleCreateExercise}
-              onUpdateExercise={handleUpdateExercise}
-              onDeleteExercise={handleDeleteExercise}
-              onAddToWorkout={handleAddSingleFromCatalog}
-            />
-          ) : tab === 'history' ? (
-            <WorkoutHistoryView
-              workouts={completedWorkouts}
-              exercises={exercises}
-              scopeId={currentUser?.id ?? 'guest'}
-              championName={currentUser?.displayName}
-              championEpithet={championEpithet}
-              gender={championGender}
-              onUpdateWorkout={handleUpdateCompletedWorkout}
-              onDeleteWorkout={handleDeleteCompletedWorkout}
-              onCreateExercise={handleCreateExercise}
-              onStartNewWorkout={() => {
-                if (activeWorkout) {
-                  setTab('workout');
-                } else {
-                  handleStartWorkout([]);
-                }
-              }}
-            />
-          ) : tab === 'reports' ? (
-            <ReportsView
-              workouts={completedWorkouts}
-              themeMode={themeMode}
-              gender={championGender}
-              onStartMuscleLabour={handleStartMuscleLabour}
-              onProveOracleWrong={handleProveOracleWrong}
-            />
+            <div className="p-4 space-y-4" aria-busy="true">
+              <div className="h-36 rounded-2xl shimmer-skeleton" />
+              <div className="grid grid-cols-2 gap-3">
+                <div className="h-24 rounded-2xl shimmer-skeleton" />
+                <div className="h-24 rounded-2xl shimmer-skeleton" />
+              </div>
+              <div className="h-44 rounded-2xl shimmer-skeleton" />
+            </div>
           ) : (
-            <AgoraHubView
-              subTab={agoraSubTab}
-              onSubTabChange={setAgoraSubTab}
-              currentUser={currentUser}
-              completedWorkouts={completedWorkouts}
-              sessions={sessions}
-              providers={oauthProviders}
-              systemStats={systemStats}
-              statsLoading={statsLoading}
-              mythicAiConfigured={mythicAiConfigured}
-              onAuthenticated={handleAuthenticated}
-              onUserUpdated={setCurrentUser}
-              onSessionsUpdated={setSessions}
-              onLoggedOut={handleLoggedOut}
-              onRefreshStats={() => void refreshSystemStats()}
-            />
+            <div key={tab} className="animate-step-in">
+              {tab === 'workout' ? (
+                <ActiveWorkoutView
+                  currentUser={currentUser}
+                  activeWorkout={activeWorkout}
+                  completedWorkouts={completedWorkouts}
+                  completedWorkoutsCount={completedWorkouts.length}
+                  latestCompletedWorkout={completedWorkouts[0] ?? null}
+                  exercises={exercises}
+                  lastPerformanceMap={lastPerformanceMap}
+                  restTimer={restTimer}
+                  onStartWorkout={() => handleStartWorkout([])}
+                  onStartFromScroll={handleStartFromScroll}
+                  onStartMuscleLabour={handleStartMuscleLabour}
+                  onUpdateWorkout={handleUpdateWorkout}
+                  onAddExercises={handleAddExercisesToWorkout}
+                  onFinishWorkout={handleFinishWorkout}
+                  onDiscardWorkout={handleDiscardWorkout}
+                  onCreateExercise={handleCreateExercise}
+                  onOpenRestTimer={handleOpenRestSheet}
+                  onQuickStartRest={handleQuickStartRest}
+                  onGoToExercises={() => setTab('exercises')}
+                  onGoToHistory={() => setTab('history')}
+                  onOpenAccount={() => openAgora('account')}
+                />
+              ) : tab === 'exercises' ? (
+                <ExerciseCatalogView
+                  exercises={exercises}
+                  currentUser={currentUser}
+                  lastPerformanceMap={lastPerformanceMap}
+                  hasActiveWorkout={Boolean(activeWorkout)}
+                  onCreateExercise={handleCreateExercise}
+                  onUpdateExercise={handleUpdateExercise}
+                  onDeleteExercise={handleDeleteExercise}
+                  onAddToWorkout={handleAddSingleFromCatalog}
+                />
+              ) : tab === 'history' ? (
+                <WorkoutHistoryView
+                  workouts={completedWorkouts}
+                  exercises={exercises}
+                  scopeId={currentUser?.id ?? 'guest'}
+                  championName={currentUser?.displayName}
+                  championEpithet={championEpithet}
+                  gender={championGender}
+                  onUpdateWorkout={handleUpdateCompletedWorkout}
+                  onDeleteWorkout={handleDeleteCompletedWorkout}
+                  onCreateExercise={handleCreateExercise}
+                  onStartNewWorkout={() => {
+                    if (activeWorkout) {
+                      setTab('workout');
+                    } else {
+                      handleStartWorkout([]);
+                    }
+                  }}
+                />
+              ) : tab === 'reports' ? (
+                <ReportsView
+                  workouts={completedWorkouts}
+                  themeMode={themeMode}
+                  gender={championGender}
+                  onStartMuscleLabour={handleStartMuscleLabour}
+                  onProveOracleWrong={handleProveOracleWrong}
+                />
+              ) : (
+                <AgoraHubView
+                  subTab={agoraSubTab}
+                  onSubTabChange={setAgoraSubTab}
+                  currentUser={currentUser}
+                  completedWorkouts={completedWorkouts}
+                  sessions={sessions}
+                  providers={oauthProviders}
+                  systemStats={systemStats}
+                  statsLoading={statsLoading}
+                  mythicAiConfigured={mythicAiConfigured}
+                  onAuthenticated={handleAuthenticated}
+                  onUserUpdated={setCurrentUser}
+                  onSessionsUpdated={setSessions}
+                  onLoggedOut={handleLoggedOut}
+                  onRefreshStats={() => void refreshSystemStats()}
+                />
+              )}
+            </div>
           )}
         </main>
 
@@ -1264,10 +1275,10 @@ export default function App() {
               type="button"
               onClick={handleOpenRestSheet}
               className={[
-                'pointer-events-auto w-full min-h-11 px-4 rounded-xl border shadow-lg shadow-black/20 flex items-center justify-between font-sans text-xs font-semibold cursor-pointer active:scale-[0.99] transition-transform',
+                'pointer-events-auto relative overflow-hidden w-full min-h-11 px-4 rounded-2xl border shadow-xl shadow-black/25 flex items-center justify-between font-sans text-xs font-semibold cursor-pointer active:scale-[0.99] transition-transform',
                 restTimer.status === 'completed'
                   ? 'bg-[var(--h-done-accent)] border-[var(--h-done-accent)] text-[var(--h-done-ink)]'
-                  : 'bg-[var(--h-badge-bg)] border-[var(--h-rule-strong)] text-[var(--h-badge-ink)]',
+                  : 'bg-[var(--h-badge-bg)]/95 backdrop-blur-lg border-[var(--h-rule-strong)] text-[var(--h-badge-ink)]',
               ].join(' ')}
             >
               <span className="inline-flex items-center gap-2">
@@ -1281,14 +1292,23 @@ export default function App() {
               <span className="font-mono text-sm font-bold tabular-nums">
                 {formatTimerSeconds(restTimer.remainingSec)}
               </span>
+              {restTimer.durationSec > 0 && restTimer.status !== 'completed' && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0 left-0 h-[2.5px] bg-[var(--h-accent)] transition-all duration-300"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, (restTimer.remainingSec / restTimer.durationSec) * 100))}%`,
+                  }}
+                />
+              )}
             </button>
           </div>
         )}
 
-        {/* Native 5-Station Bottom Tab Bar */}
+        {/* Native 5-Station Frosted Bottom Tab Bar */}
         <nav
           aria-label="Primary navigation"
-          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)]/95 backdrop-blur-md border-t border-[var(--h-rule)] z-30 safe-bottom safe-x-nav"
+          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)]/85 backdrop-blur-xl border-t border-[var(--h-rule)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] z-30 safe-bottom safe-x-nav"
         >
           <div className="grid grid-cols-5 h-16">
             {NAV_STATIONS.map((station) => {
@@ -1307,7 +1327,7 @@ export default function App() {
                   }}
                   aria-current={active ? 'page' : undefined}
                   className={[
-                    'relative flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer px-1',
+                    'relative flex flex-col items-center justify-center gap-1 transition-all cursor-pointer px-1 active:scale-95',
                     active
                       ? 'text-[var(--h-accent)]'
                       : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
@@ -1315,8 +1335,8 @@ export default function App() {
                 >
                   <span
                     className={[
-                      'relative inline-flex items-center justify-center h-7 w-11 rounded-full transition-colors',
-                      active ? 'bg-[var(--h-accent-soft)]' : '',
+                      'relative inline-flex items-center justify-center h-7 w-11 rounded-full transition-all duration-200',
+                      active ? 'bg-[var(--h-accent-soft)] scale-105' : '',
                     ].join(' ')}
                   >
                     <StationIcon className="w-[18px] h-[18px]" />
@@ -1336,7 +1356,7 @@ export default function App() {
 
                   <span
                     className={[
-                      'font-sans text-[10.5px] leading-none',
+                      'font-sans text-[10.5px] leading-none transition-colors',
                       active ? 'font-bold text-[var(--h-ink)]' : 'font-medium',
                     ].join(' ')}
                   >
