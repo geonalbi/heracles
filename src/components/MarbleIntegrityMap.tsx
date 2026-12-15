@@ -11,10 +11,22 @@ import {
 import { formatVolume } from '../utils/workoutMath';
 import { ForgedAnvilIcon } from './HeraclesIcons';
 
+type StatueViewMode = 'recovery' | 'heat7' | 'heat30';
+type HeatTier = 'cold' | 'bronze' | 'crimson' | 'gold';
+
+interface MuscleHeatMetric {
+  muscle: MuscleGroup;
+  sets: number;
+  volumeKg: number;
+  sharePct: number;
+  tier: HeatTier;
+}
+
 interface MarbleIntegrityMapProps {
   completedWorkouts: WorkoutSession[];
   onStartMuscleLabour?: (muscle: MuscleGroup) => void;
   compact?: boolean;
+  defaultMode?: StatueViewMode;
 }
 
 function getMuscleFill(
@@ -31,10 +43,34 @@ function getMuscleFill(
   return selected ? 'var(--h-ink)' : `url(#${gradIds.fresh})`;
 }
 
+function getHeatFill(
+  tier: HeatTier,
+  selected: boolean,
+  gradIds: {
+    fresh: string;
+    heatBronze: string;
+    heatCrimson: string;
+    heatGold: string;
+  },
+): string {
+  if (tier === 'gold') return selected ? '#f7d463' : `url(#${gradIds.heatGold})`;
+  if (tier === 'crimson') return selected ? '#ff3b52' : `url(#${gradIds.heatCrimson})`;
+  if (tier === 'bronze') return selected ? '#cf8e4a' : `url(#${gradIds.heatBronze})`;
+  return selected ? 'var(--h-ink)' : `url(#${gradIds.fresh})`;
+}
+
 function getMuscleStroke(state: RecoveryState, selected: boolean): string {
   if (selected) return 'var(--h-ink)';
   if (state === 'fried') return 'var(--h-accent-hover)';
   if (state === 'recovering') return 'var(--h-gold-border)';
+  return 'var(--h-rule-strong)';
+}
+
+function getHeatStroke(tier: HeatTier, selected: boolean): string {
+  if (selected) return 'var(--h-ink)';
+  if (tier === 'gold') return '#b8860b';
+  if (tier === 'crimson') return 'var(--h-accent-hover)';
+  if (tier === 'bronze') return '#9b5f26';
   return 'var(--h-rule-strong)';
 }
 
@@ -63,23 +99,149 @@ function stateBadgeMeta(state: RecoveryState): {
   };
 }
 
+function heatBadgeMeta(tier: HeatTier): {
+  label: string;
+  className: string;
+} {
+  if (tier === 'gold') {
+    return {
+      label: 'MOLTEN GOLD',
+      className: 'bg-[var(--h-gold)] text-[#1a1308] border-[#b8860b]',
+    };
+  }
+  if (tier === 'crimson') {
+    return {
+      label: 'FORGED CRIMSON',
+      className:
+        'bg-[var(--h-accent)] text-[var(--h-accent-ink)] border-[var(--h-accent)]',
+    };
+  }
+  if (tier === 'bronze') {
+    return {
+      label: 'WARM BRONZE',
+      className:
+        'bg-[#B87333]/18 text-[#8E531A] dark:text-[#E2A86C] border-[#B87333]/40',
+    };
+  }
+  return {
+    label: 'COLD STONE',
+    className:
+      'bg-[var(--h-band)] text-[var(--h-muted)] border-[var(--h-rule-strong)]',
+  };
+}
+
 export function MarbleIntegrityMap({
   completedWorkouts,
   onStartMuscleLabour,
   compact = false,
+  defaultMode = 'recovery',
 }: MarbleIntegrityMapProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const gradIds = {
     fresh: `marble-fresh-${uid}`,
     recovering: `marble-rec-${uid}`,
     fried: `marble-fried-${uid}`,
+    heatBronze: `marble-hb-${uid}`,
+    heatCrimson: `marble-hc-${uid}`,
+    heatGold: `marble-hg-${uid}`,
     glow: `marble-glow-${uid}`,
+    goldGlow: `marble-gglow-${uid}`,
   };
+
+  const [viewMode, setViewMode] = useState<StatueViewMode>(defaultMode);
+  const [nowMs] = useState(() => Date.now());
 
   const report = useMemo(
     () => computeMarbleIntegrity(completedWorkouts),
     [completedWorkouts],
   );
+
+  const heatData = useMemo(() => {
+    const days = viewMode === 'heat7' ? 7 : 30;
+    const cutoffMs = nowMs - days * 24 * 60 * 60 * 1000;
+    const setsByMuscle = new Map<MuscleGroup, number>();
+    const volByMuscle = new Map<MuscleGroup, number>();
+
+    for (const m of ANATOMICAL_MUSCLES) {
+      setsByMuscle.set(m, 0);
+      volByMuscle.set(m, 0);
+    }
+
+    let totalVolumeKg = 0;
+    let totalSets = 0;
+
+    for (const w of completedWorkouts) {
+      const ts = w.finishedAt ?? w.startedAt;
+      if (ts < cutoffMs) continue;
+      for (const ex of w.exercises) {
+        const validSets = ex.sets.filter((s) => s.completed);
+        if (validSets.length === 0) continue;
+        const exVol = validSets.reduce(
+          (sum, s) => sum + (s.weightKg ?? 0) * (s.reps ?? 0),
+          0,
+        );
+        const targets: MuscleGroup[] =
+          ex.primaryMuscle === 'Full Body'
+            ? ['Chest', 'Back', 'Shoulders', 'Quadriceps', 'Glutes', 'Core']
+            : [ex.primaryMuscle];
+        const shareFactor = ex.primaryMuscle === 'Full Body' ? 1 / targets.length : 1;
+
+        for (const m of targets) {
+          if (!setsByMuscle.has(m)) continue;
+          setsByMuscle.set(
+            m,
+            (setsByMuscle.get(m) ?? 0) + Math.max(1, Math.round(validSets.length * shareFactor)),
+          );
+          volByMuscle.set(m, (volByMuscle.get(m) ?? 0) + exVol * shareFactor);
+        }
+        totalVolumeKg += exVol;
+        totalSets += validSets.length;
+      }
+    }
+
+    let maxScore = 0;
+    const scoreOf = (m: MuscleGroup) => {
+      const v = volByMuscle.get(m) ?? 0;
+      const s = setsByMuscle.get(m) ?? 0;
+      return v > 0 ? v : s * 100;
+    };
+    for (const m of ANATOMICAL_MUSCLES) {
+      maxScore = Math.max(maxScore, scoreOf(m));
+    }
+
+    const byMuscle = {} as Record<MuscleGroup, MuscleHeatMetric>;
+    const coldMuscles: MuscleGroup[] = [];
+    let heatedCount = 0;
+
+    for (const m of ANATOMICAL_MUSCLES) {
+      const sets = setsByMuscle.get(m) ?? 0;
+      const volumeKg = Math.round(volByMuscle.get(m) ?? 0);
+      const score = scoreOf(m);
+      const ratio = maxScore > 0 ? score / maxScore : 0;
+      let tier: HeatTier = 'cold';
+      if (sets > 0) {
+        heatedCount += 1;
+        tier = ratio >= 0.75 ? 'gold' : ratio >= 0.36 ? 'crimson' : 'bronze';
+      } else {
+        coldMuscles.push(m);
+      }
+      const sharePct =
+        totalVolumeKg > 0
+          ? Math.round((volumeKg / totalVolumeKg) * 100)
+          : totalSets > 0
+            ? Math.round((sets / totalSets) * 100)
+            : 0;
+      byMuscle[m] = { muscle: m, sets, volumeKg, sharePct, tier };
+    }
+
+    return {
+      days,
+      byMuscle,
+      totalVolumeKg: Math.round(totalVolumeKg),
+      heatedCount,
+      coldMuscles,
+    };
+  }, [completedWorkouts, viewMode, nowMs]);
 
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup>(() => {
     if (report.friedMuscles[0]) return report.friedMuscles[0].muscle;
@@ -88,7 +250,11 @@ export function MarbleIntegrityMap({
   });
 
   const activeInfo = report.byMuscle[selectedMuscle] ?? report.byMuscle.Chest;
-  const activeBadge = stateBadgeMeta(activeInfo.state);
+  const activeHeat = heatData.byMuscle[selectedMuscle] ?? heatData.byMuscle.Chest;
+  const isHeatMode = viewMode !== 'recovery';
+  const activeBadge = isHeatMode
+    ? heatBadgeMeta(activeHeat.tier)
+    : stateBadgeMeta(activeInfo.state);
 
   const pickMuscle = (muscle: MuscleGroup) => {
     playForgeSound('click');
@@ -97,8 +263,36 @@ export function MarbleIntegrityMap({
   };
 
   const regionProps = (muscle: MuscleGroup) => {
-    const info = report.byMuscle[muscle];
     const selected = selectedMuscle === muscle;
+    if (isHeatMode) {
+      const hm = heatData.byMuscle[muscle];
+      return {
+        fill: getHeatFill(hm.tier, selected, gradIds),
+        stroke: getHeatStroke(hm.tier, selected),
+        strokeWidth: selected ? 1.95 : 1.05,
+        strokeLinejoin: 'round' as const,
+        filter:
+          hm.tier === 'gold'
+            ? `url(#${gradIds.goldGlow})`
+            : hm.tier === 'crimson'
+              ? `url(#${gradIds.glow})`
+              : undefined,
+        className:
+          'cursor-pointer transition-all duration-200 hover:opacity-85 focus:outline-none',
+        onClick: () => pickMuscle(muscle),
+        role: 'button' as const,
+        tabIndex: 0,
+        'aria-label': `${muscle}: ${hm.sets} sets, ${formatVolume(hm.volumeKg)} in ${heatData.days}d`,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            pickMuscle(muscle);
+          }
+        },
+      };
+    }
+
+    const info = report.byMuscle[muscle];
     return {
       fill: getMuscleFill(info.state, selected, gradIds),
       stroke: getMuscleStroke(info.state, selected),
@@ -135,6 +329,19 @@ export function MarbleIntegrityMap({
         <stop offset="0%" stopColor="#ff455b" />
         <stop offset="100%" stopColor="#b8162a" />
       </linearGradient>
+      <linearGradient id={gradIds.heatBronze} x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#cf8e4a" />
+        <stop offset="100%" stopColor="#8d531c" />
+      </linearGradient>
+      <linearGradient id={gradIds.heatCrimson} x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#eb2d44" />
+        <stop offset="100%" stopColor="#991B22" />
+      </linearGradient>
+      <linearGradient id={gradIds.heatGold} x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#fce081" />
+        <stop offset="55%" stopColor="#d4af37" />
+        <stop offset="100%" stopColor="#9c7014" />
+      </linearGradient>
       <filter id={gradIds.glow} x="-15%" y="-15%" width="130%" height="130%">
         <feDropShadow
           dx="0"
@@ -142,6 +349,15 @@ export function MarbleIntegrityMap({
           stdDeviation="1.8"
           floodColor="#d91e36"
           floodOpacity="0.45"
+        />
+      </filter>
+      <filter id={gradIds.goldGlow} x="-18%" y="-18%" width="136%" height="136%">
+        <feDropShadow
+          dx="0"
+          dy="0"
+          stdDeviation="2.1"
+          floodColor="#d4af37"
+          floodOpacity="0.6"
         />
       </filter>
     </defs>
@@ -156,38 +372,102 @@ export function MarbleIntegrityMap({
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <span className="font-sans text-[11px] font-semibold text-[var(--h-muted)] block">
-            72-hour recovery
+            {isHeatMode
+              ? `${heatData.days}-day anatomical heat map`
+              : '72-hour recovery'}
           </span>
           <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-[-0.01em] text-[var(--h-ink)] leading-tight mt-0.5">
-            Marble Integrity
+            {isHeatMode ? 'Anatomical Heat Map' : 'Marble Integrity'}
           </h2>
         </div>
 
         <div className="text-right shrink-0">
-          <span className="font-mono text-2xl font-bold text-[var(--h-ink)] tabular-nums leading-none block">
-            {report.overallIntegrityPct}%
+          <span className="font-mono text-xl sm:text-2xl font-bold text-[var(--h-ink)] tabular-nums leading-none block">
+            {isHeatMode
+              ? `${heatData.heatedCount}/${ANATOMICAL_MUSCLES.length}`
+              : `${report.overallIntegrityPct}%`}
           </span>
           <span className="font-sans text-[11px] text-[var(--h-muted)]">
-            Readiness
+            {isHeatMode ? 'Zones Forged' : 'Readiness'}
           </span>
         </div>
       </div>
 
-      {/* Minimal Inline State Legend */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-sans text-[11px] font-medium text-[var(--h-muted)]">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[var(--h-band)] border border-[var(--h-rule-strong)]" />
-          Fresh
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[var(--h-gold)]" />
-          Recovering (24–72h)
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[var(--h-accent)]" />
-          Molten (0–24h)
-        </span>
+      {/* Mode Switcher: 72h Recovery / 7d Heat / 30d Heat */}
+      <div
+        role="tablist"
+        aria-label="Anatomical map mode"
+        className="grid grid-cols-3 gap-1 p-1 rounded-xl border border-[var(--h-rule)] bg-[var(--h-band)]"
+      >
+        {(
+          [
+            { id: 'recovery', label: '72h Recovery' },
+            { id: 'heat7', label: '7d Heat' },
+            { id: 'heat30', label: '30d Heat' },
+          ] as const
+        ).map((tab) => {
+          const active = viewMode === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                if (!active) {
+                  playForgeSound('nav');
+                  setViewMode(tab.id);
+                }
+              }}
+              className={[
+                'h-8 rounded-lg font-sans text-[11.5px] font-semibold transition-all cursor-pointer',
+                active
+                  ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm border border-[var(--h-rule-soft)]'
+                  : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+              ].join(' ')}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
+
+      {/* Minimal Inline State Legend */}
+      {isHeatMode ? (
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 font-sans text-[11px] font-medium text-[var(--h-muted)]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--h-band)] border border-[var(--h-rule-strong)]" />
+            Cold Stone
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#B87333]" />
+            Bronze
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--h-accent)]" />
+            Crimson
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--h-gold)]" />
+            Molten Gold
+          </span>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-sans text-[11px] font-medium text-[var(--h-muted)]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--h-band)] border border-[var(--h-rule-strong)]" />
+            Fresh
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--h-gold)]" />
+            Recovering (24–72h)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[var(--h-accent)]" />
+            Molten (0–24h)
+          </span>
+        </div>
+      )}
 
       {/* Twin Sculpted Greco-Roman Marble Figures */}
       <div className="stone-slab rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] px-3 pt-4 pb-3.5">
@@ -452,9 +732,17 @@ export function MarbleIntegrityMap({
         <div className="flex flex-wrap gap-1.5 pt-3.5 mt-3 border-t border-[var(--h-rule-soft)]">
           {ANATOMICAL_MUSCLES.map((muscle) => {
             const info = report.byMuscle[muscle];
+            const hm = heatData.byMuscle[muscle];
             const active = selectedMuscle === muscle;
-            const dotColor =
-              info.state === 'fried'
+            const dotColor = isHeatMode
+              ? hm.tier === 'gold'
+                ? 'bg-[var(--h-gold)]'
+                : hm.tier === 'crimson'
+                  ? 'bg-[var(--h-accent)]'
+                  : hm.tier === 'bronze'
+                    ? 'bg-[#B87333]'
+                    : 'bg-[var(--h-rule-strong)]'
+              : info.state === 'fried'
                 ? 'bg-[var(--h-accent)]'
                 : info.state === 'recovering'
                   ? 'bg-[var(--h-gold)]'
@@ -487,7 +775,7 @@ export function MarbleIntegrityMap({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-display text-base font-extrabold tracking-[-0.01em] text-[var(--h-ink)] truncate">
-              {activeInfo.muscle}
+              {selectedMuscle}
             </span>
             <span
               className={`px-2 py-0.5 rounded-full border font-sans text-[10px] font-semibold shrink-0 ${activeBadge.className}`}
@@ -496,28 +784,60 @@ export function MarbleIntegrityMap({
             </span>
           </div>
           <span className="font-mono text-xs font-bold text-[var(--h-ink)] tabular-nums shrink-0">
-            {activeInfo.integrityPct}%
+            {isHeatMode
+              ? `${activeHeat.sharePct}% share`
+              : `${activeInfo.integrityPct}%`}
           </span>
         </div>
 
-        {/* Integrity Bar */}
+        {/* Integrity or Heat Share Bar */}
         <div className="h-1.5 w-full rounded-full bg-[var(--h-band)] overflow-hidden">
           <div
             className={[
               'h-full rounded-full transition-all duration-300',
-              activeInfo.state === 'fried'
-                ? 'bg-[var(--h-accent)]'
-                : activeInfo.state === 'recovering'
+              isHeatMode
+                ? activeHeat.tier === 'gold'
                   ? 'bg-[var(--h-gold)]'
-                  : 'bg-[var(--h-done-accent)]',
+                  : activeHeat.tier === 'crimson'
+                    ? 'bg-[var(--h-accent)]'
+                    : activeHeat.tier === 'bronze'
+                      ? 'bg-[#B87333]'
+                      : 'bg-[var(--h-rule-strong)]'
+                : activeInfo.state === 'fried'
+                  ? 'bg-[var(--h-accent)]'
+                  : activeInfo.state === 'recovering'
+                    ? 'bg-[var(--h-gold)]'
+                    : 'bg-[var(--h-done-accent)]',
             ].join(' ')}
-            style={{ width: `${activeInfo.integrityPct}%` }}
+            style={{
+              width: `${isHeatMode ? Math.min(100, Math.max(activeHeat.sets > 0 ? 8 : 0, activeHeat.sharePct * 2.5)) : activeInfo.integrityPct}%`,
+            }}
           />
         </div>
 
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <p className="font-sans text-[12px] text-[var(--h-muted)] leading-snug">
-            {activeInfo.recentSets72h > 0 ? (
+            {isHeatMode ? (
+              activeHeat.sets > 0 ? (
+                <>
+                  <strong className="font-mono text-[var(--h-ink)] font-semibold tabular-nums">
+                    {formatVolume(activeHeat.volumeKg)}
+                  </strong>{' '}
+                  ·{' '}
+                  <span className="font-mono text-[11px] tabular-nums">
+                    {activeHeat.sets} {activeHeat.sets === 1 ? 'set' : 'sets'}
+                  </span>{' '}
+                  in last {heatData.days}d
+                </>
+              ) : (
+                <>
+                  <strong className="text-[var(--h-accent)] font-semibold">
+                    Untouched in {heatData.days}d
+                  </strong>{' '}
+                  — the Oracle is watching
+                </>
+              )
+            ) : activeInfo.recentSets72h > 0 ? (
               <>
                 <strong className="text-[var(--h-ink)] font-semibold">
                   {formatHoursAgo(activeInfo.hoursSinceTrained)}
@@ -546,25 +866,40 @@ export function MarbleIntegrityMap({
               onClick={() => {
                 playForgeSound('forgeStart');
                 triggerForgeHaptic('tap');
-                onStartMuscleLabour(activeInfo.muscle);
+                onStartMuscleLabour(selectedMuscle);
               }}
               className="min-h-8 px-3 py-1 rounded-xl bg-[var(--h-accent)] hover:bg-[var(--h-accent-hover)] text-[var(--h-accent-ink)] font-sans text-[12px] font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer shrink-0"
             >
               <ForgedAnvilIcon className="w-3.5 h-3.5 shrink-0" />
-              Forge {activeInfo.muscle}
+              Forge {selectedMuscle}
             </button>
           )}
         </div>
       </div>
 
-      {/* Fresh Recommendation Footer */}
-      {report.recommendedMuscles.length > 0 && report.recentLabours72h > 0 && (
-        <p className="font-sans text-[12px] text-[var(--h-muted)]">
-          Primed today:{' '}
-          <strong className="font-sans text-[12px] font-semibold text-[var(--h-ink)]">
-            {report.recommendedMuscles.join(' · ')}
-          </strong>
-        </p>
+      {/* Mode-Aware Footer Summary */}
+      {isHeatMode ? (
+        heatData.coldMuscles.length > 0 && (
+          <p className="font-sans text-[12px] text-[var(--h-muted)]">
+            Cold stone ({heatData.days}d):{' '}
+            <strong className="font-sans text-[12px] font-semibold text-[var(--h-ink)]">
+              {heatData.coldMuscles.slice(0, 5).join(' · ')}
+              {heatData.coldMuscles.length > 5
+                ? ` +${heatData.coldMuscles.length - 5}`
+                : ''}
+            </strong>
+          </p>
+        )
+      ) : (
+        report.recommendedMuscles.length > 0 &&
+        report.recentLabours72h > 0 && (
+          <p className="font-sans text-[12px] text-[var(--h-muted)]">
+            Primed today:{' '}
+            <strong className="font-sans text-[12px] font-semibold text-[var(--h-ink)]">
+              {report.recommendedMuscles.join(' · ')}
+            </strong>
+          </p>
+        )
       )}
     </section>
   );

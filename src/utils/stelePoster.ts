@@ -9,7 +9,7 @@ import {
   formatWorkoutDuration,
 } from './workoutMath';
 
-export type PosterFinish = 'bone' | 'obsidian' | 'sticker';
+export type PosterFinish = 'bone' | 'obsidian' | 'crimson' | 'sticker';
 
 export interface TonnageComparison {
   headline: string;
@@ -386,6 +386,7 @@ export function renderStelePosterDataUrl(
 
   const isSticker = finish === 'sticker';
   const isBone = finish === 'bone';
+  const isCrimson = finish === 'crimson';
   const pal = isSticker
     ? {
         bg: 'transparent',
@@ -420,22 +421,39 @@ export function renderStelePosterDataUrl(
           goldBorder: '#d2b278',
           muscleIdle: '#dfd5ca',
         }
-      : {
-          bg: '#161315',
-          surface: '#211d1f',
-          band: '#120f11',
-          ink: '#f2ece6',
-          inkBody: '#d9cfc8',
-          muted: '#9b8f89',
-          rule: '#362f33',
-          ruleStrong: '#52474d',
-          accent: '#eb2d44',
-          accentInk: '#f7f3ee',
-          gold: '#dda952',
-          goldBg: '#2b2215',
-          goldBorder: '#6e552c',
-          muscleIdle: '#302a2d',
-        };
+      : isCrimson
+        ? {
+            bg: '#2A090F',
+            surface: '#3B0F17',
+            band: '#1E060A',
+            ink: '#FAF3E8',
+            inkBody: '#EBDCD0',
+            muted: '#D3B09F',
+            rule: '#5B1F2A',
+            ruleStrong: '#8E3947',
+            accent: '#F0BC4E',
+            accentInk: '#1F070A',
+            gold: '#F0BC4E',
+            goldBg: '#46161E',
+            goldBorder: '#B78930',
+            muscleIdle: '#511A24',
+          }
+        : {
+            bg: '#161315',
+            surface: '#211d1f',
+            band: '#120f11',
+            ink: '#f2ece6',
+            inkBody: '#d9cfc8',
+            muted: '#9b8f89',
+            rule: '#362f33',
+            ruleStrong: '#52474d',
+            accent: '#eb2d44',
+            accentInk: '#f7f3ee',
+            gold: '#dda952',
+            goldBg: '#2b2215',
+            goldBorder: '#6e552c',
+            muscleIdle: '#302a2d',
+          };
 
   if (isSticker) {
     // True alpha-transparent PNG for overlaying on gym photos in IG Stories
@@ -444,37 +462,37 @@ export function renderStelePosterDataUrl(
     ctx.shadowBlur = 16;
     ctx.shadowOffsetY = 3;
   } else {
-    // 1. Stone / Obsidian Background + Procedural Marble Texture
+    // 1. Stone / Obsidian / Blood & Gold Background + Procedural Marble Texture
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, W, H);
+    if (isCrimson) {
+      const vig = ctx.createRadialGradient(W * 0.5, H * 0.25, 80, W * 0.5, H * 0.5, H * 0.72);
+      vig.addColorStop(0, 'rgba(153, 27, 34, 0.48)');
+      vig.addColorStop(1, 'rgba(18, 4, 7, 0.52)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+    }
     drawStoneTexture(ctx, W, H, isBone);
 
     // Outer museum architectural frame
-    ctx.strokeStyle = pal.ruleStrong;
+    ctx.strokeStyle = isCrimson ? pal.goldBorder : pal.ruleStrong;
     ctx.lineWidth = 4;
     ctx.strokeRect(36, 36, W - 72, H - 72);
 
-    // Top crimson heritage bar & bottom gold footer rule
+    // Top heritage bar & bottom gold footer rule
     ctx.fillStyle = pal.accent;
     ctx.fillRect(36, 36, W - 72, 14);
     ctx.fillStyle = pal.gold;
     ctx.fillRect(36, H - 48, W - 72, 12);
 
     // Authentic Greek Meander border band inside top & bottom frame
-    drawGreekMeanderLine(
-      ctx,
-      64,
-      62,
-      W - 128,
-      isBone ? 'rgba(158, 107, 20, 0.35)' : 'rgba(221, 169, 82, 0.32)',
-    );
-    drawGreekMeanderLine(
-      ctx,
-      64,
-      H - 72,
-      W - 128,
-      isBone ? 'rgba(158, 107, 20, 0.35)' : 'rgba(221, 169, 82, 0.32)',
-    );
+    const meanderColor = isBone
+      ? 'rgba(158, 107, 20, 0.35)'
+      : isCrimson
+        ? 'rgba(240, 188, 78, 0.44)'
+        : 'rgba(221, 169, 82, 0.32)';
+    drawGreekMeanderLine(ctx, 64, 62, W - 128, meanderColor);
+    drawGreekMeanderLine(ctx, 64, H - 72, W - 128, meanderColor);
   }
 
   const PAD = 82;

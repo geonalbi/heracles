@@ -38,6 +38,7 @@ import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { AvatarCropModal } from '../../components/AvatarCropModal';
 import { Button } from '../../components/Button';
 import { CrestPickerModal } from '../../components/CrestPickerModal';
+import { FoilCard } from '../../components/FoilCard';
 import { HeraclesLogo } from '../../components/HeraclesLogo';
 import {
   HeraclesSelect,
@@ -45,11 +46,16 @@ import {
 } from '../../components/HeraclesSelect';
 import { Modal } from '../../components/Modal';
 import {
+  OlympianRankBadge,
+  OlympianRankCrest,
+} from '../../components/OlympianRankBadge';
+import {
   SocialLinksPicker,
   type PendingSocialDraft,
   type SocialCommitResult,
 } from '../../components/SocialLinksPicker';
 import { UserAvatar } from '../../components/UserAvatar';
+import { computeOlympianRank } from '../../utils/olympianRank';
 import {
   formatChampionRole,
   formatHeightCm,
@@ -175,6 +181,24 @@ export function MyAccountView({
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [medallionOpen, setMedallionOpen] = useState(false);
+
+  const athletePassport = useMemo(() => {
+    const totalTonnage = completedWorkouts.reduce(
+      (sum, w) => sum + calculateWorkoutVolume(w),
+      0,
+    );
+    const prMap = buildHistoricalPRSummaryMap(completedWorkouts);
+    let totalPRMedals = 0;
+    for (const summary of prMap.values()) {
+      totalPRMedals += summary.totalMedals;
+    }
+    return {
+      totalTonnage,
+      totalPRMedals,
+      rank: computeOlympianRank(totalTonnage),
+    };
+  }, [completedWorkouts]);
 
   // Privacy / secret ID-code state
   const [visibilityBusy, setVisibilityBusy] = useState(false);
@@ -594,8 +618,12 @@ export function MyAccountView({
 
   return (
     <div className="safe-x py-5 space-y-4 pb-10">
-      {/* Athlete Hero Card */}
-      <section className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-5 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      {/* Athlete Hero Card with Interactive Gold-Foil Collector Sheen */}
+      <FoilCard
+        maxTilt={3}
+        className="bento-card rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)]"
+      >
+      <section className="p-5 space-y-4">
         <div className="flex items-center gap-4 min-w-0">
           <div className="relative shrink-0">
             <UserAvatar
@@ -657,48 +685,41 @@ export function MyAccountView({
         </div>
 
         {/* Athlete Passport Stats */}
-        {(() => {
-          const totalTonnage = completedWorkouts.reduce(
-            (sum, w) => sum + calculateWorkoutVolume(w),
-            0,
-          );
-          const prMap = buildHistoricalPRSummaryMap(completedWorkouts);
-          let totalPRMedals = 0;
-          for (const summary of prMap.values()) {
-            totalPRMedals += summary.totalMedals;
-          }
-          return (
-            <div
-              id="agora-athlete-passport"
-              className="grid grid-cols-3 gap-2"
-            >
-              <div className="px-3 py-2.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule-soft)] text-center">
-                <p className="font-mono text-base font-bold tabular-nums text-[var(--h-ink)] leading-tight">
-                  {completedWorkouts.length}
-                </p>
-                <p className="font-sans text-[10px] font-semibold uppercase tracking-wider text-[var(--h-muted)] mt-0.5">
-                  Labours
-                </p>
-              </div>
-              <div className="px-3 py-2.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule-soft)] text-center">
-                <p className="font-mono text-base font-bold tabular-nums text-[var(--h-ink)] leading-tight truncate">
-                  {formatVolume(totalTonnage)}
-                </p>
-                <p className="font-sans text-[10px] font-semibold uppercase tracking-wider text-[var(--h-muted)] mt-0.5">
-                  Tonnage
-                </p>
-              </div>
-              <div className="px-3 py-2.5 rounded-xl bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-center">
-                <p className="font-mono text-base font-bold tabular-nums text-[var(--h-gold-ink)] leading-tight">
-                  {totalPRMedals}
-                </p>
-                <p className="font-sans text-[10px] font-semibold uppercase tracking-wider text-[var(--h-gold-ink)]/85 mt-0.5">
-                  PR Medals
-                </p>
-              </div>
-            </div>
-          );
-        })()}
+        <div
+          id="agora-athlete-passport"
+          className="grid grid-cols-3 gap-2"
+        >
+          <div className="px-3 py-2.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule-soft)] text-center">
+            <p className="font-mono text-base font-bold tabular-nums text-[var(--h-ink)] leading-tight">
+              {completedWorkouts.length}
+            </p>
+            <p className="font-sans text-[10px] font-semibold uppercase tracking-wider text-[var(--h-muted)] mt-0.5">
+              Labours
+            </p>
+          </div>
+          <div className="px-3 py-2.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule-soft)] text-center">
+            <p className="font-mono text-base font-bold tabular-nums text-[var(--h-ink)] leading-tight truncate">
+              {formatVolume(athletePassport.totalTonnage)}
+            </p>
+            <p className="font-sans text-[10px] font-semibold uppercase tracking-wider text-[var(--h-muted)] mt-0.5">
+              Tonnage
+            </p>
+          </div>
+          <div className="px-3 py-2.5 rounded-xl bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-center">
+            <p className="font-mono text-base font-bold tabular-nums text-[var(--h-gold-ink)] leading-tight">
+              {athletePassport.totalPRMedals}
+            </p>
+            <p className="font-sans text-[10px] font-semibold uppercase tracking-wider text-[var(--h-gold-ink)]/85 mt-0.5">
+              PR Medals
+            </p>
+          </div>
+        </div>
+
+        {/* Evolving Olympian Rank Medallion & Progress */}
+        <OlympianRankBadge
+          totalVolumeKg={athletePassport.totalTonnage}
+          variant="progress"
+        />
 
         {/* Champion Epithet Ribbon */}
         <div
@@ -719,9 +740,9 @@ export function MyAccountView({
           </div>
         </div>
 
-        {/* Photo Actions + Quick Friend Code Copy */}
+        {/* Photo Actions + Medallion + Quick Friend Code Copy */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--h-rule-soft)]">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center flex-wrap gap-1.5">
             <button
               id="account-photo-gallery-btn"
               type="button"
@@ -741,6 +762,18 @@ export function MyAccountView({
             >
               <Camera className="w-3.5 h-3.5 text-[var(--h-accent)]" />
               Camera
+            </button>
+            <button
+              id="account-open-medallion-btn"
+              type="button"
+              onClick={() => {
+                playForgeSound('seal');
+                setMedallionOpen(true);
+              }}
+              className="min-h-8 px-3 rounded-full border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] hover:border-[var(--h-gold)] active:scale-95 transition-all font-sans text-[12px] font-semibold text-[var(--h-gold-ink)] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[var(--h-gold)]" />
+              Medallion
             </button>
             {user.avatarUrl && (
               <button
@@ -779,6 +812,7 @@ export function MyAccountView({
           </p>
         )}
       </section>
+      </FoilCard>
 
       {/* Grouped Native Settings List */}
       <section className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] divide-y divide-[var(--h-rule-soft)] overflow-hidden">
@@ -1786,6 +1820,102 @@ export function MyAccountView({
         provider={setupModalProvider}
         onClose={() => setSetupModalProvider(null)}
       />
+
+      <Modal
+        id="champion-medallion-modal"
+        open={medallionOpen}
+        onClose={() => setMedallionOpen(false)}
+        title="Champion Medallion"
+        subtitle="Drag or tilt to catch the gold foil"
+        maxHeightClass="max-h-[88dvh]"
+      >
+        <div className="space-y-4">
+          <FoilCard
+            maxTilt={7}
+            className="rounded-3xl border border-[#C69B3A]/60 bg-gradient-to-br from-[#23191B] via-[#171214] to-[#2B1F11] text-[#FAF4EA] p-5 shadow-2xl shadow-black/40"
+          >
+            <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/10">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-7 h-7 rounded-lg overflow-hidden border border-[#D4AF37]/40 shrink-0 block">
+                  <HeraclesLogo size={28} framed />
+                </span>
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#E6BC5A] truncate">
+                  HERACLES // OLYMPIAN PASS
+                </span>
+              </div>
+              <span className="font-mono text-[10px] font-bold text-[#E6BC5A] px-2 py-0.5 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/12 shrink-0">
+                TIER {athletePassport.rank.tier.roman}
+              </span>
+            </div>
+
+            <div className="py-5 flex flex-col items-center text-center space-y-3">
+              <div className="relative">
+                <UserAvatar
+                  src={user.avatarUrl}
+                  name={user.displayName}
+                  role={user.role}
+                  status={user.status}
+                  size={80}
+                  ring
+                />
+                <span className="absolute -bottom-2 -right-2 drop-shadow-lg">
+                  <OlympianRankCrest tier={athletePassport.rank.tier} size={34} />
+                </span>
+              </div>
+
+              <div className="space-y-0.5">
+                <h3 className="font-display text-xl font-extrabold tracking-[-0.015em] text-[#FFFBF4]">
+                  {user.displayName}
+                </h3>
+                <p className="font-mono text-[11px] text-[#C8B9AE]">
+                  @{user.username} · {athletePassport.rank.tier.name}
+                </p>
+              </div>
+
+              <div className="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-[#D4AF37]/30">
+                <span className="font-mono text-[9.5px] font-bold uppercase tracking-widest text-[#E6BC5A] block">
+                  {championTitle.badge}
+                </span>
+                <p className="font-display text-sm font-extrabold text-[#FFF9EE] mt-0.5 break-words">
+                  &ldquo;{championTitle.title}&rdquo;
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/10 text-center">
+              <div className="px-2 py-2 rounded-xl bg-white/5">
+                <p className="font-mono text-sm font-bold tabular-nums text-[#FFFBF4]">
+                  {completedWorkouts.length}
+                </p>
+                <p className="font-mono text-[9px] uppercase tracking-wider text-[#B8A89E]">
+                  Labours
+                </p>
+              </div>
+              <div className="px-2 py-2 rounded-xl bg-white/5">
+                <p className="font-mono text-sm font-bold tabular-nums text-[#F4C259] truncate">
+                  {formatVolume(athletePassport.totalTonnage)}
+                </p>
+                <p className="font-mono text-[9px] uppercase tracking-wider text-[#B8A89E]">
+                  Tonnage
+                </p>
+              </div>
+              <div className="px-2 py-2 rounded-xl bg-white/5">
+                <p className="font-mono text-sm font-bold tabular-nums text-[#FFFBF4]">
+                  {athletePassport.totalPRMedals}
+                </p>
+                <p className="font-mono text-[9px] uppercase tracking-wider text-[#B8A89E]">
+                  PR Medals
+                </p>
+              </div>
+            </div>
+          </FoilCard>
+
+          <OlympianRankBadge
+            totalVolumeKg={athletePassport.totalTonnage}
+            variant="progress"
+          />
+        </div>
+      </Modal>
 
       <AppleUnderConstructionModal
         open={appleConstructionOpen}

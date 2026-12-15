@@ -2,6 +2,7 @@ import { ChevronRight, Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import { ForgeMosaicGrid } from '../../components/ForgeMosaicGrid';
 import {
   CarvedSteleIcon,
   LaurelMedalIcon,
@@ -119,6 +120,10 @@ export function WorkoutHistoryView({
         </div>
       ) : (
         <>
+          <div className="px-4 pt-4">
+            <ForgeMosaicGrid workouts={workouts} />
+          </div>
+
           <div
             className="p-4 space-y-5"
             aria-label="Completed labours list"

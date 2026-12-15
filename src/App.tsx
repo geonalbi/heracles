@@ -31,7 +31,12 @@ import { OnboardingWizardView } from './features/onboarding/OnboardingWizardView
 import { WelcomeGateView } from './features/onboarding/WelcomeGateView';
 import { ReportsView } from './features/reports/ReportsView';
 import { ActiveWorkoutView } from './features/workouts/ActiveWorkoutView';
+import {
+  LabourVictoryModal,
+  type LabourVictoryData,
+} from './features/workouts/LabourVictoryModal';
 import { RestTimerSheet } from './features/workouts/RestTimerSheet';
+import { StelePosterModal } from './features/workouts/StelePosterModal';
 import { useRestTimer } from './features/workouts/useRestTimer';
 import { WorkoutHistoryView } from './features/workouts/WorkoutHistoryView';
 import {
@@ -72,6 +77,7 @@ import {
   markDailyRoastDismissed,
   type OracleRoast,
 } from './utils/oracleRoast';
+import { evaluateSessionPRs } from './utils/personalRecords';
 import {
   applyThemeToDocument,
   loadSavedTheme,
@@ -80,6 +86,7 @@ import {
 } from './utils/theme';
 import {
   buildLastPerformanceMap,
+  calculateWorkoutVolume,
   createId,
   formatTimerSeconds,
   sanitizeWorkoutForFinish,
@@ -239,6 +246,9 @@ export default function App() {
   const [restSheetOpen, setRestSheetOpen] = useState(false);
   const [crestPickerOpen, setCrestPickerOpen] = useState(false);
   const [roastDismissed, setRoastDismissed] = useState(false);
+  const [victoryData, setVictoryData] = useState<LabourVictoryData | null>(null);
+  const [victoryPosterWorkout, setVictoryPosterWorkout] =
+    useState<WorkoutSession | null>(null);
 
   const reportError = useCallback((err: unknown, fallbackMessage: string) => {
     const message =
@@ -701,9 +711,22 @@ export default function App() {
         }
       }
 
+      const previousLifetimeVolumeKg = completedWorkouts.reduce(
+        (sum, w) => sum + calculateWorkoutVolume(w),
+        0,
+      );
+      const sessionVol = calculateWorkoutVolume(sanitized);
+      const prSummary = evaluateSessionPRs(sanitized, completedWorkouts);
+
       setCompletedWorkouts((prev) => [sanitized, ...prev]);
       setActiveWorkout(null);
       skipRestTimer(true);
+      setVictoryData({
+        workout: sanitized,
+        previousLifetimeVolumeKg,
+        newLifetimeVolumeKg: previousLifetimeVolumeKg + sessionVol,
+        prSummary,
+      });
       setTab('history');
       void refreshSystemStats();
       return true;
@@ -1389,6 +1412,38 @@ export default function App() {
           onClose={() => setCrestPickerOpen(false)}
         />
 
+        {/* Cinematic Labour Sealed Victory Stele */}
+        <LabourVictoryModal
+          victory={victoryData}
+          onClose={() => setVictoryData(null)}
+          onViewStele={() => {
+            setVictoryData(null);
+            setTab('history');
+          }}
+          onCarveStory={(workout) => {
+            setVictoryData(null);
+            setVictoryPosterWorkout(workout);
+          }}
+        />
+
+        {/* Post-Victory IG Story Poster Sheet */}
+        <StelePosterModal
+          open={Boolean(victoryPosterWorkout)}
+          onClose={() => setVictoryPosterWorkout(null)}
+          workout={victoryPosterWorkout}
+          prSummary={
+            victoryPosterWorkout
+              ? evaluateSessionPRs(
+                  victoryPosterWorkout,
+                  completedWorkouts.filter((w) => w.id !== victoryPosterWorkout.id),
+                )
+              : undefined
+          }
+          championName={currentUser?.displayName}
+          championEpithet={championEpithet}
+          gender={championGender}
+        />
+
         {/* Daily Atlas & Stele Oracle Roast Pop-up */}
         {(() => {
           const scopeId = currentUser?.id ?? 'guest';
@@ -1396,6 +1451,8 @@ export default function App() {
             !loading &&
             splashDismissed &&
             !activeWorkout &&
+            !victoryData &&
+            !victoryPosterWorkout &&
             !roastDismissed &&
             !hasDismissedDailyRoast(scopeId)
               ? evaluateOracleRoast(completedWorkouts, championGender)

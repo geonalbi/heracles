@@ -1,6 +1,7 @@
 import { Check, Download, Share2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
+import { FoilCard } from '../../components/FoilCard';
 import { Modal } from '../../components/Modal';
 import type { ChampionGender } from '../../types/auth';
 import type { WorkoutSession } from '../../types/fitness';
@@ -153,8 +154,8 @@ export function StelePosterModal({
       }
     >
       <div className="space-y-3.5">
-        {/* Finish Switcher: Bone Marble / Obsidian / Transparent IG Sticker */}
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-xl border border-[var(--h-rule)] bg-[var(--h-band)]">
+        {/* Finish Switcher: Bone Marble / Obsidian / Blood & Gold / IG Sticker */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl border border-[var(--h-rule)] bg-[var(--h-band)]">
           <button
             id="poster-finish-bone"
             type="button"
@@ -163,7 +164,7 @@ export function StelePosterModal({
               setFinish('bone');
             }}
             className={[
-              'py-2 px-1.5 rounded-lg font-sans text-[12px] font-semibold transition-all cursor-pointer',
+              'py-2 px-1.5 rounded-lg font-sans text-[11.5px] font-semibold transition-all cursor-pointer',
               finish === 'bone'
                 ? 'bg-[var(--h-surface)] text-[var(--h-ink)] shadow-sm border border-[var(--h-rule)]'
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
@@ -179,13 +180,29 @@ export function StelePosterModal({
               setFinish('obsidian');
             }}
             className={[
-              'py-2 px-1.5 rounded-lg font-sans text-[12px] font-semibold transition-all cursor-pointer',
+              'py-2 px-1.5 rounded-lg font-sans text-[11.5px] font-semibold transition-all cursor-pointer',
               finish === 'obsidian'
                 ? 'bg-[var(--h-ink)] text-[var(--h-canvas)] shadow-sm'
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
             ].join(' ')}
           >
             Obsidian
+          </button>
+          <button
+            id="poster-finish-crimson"
+            type="button"
+            onClick={() => {
+              playForgeSound('click');
+              setFinish('crimson');
+            }}
+            className={[
+              'py-2 px-1.5 rounded-lg font-sans text-[11.5px] font-semibold transition-all cursor-pointer',
+              finish === 'crimson'
+                ? 'bg-[#6B121B] text-[#F4C259] shadow-sm border border-[#B78930]'
+                : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+            ].join(' ')}
+          >
+            Blood &amp; Gold
           </button>
           <button
             id="poster-finish-sticker"
@@ -195,7 +212,7 @@ export function StelePosterModal({
               setFinish('sticker');
             }}
             className={[
-              'py-2 px-1.5 rounded-lg font-sans text-[12px] font-semibold transition-all cursor-pointer',
+              'py-2 px-1.5 rounded-lg font-sans text-[11.5px] font-semibold transition-all cursor-pointer',
               finish === 'sticker'
                 ? 'bg-[var(--h-gold)] text-[#1a1308] shadow-sm'
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
@@ -223,7 +240,7 @@ export function StelePosterModal({
           </div>
         )}
 
-        {/* High-Res 9:16 Poster Preview */}
+        {/* High-Res 9:16 Interactive Foil Poster Preview */}
         <div
           className={[
             'flex flex-col items-center justify-center rounded-2xl border border-[var(--h-rule)] p-3.5 gap-2.5',
@@ -233,12 +250,17 @@ export function StelePosterModal({
           ].join(' ')}
         >
           {posterDataUrl ? (
-            <img
-              id="stele-poster-preview-img"
-              src={posterDataUrl}
-              alt={`HERACLES Stele Story Poster for ${workout.title}`}
-              className="w-full max-w-[260px] aspect-[9/16] object-contain rounded-xl shadow-xl shadow-black/30 border border-[var(--h-rule-strong)]"
-            />
+            <FoilCard
+              maxTilt={6}
+              className="w-full max-w-[260px] rounded-xl shadow-xl shadow-black/30 border border-[var(--h-rule-strong)]"
+            >
+              <img
+                id="stele-poster-preview-img"
+                src={posterDataUrl}
+                alt={`HERACLES Stele Story Poster for ${workout.title}`}
+                className="w-full aspect-[9/16] object-contain block"
+              />
+            </FoilCard>
           ) : (
             <div className="w-full max-w-[260px] aspect-[9/16] flex items-center justify-center font-sans text-[12px] text-[var(--h-muted)]">
               Rendering preview...

@@ -1,5 +1,6 @@
 import { Check, Copy, Crown, Flame } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { ForgeMosaicGrid } from '../../components/ForgeMosaicGrid';
 import { MarbleIntegrityMap } from '../../components/MarbleIntegrityMap';
 import { OracleRoastModal } from '../../components/OracleRoastModal';
 import type { ChampionGender } from '../../types/auth';
@@ -265,12 +266,18 @@ export function ReportsView({
         />
       )}
 
-      {/* 72-Hour Marble Integrity Muscle Recovery Statue Map */}
+      {/* 12-Week Forge Mosaic Consistency Grid */}
+      <div className="safe-x pt-4 pb-3 border-t border-[var(--h-rule)] bg-[var(--h-canvas)]">
+        <ForgeMosaicGrid workouts={workouts} />
+      </div>
+
+      {/* Anatomical Heat Map & 72h Marble Integrity Statue */}
       <div className="border-t border-[var(--h-rule)]">
         <MarbleIntegrityMap
           completedWorkouts={workouts}
           onStartMuscleLabour={onStartMuscleLabour}
           compact
+          defaultMode="heat7"
         />
       </div>
 

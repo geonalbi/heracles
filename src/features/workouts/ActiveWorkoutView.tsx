@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  Flame,
   Plus,
   Share2,
   Sparkles,
@@ -32,6 +33,7 @@ import type {
 } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { playForgeSound } from '../../utils/forgeAudio';
+import { computeWeeklyStreak } from '../../utils/forgeStreak';
 import { triggerForgeHaptic } from '../../utils/haptics';
 import { computeMarbleIntegrity } from '../../utils/muscleRecovery';
 import {
@@ -122,6 +124,24 @@ export function ActiveWorkoutView({
     () => computeMarbleIntegrity(completedWorkouts),
     [completedWorkouts],
   );
+  const weeklyStreak = useMemo(
+    () => computeWeeklyStreak(completedWorkouts),
+    [completedWorkouts],
+  );
+  const sessionBenchmarks = useMemo(() => {
+    const vols = completedWorkouts
+      .map((w) => calculateWorkoutVolume(w))
+      .filter((v) => v > 0);
+    if (vols.length === 0) {
+      return { avgKg: 3500, bestKg: 0, hasHistory: false };
+    }
+    const sum = vols.reduce((acc, v) => acc + v, 0);
+    return {
+      avgKg: Math.max(500, Math.round(sum / vols.length)),
+      bestKg: Math.max(...vols),
+      hasHistory: true,
+    };
+  }, [completedWorkouts]);
   const startedAt = activeWorkout?.startedAt ?? null;
 
   useEffect(() => {
@@ -205,9 +225,32 @@ export function ActiveWorkoutView({
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="font-sans text-[11px] font-semibold text-[var(--h-muted)] block">
-                  Marble Readiness
-                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-sans text-[11px] font-semibold text-[var(--h-muted)]">
+                    Marble Readiness
+                  </span>
+                  <span
+                    id="launcher-streak-torch"
+                    className={[
+                      'inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-mono text-[10px] font-bold tabular-nums',
+                      weeklyStreak.currentWeeks > 0
+                        ? 'bg-[var(--h-gold-bg)] border-[var(--h-gold-border)] text-[var(--h-gold-ink)]'
+                        : 'bg-[var(--h-band)] border-[var(--h-rule-soft)] text-[var(--h-muted)]',
+                    ].join(' ')}
+                  >
+                    <Flame
+                      className={[
+                        'w-3 h-3 shrink-0',
+                        weeklyStreak.currentWeeks > 0
+                          ? 'text-[var(--h-accent)] fill-[var(--h-gold)]'
+                          : 'text-[var(--h-faint)]',
+                      ].join(' ')}
+                    />
+                    {weeklyStreak.currentWeeks > 0
+                      ? `${weeklyStreak.currentWeeks}w`
+                      : 'Ignite'}
+                  </span>
+                </div>
                 <span className="font-sans text-xs font-bold text-[var(--h-gold)] truncate block mt-0.5">
                   {currentUser ? championEpithet : 'HERACLES Forge'}
                 </span>
@@ -635,37 +678,98 @@ export function ActiveWorkoutView({
         </div>
 
         {/* Clean 3-Stat Live Telemetry Strip */}
-        <div className="grid grid-cols-3 divide-x divide-[var(--h-rule-soft)] bg-[var(--h-canvas)]">
-          <div className="px-3 py-2">
-            <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
-              Forge Time
-            </span>
-            <span className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums">
-              {formatTimerSeconds(elapsedSec)}
-            </span>
-          </div>
+        {(() => {
+          const heatRatio =
+            sessionBenchmarks.avgKg > 0
+              ? totalVolume / sessionBenchmarks.avgKg
+              : 0;
+          const heatPct = Math.min(100, Math.round(heatRatio * 100));
+          const isPeak =
+            sessionBenchmarks.hasHistory &&
+            sessionBenchmarks.bestKg > 0 &&
+            totalVolume > sessionBenchmarks.bestKg;
+          const isMolten = isPeak || heatRatio >= 1;
+          const isCrimson = !isMolten && heatRatio >= 0.55;
+          const heatBarGradient = isMolten
+            ? 'linear-gradient(90deg, #B87333 0%, #D91E36 45%, #F4C259 100%)'
+            : isCrimson
+              ? 'linear-gradient(90deg, #B87333 0%, #D91E36 100%)'
+              : 'linear-gradient(90deg, #8D531C 0%, #C68642 100%)';
 
-          <div className="px-3 py-2">
-            <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
-              Tonnage
-            </span>
-            <RollingNumber
-              value={totalVolume}
-              formatter={formatVolume}
-              className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums truncate block"
-            />
-          </div>
+          return (
+            <>
+              <div className="grid grid-cols-3 divide-x divide-[var(--h-rule-soft)] bg-[var(--h-canvas)]">
+                <div className="px-3 py-2">
+                  <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
+                    Forge Time
+                  </span>
+                  <span className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums">
+                    {formatTimerSeconds(elapsedSec)}
+                  </span>
+                </div>
 
-          <div className="px-3 py-2">
-            <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
-              Sets
-            </span>
-            <span className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums">
-              <RollingNumber value={completedSetsCount} />
-              <span className="text-[var(--h-muted)]">/{totalSetsCount}</span>
-            </span>
-          </div>
-        </div>
+                <div className="px-3 py-2">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-sans text-[11px] font-medium text-[var(--h-muted)]">
+                      Tonnage
+                    </span>
+                    {totalVolume > 0 && (
+                      <span
+                        className={[
+                          'font-mono text-[9.5px] font-bold tabular-nums',
+                          isMolten
+                            ? 'text-[var(--h-gold)]'
+                            : isCrimson
+                              ? 'text-[var(--h-accent)]'
+                              : 'text-[#B87333]',
+                        ].join(' ')}
+                      >
+                        {isPeak
+                          ? 'PEAK'
+                          : isMolten
+                            ? 'MOLTEN'
+                            : `${heatPct}%`}
+                      </span>
+                    )}
+                  </div>
+                  <RollingNumber
+                    value={totalVolume}
+                    formatter={formatVolume}
+                    className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums truncate block"
+                  />
+                </div>
+
+                <div className="px-3 py-2">
+                  <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
+                    Sets
+                  </span>
+                  <span className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums">
+                    <RollingNumber value={completedSetsCount} />
+                    <span className="text-[var(--h-muted)]">/{totalSetsCount}</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Razor-Thin Live Forge Heat Bar (Bronze -> Crimson -> Molten Gold) */}
+              <div
+                id="live-forge-heat-bar"
+                aria-label={`Session forge heat ${heatPct}%`}
+                className="h-[3px] w-full bg-[var(--h-band)] overflow-hidden"
+              >
+                <div
+                  className={[
+                    'h-full transition-all duration-500 ease-out',
+                    isMolten ? 'forge-ember-pulse' : '',
+                  ].join(' ')}
+                  style={{
+                    width: `${totalVolume > 0 ? Math.max(6, heatPct) : 0}%`,
+                    background: heatBarGradient,
+                  }}
+                />
+              </div>
+            </>
+          );
+        })()}
 
         {(restTimer.status === 'running' || restTimer.status === 'paused') &&
           restTimer.durationSec > 0 && (

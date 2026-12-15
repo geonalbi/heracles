@@ -30,6 +30,7 @@ import {
   type SelectOption,
 } from '../../components/HeraclesSelect';
 import { Modal } from '../../components/Modal';
+import { OlympianRankBadge } from '../../components/OlympianRankBadge';
 import { SocialBrandIcon } from '../../components/SocialBrandIcon';
 import { UserAvatar } from '../../components/UserAvatar';
 import type {
@@ -806,6 +807,12 @@ export function UserCatalogView({
                 </p>
               ) : selectedProgress ? (
                 <>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <OlympianRankBadge
+                      totalVolumeKg={selectedProgress.totalVolumeKg}
+                      variant="pill"
+                    />
+                  </div>
                   <div className="grid grid-cols-3 border border-[var(--h-rule)] divide-x divide-[var(--h-rule)] bg-[var(--h-band)] font-mono text-[11px] tabular-nums">
                     <div className="p-2">
                       <span className="text-[8.5px] text-[var(--h-muted)] block uppercase">
