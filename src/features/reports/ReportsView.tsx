@@ -1,6 +1,7 @@
-import { Check, Copy, Crown, Flame } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ForgeMosaicGrid } from '../../components/ForgeMosaicGrid';
+import { ArchonDiademIcon, OlympianTorchIcon } from '../../components/HeraclesIcons';
 import { MarbleIntegrityMap } from '../../components/MarbleIntegrityMap';
 import { MeanderRule } from '../../components/MeanderRule';
 import { OracleRoastModal } from '../../components/OracleRoastModal';
@@ -165,7 +166,7 @@ export function ReportsView({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center flex-wrap gap-1.5 min-w-0">
               <span className="inline-flex items-center gap-1 font-sans text-xs font-semibold text-[var(--h-gold)]">
-                <Crown className="w-3.5 h-3.5 shrink-0" />
+                <ArchonDiademIcon className="w-3.5 h-3.5 shrink-0" />
                 Champion Epithet
               </span>
               <span className="px-2 py-0.5 rounded-full bg-[var(--h-gold-bg)] font-sans text-[10px] font-semibold text-[var(--h-gold)]">
@@ -180,9 +181,9 @@ export function ReportsView({
                   playForgeSound('ironTap');
                   setRoastOpen(true);
                 }}
-                className="h-8 px-2.5 rounded-full border border-[var(--h-accent-border)] bg-[var(--h-accent-soft)] hover:bg-[var(--h-accent)] text-[var(--h-accent)] hover:text-[var(--h-accent-ink)] active:scale-95 transition-all font-sans text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="h-8 px-2.5 h-btn-seal bg-[var(--h-accent-soft)] hover:bg-[var(--h-accent)] text-[var(--h-accent)] hover:text-[var(--h-accent-ink)] active:scale-95 transition-all font-sans text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
-                <Flame className="w-3.5 h-3.5 shrink-0" />
+                <OlympianTorchIcon className="w-3.5 h-3.5 shrink-0" />
                 Roast Me
               </button>
             )}

@@ -5,14 +5,12 @@ import {
   ChevronRight,
   Construction,
   Copy,
-  Crown,
   Download,
   ExternalLink,
   Eye,
   EyeOff,
   Globe,
   Image as ImageIcon,
-  KeyRound,
   Link2,
   Lock,
   LogOut,
@@ -21,11 +19,15 @@ import {
   MonitorSmartphone,
   RefreshCw,
   Save,
-  ShieldCheck,
-  Sparkles,
   Trash2,
   UserRound,
 } from 'lucide-react';
+import {
+  ArchonDiademIcon,
+  AspisShieldIcon,
+  LabyrinthKeyIcon,
+  OracleEyeIcon,
+} from '../../components/HeraclesIcons';
 import {
   useEffect,
   useMemo,
@@ -736,7 +738,7 @@ export function MyAccountView({
           id="profile-champion-title"
           className="px-3.5 py-3 rounded-xl bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] flex items-start gap-2.5"
         >
-          <Crown className="w-4 h-4 text-[var(--h-gold)] shrink-0 mt-0.5" />
+          <ArchonDiademIcon className="w-4 h-4 text-[var(--h-gold)] shrink-0 mt-0.5" />
           <div className="min-w-0 flex-1">
             <span className="font-sans text-[11px] font-semibold text-[var(--h-gold)] block">
               Champion Epithet · {championTitle.badge}
@@ -868,7 +870,7 @@ export function MyAccountView({
         >
           <div className="flex items-center gap-3 min-w-0">
             <span className="w-9 h-9 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule-soft)] flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-4 h-4 text-[var(--h-accent)]" />
+              <AspisShieldIcon className="w-4 h-4 text-[var(--h-accent)]" />
             </span>
             <div className="min-w-0">
               <span className="font-sans text-[14px] font-semibold text-[var(--h-ink)] block truncate">
@@ -1182,7 +1184,7 @@ export function MyAccountView({
                 htmlFor="profile-hobbies"
                 className="flex items-center gap-1.5 font-sans text-[12px] font-semibold text-[var(--h-muted)]"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[var(--h-gold)]" />
+                <OracleEyeIcon className="w-3.5 h-3.5 text-[var(--h-gold)]" />
                 Hobbies &amp; interests
               </label>
               <span className="font-sans text-[11px] text-[var(--h-faint)]">
@@ -1436,7 +1438,7 @@ export function MyAccountView({
               fullWidth
               disabled={pwSaving}
             >
-              <KeyRound className="w-4 h-4" />
+              <LabyrinthKeyIcon className="w-4 h-4" />
               {pwSaving
                 ? 'Updating...'
                 : 'Update Password & Revoke Other Sessions'}

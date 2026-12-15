@@ -1,7 +1,8 @@
-import { Check, Download, Share2, Sparkles } from 'lucide-react';
+import { Check, Download } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { Button } from '../../components/Button';
+import { HeraldWingIcon, OracleEyeIcon } from '../../components/HeraclesIcons';
 import { Modal } from '../../components/Modal';
 import { PolisMark } from '../../components/PolisMark';
 import type { ChampionGender, PatronPolis } from '../../types/auth';
@@ -200,7 +201,7 @@ export function StelePosterModal({
             disabled={!activeImageUrl || sharing}
             onClick={() => void handleNativeShare()}
           >
-            <Share2 className="w-4 h-4" />
+            <HeraldWingIcon className="w-4 h-4" />
             {sharing ? 'Preparing...' : 'Share Story'}
           </Button>
         </div>
@@ -239,7 +240,7 @@ export function StelePosterModal({
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
             ].join(' ')}
           >
-            <Sparkles className="w-3.5 h-3.5 text-[var(--h-muted)]" />
+            <OracleEyeIcon className="w-3.5 h-3.5 text-[var(--h-muted)]" />
             Relief Print
           </button>
         </div>
@@ -394,11 +395,12 @@ export function StelePosterModal({
                 <Button
                   id="generate-relief-print-btn"
                   variant="secondary"
+                  shape="seal"
                   size="sm"
                   disabled={reliefBusy}
                   onClick={() => void handleGenerateRelief()}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <OracleEyeIcon className="w-3.5 h-3.5" />
                   {reliefBusy
                     ? 'Carving Print...'
                     : reliefArtUrl

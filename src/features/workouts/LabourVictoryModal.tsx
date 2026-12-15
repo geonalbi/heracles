@@ -1,8 +1,10 @@
-import { ArrowRight, Share2, Trophy } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '../../components/Button';
 import {
+  AmphoraIcon,
   CarvedSteleIcon,
+  HeraldWingIcon,
   LaurelMedalIcon,
 } from '../../components/HeraclesIcons';
 import { MeanderRule } from '../../components/MeanderRule';
@@ -92,6 +94,7 @@ export function LabourVictoryModal({
           <Button
             id="victory-view-stele-btn"
             variant="secondary"
+            shape="plinth"
             className="flex-1"
             onClick={() => {
               playForgeSound('nav');
@@ -104,13 +107,14 @@ export function LabourVictoryModal({
           <Button
             id="victory-carve-story-btn"
             variant="primary"
+            shape="tabula"
             className="flex-1"
             onClick={() => {
               playForgeSound('seal');
               onCarveStory(workout);
             }}
           >
-            <Share2 className="w-4 h-4" />
+            <HeraldWingIcon className="w-4 h-4" />
             Carve Story
           </Button>
         </div>
@@ -123,7 +127,7 @@ export function LabourVictoryModal({
             {prSummary.totalMedals > 0 ? (
               <LaurelMedalIcon className="w-6 h-6 text-[var(--h-gold)]" />
             ) : (
-              <Trophy className="w-5 h-5 text-[var(--h-ink)]" />
+              <AmphoraIcon className="w-5 h-5 text-[var(--h-ink)]" />
             )}
           </div>
 

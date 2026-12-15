@@ -178,3 +178,251 @@ export function IronPlatesIcon({ className = 'w-4 h-4', ...props }: IconProps) {
     </svg>
   );
 }
+
+/** Olympian Torch — Streaks, Intensity & Forge Fire (Replaces Flame) */
+export function OlympianTorchIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M12 2.5c2.2 2.2 3 4.2 2 6.2-.7 1.3-2 1.8-2 1.8s-1.3-.5-2-1.8c-1-2-.2-4 2-6.2Z" />
+      <path d="M8.5 11.5h7l-1.3 3.5H9.8l-1.3-3.5Z" />
+      <path d="M10.5 15v6.5M13.5 15v6.5M9 21.5h6" />
+    </svg>
+  );
+}
+
+/** Bronze Sculptor's Chisel — Re-Carve Stele & Edit Codex (Replaces Pencil) */
+export function BronzeChiselIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M16.5 3.5l4 4-9.5 9.5-4.5.5.5-4.5 9.5-9.5Z" />
+      <path d="M14 6l4 4" />
+      <path d="M4 20.5h7" />
+    </svg>
+  );
+}
+
+/** Hephaestus Forge Hammer — Forge Exercise & Craft (Replaces Hammer) */
+export function ForgeHammerIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M4 6.5h9.5l2.5 2v2l-2.5 2H4v-6Z" />
+      <path d="M9 12.5v9" />
+      <path d="M16.5 4.5l3-1.5M18 8.5h3" />
+    </svg>
+  );
+}
+
+/** Panathenaic Amphora — Victory & Achievements (Replaces Trophy) */
+export function AmphoraIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M9 3.5h6v2.5l2.5 3.5c1 2 .5 5.5-1.5 8.5L15 20.5H9L8 18c-2-3-2.5-6.5-1.5-8.5L9 6V3.5Z" />
+      <path d="M9 6.5C6 6.5 5 8.5 6.5 11M15 6.5c3 0 4 2 2.5 4.5" />
+      <path d="M8 20.5h8" />
+    </svg>
+  );
+}
+
+/** Hoplite Aspis Shield — Stronghold Security & Oracle Verdict (Replaces Shield) */
+export function AspisShieldIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+    </svg>
+  );
+}
+
+/** Hermes Herald Wing — Carve Poster & Share (Replaces Share2) */
+export function HeraldWingIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M4 17c4-7 9-11 16-12-2 4-4.5 6.5-8 8l6 1c-2.5 2.5-6 3.5-10 3.5H4Z" />
+      <path d="M4 20.5h12" />
+    </svg>
+  );
+}
+
+/** Labyrinth Key — Stronghold Auth & Credentials (Replaces KeyRound) */
+export function LabyrinthKeyIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <rect x="3.5" y="7.5" width="7" height="7" />
+      <path d="M10.5 11h10v3.5h-2.5V12.5h-2.5v2" />
+    </svg>
+  );
+}
+
+/** Spartan Spearhead — Begin Labour & Launch Scroll (Replaces Play) */
+export function SpearheadIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M6 4.5L19.5 12 6 19.5l3-7.5-3-7.5Z" />
+      <path d="M9 12h6" />
+    </svg>
+  );
+}
+
+/** Delphi Oracle Eye — Oracle Verdict & Muscle Focus (Replaces Sparkles / Crosshair) */
+export function OracleEyeIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M2.5 12s3.8-6 9.5-6 9.5 6 9.5 6-3.8 6-9.5 6-9.5-6-9.5-6Z" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M12 2.5v1.5M12 20v1.5" />
+    </svg>
+  );
+}
+
+/** Olympic Bronze Discus — Codex Exercise & Load (Replaces Dumbbell) */
+export function DiscusIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M7.5 7.5l2.5 2.5M14 14l2.5 2.5" />
+    </svg>
+  );
+}
+
+/** Archon Diadem — Champion Rank & Admin (Replaces Crown) */
+export function ArchonDiademIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M3.5 16.5L5.5 7.5l4.5 4L12 5.5l2 6 4.5-4 2 9H3.5Z" />
+      <path d="M4.5 19.5h15" />
+    </svg>
+  );
+}
+
+/** Marble Sundial — Past Labours & History (Replaces History) */
+export function SundialIcon({ className = 'w-4 h-4', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path d="M4.5 13.5a7.5 7.5 0 0 1 15 0" />
+      <path d="M3 16.5h18M6 19.5h12" />
+      <path d="M12 13.5l4-5.5" />
+    </svg>
+  );
+}

@@ -1,5 +1,6 @@
-import { Crosshair, Dumbbell, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useMemo } from 'react';
+import { DiscusIcon, OracleEyeIcon } from '../../components/HeraclesIcons';
 import {
   HeraclesSelect,
   type SelectOption,
@@ -147,7 +148,7 @@ export function ExerciseFilterBar({
           presentation="sheet"
           columns={2}
           prefixLabel="Muscle"
-          icon={<Crosshair className="w-3.5 h-3.5" />}
+          icon={<OracleEyeIcon className="w-3.5 h-3.5" />}
         />
 
         <HeraclesSelect
@@ -161,7 +162,7 @@ export function ExerciseFilterBar({
           presentation="sheet"
           columns={2}
           prefixLabel="Equipment"
-          icon={<Dumbbell className="w-3.5 h-3.5" />}
+          icon={<DiscusIcon className="w-3.5 h-3.5" />}
         />
       </div>
 

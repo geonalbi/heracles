@@ -1,7 +1,8 @@
-import { ChevronRight, Dumbbell, Hammer, Plus } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import { DiscusIcon, ForgeHammerIcon } from '../../components/HeraclesIcons';
 import { MuscleGlyph } from '../../components/MuscleGlyph';
 import type { UserAccount } from '../../types/auth';
 import type {
@@ -90,10 +91,11 @@ export function ExerciseCatalogView({
         <Button
           id="open-create-exercise-btn"
           size="md"
+          shape="seal"
           onClick={() => setCreateOpen(true)}
           className="shrink-0"
         >
-          <Plus className="w-4 h-4" />
+          <ForgeHammerIcon className="w-4 h-4" />
           Forge
         </Button>
       </header>
@@ -118,12 +120,12 @@ export function ExerciseCatalogView({
       {filtered.length === 0 ? (
         <div className="p-4">
           <EmptyState
-            icon={<Dumbbell className="w-6 h-6" />}
+            icon={<DiscusIcon className="w-6 h-6" />}
             title="No Trials Found"
             description="Widen your filters or forge a custom trial inside the Heracles Codex."
             action={
-              <Button fullWidth onClick={() => setCreateOpen(true)}>
-                <Plus className="w-4 h-4" />
+              <Button fullWidth shape="seal" onClick={() => setCreateOpen(true)}>
+                <ForgeHammerIcon className="w-4 h-4" />
                 Forge Custom Trial
               </Button>
             }
@@ -155,7 +157,7 @@ export function ExerciseCatalogView({
                       </span>
                       {exercise.isCustom && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-gold-bg)] text-[var(--h-gold)] font-sans text-[10px] font-semibold shrink-0">
-                          <Hammer className="w-2.5 h-2.5 shrink-0" />
+                          <ForgeHammerIcon className="w-2.5 h-2.5 shrink-0" />
                           {forgerLabel ? `Forged by ${forgerLabel}` : 'Forged'}
                         </span>
                       )}

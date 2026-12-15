@@ -1,7 +1,9 @@
-import { Check, Pencil, Share2, Trash2 } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import {
+  BronzeChiselIcon,
+  HeraldWingIcon,
   LaurelMedalIcon,
   WaxScrollIcon,
 } from '../../components/HeraclesIcons';
@@ -135,18 +137,19 @@ export function WorkoutDetailModal({
                     className="flex-1"
                     onClick={onEdit}
                   >
-                    <Pencil className="w-4 h-4 text-[var(--h-accent)] shrink-0" />
+                    <BronzeChiselIcon className="w-4 h-4 text-[var(--h-accent)] shrink-0" />
                     Edit Labour
                   </Button>
                 )}
                 <Button
                   id="open-stele-poster-btn"
                   variant="primary"
+                  shape="plinth"
                   size="md"
                   className="flex-1"
                   onClick={() => setPosterOpen(true)}
                 >
-                  <Share2 className="w-4 h-4 shrink-0" />
+                  <HeraldWingIcon className="w-4 h-4 shrink-0" />
                   Carve Poster
                 </Button>
               </div>

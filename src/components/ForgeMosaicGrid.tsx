@@ -1,4 +1,4 @@
-import { Flame } from 'lucide-react';
+import { OlympianTorchIcon } from './HeraclesIcons';
 import { useMemo, useState } from 'react';
 import type { WorkoutSession } from '../types/fitness';
 import { playForgeSound } from '../utils/forgeAudio';
@@ -81,11 +81,11 @@ export function ForgeMosaicGrid({
               : 'bg-[var(--h-band)] border-[var(--h-rule)] text-[var(--h-muted)]',
           ].join(' ')}
         >
-          <Flame
+          <OlympianTorchIcon
             className={[
               'w-3.5 h-3.5 shrink-0',
               streak.currentWeeks > 0
-                ? 'text-[var(--h-accent)] fill-[var(--h-gold)]'
+                ? 'text-[var(--h-accent)]'
                 : 'text-[var(--h-faint)]',
             ].join(' ')}
           />

@@ -3,10 +3,12 @@ import { playForgeSound, type ForgeSound } from '../utils/forgeAudio';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
 type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
+export type ButtonShape = 'stele' | 'tabula' | 'seal' | 'plinth';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  shape?: ButtonShape;
   fullWidth?: boolean;
   sound?: ForgeSound | 'none';
   children: ReactNode;
@@ -34,15 +36,23 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-3 rounded-lg text-xs font-semibold gap-1.5',
-  md: 'min-h-11 px-4 rounded-xl text-sm font-semibold gap-2',
-  lg: 'min-h-12 px-5 rounded-xl text-[15px] font-semibold gap-2',
-  icon: 'h-11 w-11 p-0 rounded-xl',
+  sm: 'min-h-9 px-3 text-xs font-semibold gap-1.5',
+  md: 'min-h-11 px-4 text-sm font-semibold gap-2',
+  lg: 'min-h-12 px-5 text-[15px] font-semibold gap-2',
+  icon: 'h-11 w-11 p-0',
+};
+
+const SHAPE_CLASSES: Record<ButtonShape, string> = {
+  stele: 'h-btn-stele',
+  tabula: 'h-btn-tabula',
+  seal: 'h-btn-seal',
+  plinth: 'h-btn-plinth',
 };
 
 export function Button({
   variant = 'primary',
   size = 'md',
+  shape = 'stele',
   fullWidth = false,
   sound,
   className = '',
@@ -70,6 +80,7 @@ export function Button({
         'disabled:opacity-40 disabled:pointer-events-none',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
+        SHAPE_CLASSES[shape],
         fullWidth ? 'w-full' : '',
         className,
       ]

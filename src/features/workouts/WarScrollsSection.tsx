@@ -1,6 +1,6 @@
-import { ChevronDown, Play, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { WaxScrollIcon } from '../../components/HeraclesIcons';
+import { SpearheadIcon, WaxScrollIcon } from '../../components/HeraclesIcons';
 import {
   PRO_WAR_SCROLLS,
   deleteCustomWarScroll,
@@ -179,7 +179,7 @@ export function WarScrollsSection({
                       }}
                       className="h-9 px-3.5 rounded-xl bg-[var(--h-accent)] hover:bg-[var(--h-accent-hover)] text-[var(--h-accent-ink)] font-sans text-xs font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
                     >
-                      <Play className="w-3 h-3 fill-current" />
+                      <SpearheadIcon className="w-3 h-3" />
                       Start
                     </button>
 

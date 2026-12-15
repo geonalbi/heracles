@@ -1,5 +1,6 @@
-import { Check, Flame, ShieldAlert } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Button } from './Button';
+import { AspisShieldIcon, OlympianTorchIcon } from './HeraclesIcons';
 import { Modal } from './Modal';
 import type { OracleRoast } from '../utils/oracleRoast';
 
@@ -68,6 +69,7 @@ export function OracleRoastModal({
               <Button
                 id="oracle-roast-forge-btn"
                 variant="primary"
+                shape="tabula"
                 sound="forgeStart"
                 className="flex-1"
                 onClick={() => {
@@ -75,7 +77,7 @@ export function OracleRoastModal({
                   onProveItWrong(roast);
                 }}
               >
-                <Flame className="w-4 h-4" />
+                <OlympianTorchIcon className="w-4 h-4" />
                 Prove It Wrong
               </Button>
             )}
@@ -89,7 +91,7 @@ export function OracleRoastModal({
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-sans text-[11px] font-bold ${badgeTone}`}
             >
-              <ShieldAlert className="w-3 h-3 shrink-0" />
+              <AspisShieldIcon className="w-3 h-3 shrink-0" />
               {roast.badge}
             </span>
             <span className="font-mono text-[11px] font-medium text-[var(--h-muted)] tabular-nums">

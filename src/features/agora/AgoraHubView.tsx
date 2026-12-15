@@ -1,4 +1,5 @@
-import { Database, ShieldCheck, Users } from 'lucide-react';
+import { Database, Users } from 'lucide-react';
+import { AspisShieldIcon } from '../../components/HeraclesIcons';
 import type {
   AgoraSubTab,
   OAuthProviderMeta,
@@ -84,7 +85,7 @@ export function AgoraHubView({
                 : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
             ].join(' ')}
           >
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+            <AspisShieldIcon className="w-3.5 h-3.5 shrink-0" />
             Profile
           </button>
 

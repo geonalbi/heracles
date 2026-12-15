@@ -1,4 +1,4 @@
-import { ChevronRight, Play } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
@@ -6,6 +6,7 @@ import { ForgeMosaicGrid } from '../../components/ForgeMosaicGrid';
 import {
   CarvedSteleIcon,
   LaurelMedalIcon,
+  SpearheadIcon,
 } from '../../components/HeraclesIcons';
 import { MeanderRule } from '../../components/MeanderRule';
 import type { ChampionGender, PatronPolis } from '../../types/auth';
@@ -119,8 +120,8 @@ export function WorkoutHistoryView({
             title="Stele Uncarved"
             description="Complete your first labour to carve duration, tonnage, and personal records into stone."
             action={
-              <Button fullWidth onClick={onStartNewWorkout}>
-                <Play className="w-4 h-4 fill-current" />
+              <Button fullWidth shape="tabula" onClick={onStartNewWorkout}>
+                <SpearheadIcon className="w-4 h-4" />
                 Begin First Labour
               </Button>
             }

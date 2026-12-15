@@ -1,5 +1,11 @@
-import { Dumbbell, Hammer, History, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../components/Button';
+import {
+  BronzeChiselIcon,
+  DiscusIcon,
+  ForgeHammerIcon,
+  SundialIcon,
+} from '../../components/HeraclesIcons';
 import { Modal } from '../../components/Modal';
 import type { ExerciseItem, LastExercisePerformance } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
@@ -50,7 +56,7 @@ export function ExerciseDetailModal({
                   }}
                   aria-label={`Edit custom exercise ${exercise.name}`}
                 >
-                  <Pencil className="w-4 h-4 text-[var(--h-accent)]" />
+                  <BronzeChiselIcon className="w-4 h-4 text-[var(--h-accent)]" />
                   Edit Trial
                 </Button>
               )}
@@ -75,6 +81,7 @@ export function ExerciseDetailModal({
           {onAddToWorkout && (
             <Button
               variant="primary"
+              shape="tabula"
               fullWidth
               onClick={() => {
                 onAddToWorkout(exercise);
@@ -94,7 +101,7 @@ export function ExerciseDetailModal({
         {/* Clean Metadata Pills */}
         <div className="flex flex-wrap gap-1.5 font-sans text-xs font-medium">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--h-band)] text-[var(--h-ink)]">
-            <Dumbbell className="w-3.5 h-3.5 text-[var(--h-muted)]" />
+            <DiscusIcon className="w-3.5 h-3.5 text-[var(--h-muted)]" />
             {exercise.equipment}
           </span>
           <span className="px-2.5 py-1 rounded-full bg-[var(--h-accent-soft)] text-[var(--h-accent)] font-semibold">
@@ -102,7 +109,7 @@ export function ExerciseDetailModal({
           </span>
           {exercise.isCustom && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--h-gold-bg)] text-[var(--h-gold)] font-semibold">
-              <Hammer className="w-3 h-3 shrink-0" />
+              <ForgeHammerIcon className="w-3 h-3 shrink-0" />
               {exercise.forgerName
                 ? `Forged by ${exercise.forgerName}${exercise.forgerUsername ? ` (@${exercise.forgerUsername})` : ''}`
                 : exercise.forgerUsername
@@ -144,7 +151,7 @@ export function ExerciseDetailModal({
         {/* Recent Performance */}
         <div>
           <h3 className="font-sans text-xs font-semibold text-[var(--h-muted)] mb-1.5 flex items-center gap-1.5">
-            <History className="w-3.5 h-3.5 text-[var(--h-gold)]" />
+            <SundialIcon className="w-3.5 h-3.5 text-[var(--h-gold)]" />
             Last Carved
           </h3>
           {lastPerformance ? (

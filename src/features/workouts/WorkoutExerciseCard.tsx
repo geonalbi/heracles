@@ -1,5 +1,10 @@
-import { Crosshair, Flame, History, Plus, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { Button } from '../../components/Button';
+import {
+  OlympianTorchIcon,
+  OracleEyeIcon,
+  SundialIcon,
+} from '../../components/HeraclesIcons';
 import { LaurelMedalIcon } from '../../components/HeraclesIcons';
 import type {
   LastExercisePerformance,
@@ -121,7 +126,7 @@ export function WorkoutExerciseCard({
       {/* Previous Session Reference Bar */}
       {lastPerformance && (
         <div className="mx-5 mb-2 px-3 py-1.5 rounded-xl bg-[var(--h-band)] flex items-center gap-2 font-sans text-xs text-[var(--h-muted)]">
-          <History className="w-3.5 h-3.5 text-[var(--h-muted)] shrink-0" />
+          <SundialIcon className="w-3.5 h-3.5 text-[var(--h-muted)] shrink-0" />
           <span className="truncate">
             Last ({formatWorkoutDate(lastPerformance.workoutDate)}):{' '}
             <strong className="font-mono text-[11px] text-[var(--h-ink)] tabular-nums">
@@ -142,7 +147,7 @@ export function WorkoutExerciseCard({
           className="mx-5 mb-2.5 px-3 py-2 rounded-xl border border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] flex items-center justify-between gap-2"
         >
           <div className="flex items-start gap-2 min-w-0 flex-1">
-            <Crosshair className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0 mt-0.5" />
+            <OracleEyeIcon className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0 mt-0.5" />
             <div className="min-w-0">
               <span className="font-sans text-[11px] font-semibold text-[var(--h-gold)] block leading-tight">
                 PR Target · {prTarget.unlocksLabel}
@@ -226,7 +231,7 @@ export function WorkoutExerciseCard({
             aria-label={`Add warmup sets for ${exercise.exerciseName}`}
             className="min-h-11 px-3 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-gold-border)] hover:text-[var(--h-gold)] text-[var(--h-ink)] active:scale-95 transition-all font-sans text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <Flame className="w-3.5 h-3.5 text-[var(--h-gold)]" />
+            <OlympianTorchIcon className="w-3.5 h-3.5 text-[var(--h-gold)]" />
             Warmup
           </button>
         )}
