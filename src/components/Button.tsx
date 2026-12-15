@@ -3,7 +3,14 @@ import { playForgeSound, type ForgeSound } from '../utils/forgeAudio';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
 type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
-export type ButtonShape = 'stele' | 'tabula' | 'seal' | 'plinth';
+export type ButtonShape =
+  | 'stele'
+  | 'tabula'
+  | 'seal'
+  | 'plinth'
+  | 'meander'
+  | 'wave'
+  | 'palmette';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -47,6 +54,9 @@ const SHAPE_CLASSES: Record<ButtonShape, string> = {
   tabula: 'h-btn-tabula',
   seal: 'h-btn-seal',
   plinth: 'h-btn-plinth',
+  meander: 'h-btn-meander',
+  wave: 'h-btn-wave',
+  palmette: 'h-btn-palmette',
 };
 
 export function Button({

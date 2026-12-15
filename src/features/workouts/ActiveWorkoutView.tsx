@@ -270,6 +270,7 @@ export function ActiveWorkoutView({
           <Button
             id="start-workout-btn"
             variant="primary"
+            shape="meander"
             size="lg"
             sound="forgeStart"
             fullWidth

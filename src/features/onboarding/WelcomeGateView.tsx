@@ -212,7 +212,7 @@ export function WelcomeGateView({
 
             {/* Main Menu Action Stack */}
             <section className="space-y-4">
-              <div className="rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-5 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <div className="h-meander-box rounded-2xl bg-[var(--h-surface)] border border-[var(--h-rule)] p-5 pt-6 pb-6 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-sans text-[12px] font-semibold text-[var(--h-ink)]">
                     Choose your entry
@@ -237,6 +237,7 @@ export function WelcomeGateView({
                 <Button
                   id="welcome-sign-in-btn"
                   variant="secondary"
+                  shape="meander"
                   size="lg"
                   fullWidth
                   onClick={() => goTo('login')}

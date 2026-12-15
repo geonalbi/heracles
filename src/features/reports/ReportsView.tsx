@@ -163,7 +163,7 @@ export function ReportsView({
         id="atlas-champion-title-card"
         className="safe-x pt-4 pb-3 bg-[var(--h-canvas)]"
       >
-        <div className="rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-4 space-y-2">
+        <div className="h-meander-box rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-4 pt-5 pb-5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center flex-wrap gap-1.5 min-w-0">
               <span className="inline-flex items-center gap-1 font-sans text-xs font-semibold text-[var(--h-gold)]">

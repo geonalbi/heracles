@@ -1022,3 +1022,211 @@
 .animate-chisel-spark {
   animation: chiselSpark 420ms ease-out forwards;
 }
+
+/* ── Restrained Meandros (Greek-Key) Outlines for Key Flexboxes & Buttons ── */
+.h-btn-meander {
+  position: relative;
+  border-radius: 2px;
+  border-left: 1px solid var(--h-rule-strong);
+  border-right: 1px solid var(--h-rule-strong);
+}
+
+.h-btn-meander::before,
+.h-btn-meander::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 5px;
+  pointer-events: none;
+  background-color: currentColor;
+  opacity: 0.42;
+  transition: opacity 150ms ease;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='5' viewBox='0 0 16 5'%3E%3Cpath d='M0 4.2 H6 V0.8 H12 V3.2 H9 V2 H10.5 M12 4.2 H16' fill='none' stroke='black' stroke-width='0.95' stroke-linecap='square'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='5' viewBox='0 0 16 5'%3E%3Cpath d='M0 4.2 H6 V0.8 H12 V3.2 H9 V2 H10.5 M12 4.2 H16' fill='none' stroke='black' stroke-width='0.95' stroke-linecap='square'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+}
+
+.h-btn-meander::before {
+  top: 2px;
+}
+
+.h-btn-meander::after {
+  bottom: 2px;
+  transform: scaleY(-1);
+}
+
+.h-btn-meander:hover::before,
+.h-btn-meander:hover::after {
+  opacity: 0.78;
+}
+
+.h-meander-box {
+  position: relative;
+}
+
+.h-meander-box::before,
+.h-meander-box::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 5px;
+  pointer-events: none;
+  background-color: var(--h-rule-strong);
+  opacity: 0.55;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='5' viewBox='0 0 18 5'%3E%3Cpath d='M0 4.2 H7 V0.8 H13.5 V3.2 H10 V2 H11.8 M13.5 4.2 H18' fill='none' stroke='black' stroke-width='0.9' stroke-linecap='square'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='5' viewBox='0 0 18 5'%3E%3Cpath d='M0 4.2 H7 V0.8 H13.5 V3.2 H10 V2 H11.8 M13.5 4.2 H18' fill='none' stroke='black' stroke-width='0.9' stroke-linecap='square'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+}
+
+.h-meander-box::before {
+  top: 3px;
+}
+
+.h-meander-box::after {
+  bottom: 3px;
+  transform: scaleY(-1);
+}
+
+/* ── Vitruvian Scroll (Running Dog / Greek Wave) Outlines ───────────────── */
+.h-btn-wave,
+.h-wave-box {
+  position: relative;
+}
+
+.h-btn-wave {
+  border-radius: 2px;
+  border-left: 1px solid var(--h-rule-strong);
+  border-right: 1px solid var(--h-rule-strong);
+}
+
+.h-btn-wave::before,
+.h-btn-wave::after,
+.h-wave-box::before,
+.h-wave-box::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 6px;
+  pointer-events: none;
+  background-color: var(--h-rule-strong);
+  opacity: 0.52;
+  transition: opacity 150ms ease;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='6' viewBox='0 0 20 6'%3E%3Cpath d='M0 5 C5 5 6.5 1 11 1 C13.2 1 14.3 2.3 14 3.5 C13.8 4.5 12.6 4.7 11.9 4.1 C11.3 3.6 11.6 2.7 12.4 2.7 M10 5 H20' fill='none' stroke='black' stroke-width='0.95' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='6' viewBox='0 0 20 6'%3E%3Cpath d='M0 5 C5 5 6.5 1 11 1 C13.2 1 14.3 2.3 14 3.5 C13.8 4.5 12.6 4.7 11.9 4.1 C11.3 3.6 11.6 2.7 12.4 2.7 M10 5 H20' fill='none' stroke='black' stroke-width='0.95' stroke-linecap='round'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+}
+
+.h-btn-wave::before,
+.h-btn-wave::after {
+  left: 4px;
+  right: 4px;
+  background-color: currentColor;
+  opacity: 0.4;
+}
+
+.h-btn-wave::before,
+.h-wave-box::before {
+  top: 2px;
+}
+
+.h-btn-wave::after,
+.h-wave-box::after {
+  bottom: 2px;
+  transform: scaleY(-1);
+}
+
+.h-btn-wave:hover::before,
+.h-btn-wave:hover::after {
+  opacity: 0.78;
+}
+
+/* ── Palmette (Anthemion) Outlines ──────────────────────────────────────── */
+.h-btn-palmette,
+.h-palmette-box {
+  position: relative;
+}
+
+.h-btn-palmette {
+  border-radius: 2px;
+  border-left: 1px solid var(--h-rule-strong);
+  border-right: 1px solid var(--h-rule-strong);
+}
+
+.h-btn-palmette::before,
+.h-btn-palmette::after,
+.h-palmette-box::before,
+.h-palmette-box::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 6px;
+  pointer-events: none;
+  background-color: var(--h-rule-strong);
+  opacity: 0.5;
+  transition: opacity 150ms ease;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='6' viewBox='0 0 18 6'%3E%3Cpath d='M0 5.3 H18 M9 5.3 V1 M9 5.3 C7.4 3.5 6 2.5 4.8 2.2 M9 5.3 C10.6 3.5 12 2.5 13.2 2.2 M9 5.3 C6.3 4.6 4.5 4.1 3 4 M9 5.3 C11.7 4.6 13.5 4.1 15 4' fill='none' stroke='black' stroke-width='0.9' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='6' viewBox='0 0 18 6'%3E%3Cpath d='M0 5.3 H18 M9 5.3 V1 M9 5.3 C7.4 3.5 6 2.5 4.8 2.2 M9 5.3 C10.6 3.5 12 2.5 13.2 2.2 M9 5.3 C6.3 4.6 4.5 4.1 3 4 M9 5.3 C11.7 4.6 13.5 4.1 15 4' fill='none' stroke='black' stroke-width='0.9' stroke-linecap='round'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+}
+
+.h-btn-palmette::before,
+.h-btn-palmette::after {
+  left: 4px;
+  right: 4px;
+  background-color: currentColor;
+  opacity: 0.4;
+}
+
+.h-btn-palmette::before,
+.h-palmette-box::before {
+  top: 2px;
+}
+
+.h-btn-palmette::after,
+.h-palmette-box::after {
+  bottom: 2px;
+  transform: scaleY(-1);
+}
+
+.h-btn-palmette:hover::before,
+.h-btn-palmette:hover::after {
+  opacity: 0.78;
+}
+
+/* ── Egg & Dart (Ovolo) Box Outline ─────────────────────────────────────── */
+.h-ovolo-box {
+  position: relative;
+}
+
+.h-ovolo-box::before,
+.h-ovolo-box::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 6px;
+  pointer-events: none;
+  background-color: var(--h-rule-strong);
+  opacity: 0.48;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='6' viewBox='0 0 16 6'%3E%3Cpath d='M0 1 H16 M8 2 V5.5 M2.8 3.3 A1.9 2.1 0 1 0 6.6 3.3 A1.9 2.1 0 1 0 2.8 3.3 M9.4 3.3 A1.9 2.1 0 1 0 13.2 3.3 A1.9 2.1 0 1 0 9.4 3.3' fill='none' stroke='black' stroke-width='0.85' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='6' viewBox='0 0 16 6'%3E%3Cpath d='M0 1 H16 M8 2 V5.5 M2.8 3.3 A1.9 2.1 0 1 0 6.6 3.3 A1.9 2.1 0 1 0 2.8 3.3 M9.4 3.3 A1.9 2.1 0 1 0 13.2 3.3 A1.9 2.1 0 1 0 9.4 3.3' fill='none' stroke='black' stroke-width='0.85' stroke-linecap='round'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+}
+
+.h-ovolo-box::before {
+  top: 2px;
+}
+
+.h-ovolo-box::after {
+  bottom: 2px;
+  transform: scaleY(-1);
+}

@@ -111,7 +111,7 @@ export function WorkoutHistoryView({
           </p>
         )}
       </header>
-      <MeanderRule />
+      <MeanderRule pattern="wave" />
 
       {workouts.length === 0 ? (
         <div className="p-4">

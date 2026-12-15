@@ -123,7 +123,7 @@ export function LabourVictoryModal({
     >
       <div className="space-y-4">
         {/* Clean Minimalist Architectural Stele Plaque */}
-        <div className="animate-victory-pop rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-5 text-center space-y-3.5">
+        <div className="h-meander-box animate-victory-pop rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-5 pt-6 pb-6 text-center space-y-3.5">
           <div className="mx-auto flex items-center justify-center gap-2.5">
             {prSummary.totalMedals > 0 && (
               <span className="rounded-[22%] overflow-hidden border border-[var(--h-gold-border)] shadow-sm">
@@ -148,7 +148,7 @@ export function LabourVictoryModal({
             </h2>
           </div>
 
-          <MeanderRule className="max-w-[160px] mx-auto" />
+          <MeanderRule pattern="palmette" className="max-w-[180px] mx-auto" />
 
           {/* Clean 3-Column Hairline Telemetry */}
           <div className="grid grid-cols-3 rounded-xl border border-[var(--h-rule)] bg-[var(--h-canvas)] divide-x divide-[var(--h-rule)]">
