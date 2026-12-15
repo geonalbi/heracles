@@ -20,7 +20,6 @@ import {
   PantheonHelmIcon,
 } from './components/HeraclesIcons';
 import { HeraclesLogo } from './components/HeraclesLogo';
-import { MeanderRule } from './components/MeanderRule';
 import { OracleRoastModal } from './components/OracleRoastModal';
 import { ThemeModeSwitcher } from './components/ThemeModeSwitcher';
 import { UserAvatar } from './components/UserAvatar';
@@ -1337,13 +1336,11 @@ export default function App() {
           aria-label="Primary navigation"
           className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)]/88 backdrop-blur-xl border-t border-[var(--h-rule)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] z-30 safe-bottom safe-x-nav"
         >
-          <MeanderRule className="opacity-70" />
           <div className="grid grid-cols-5 h-16">
             {NAV_STATIONS.map((station) => {
               const active = tab === station.id;
               const StationIcon = station.Icon;
               const isLiveLabour = station.id === 'workout' && Boolean(activeWorkout);
-              const isAgoraSignedIn = station.id === 'agora' && Boolean(currentUser);
               return (
                 <button
                   key={station.id}
@@ -1359,7 +1356,7 @@ export default function App() {
                   }}
                   aria-current={active ? 'page' : undefined}
                   className={[
-                    'relative flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer px-1 active:scale-95',
+                    'relative flex flex-col items-center justify-center gap-1 transition-all cursor-pointer px-1 active:scale-95',
                     active
                       ? 'text-[var(--h-accent)]'
                       : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
@@ -1382,18 +1379,19 @@ export default function App() {
                         : '',
                     ].join(' ')}
                   >
-                    {isAgoraSignedIn ? (
-                      <span className="rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)]">
-                        <HeraclesLogo size={18} framed />
-                      </span>
-                    ) : (
-                      <StationIcon className="w-[18px] h-[18px]" />
-                    )}
+                    <StationIcon className="w-[18px] h-[18px]" />
 
                     {isLiveLabour && (
                       <span
                         aria-hidden="true"
                         className="absolute top-0.5 right-1.5 h-2 w-2 rounded-full bg-[var(--h-done-accent)] ring-2 ring-[var(--h-surface)]"
+                      />
+                    )}
+
+                    {station.id === 'agora' && currentUser && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-0.5 right-2 h-2 w-2 rounded-full bg-[var(--h-accent)] ring-2 ring-[var(--h-surface)]"
                       />
                     )}
 
@@ -1415,18 +1413,10 @@ export default function App() {
 
                   <span
                     className={[
-                      'font-sans text-[10.5px] leading-none transition-colors inline-flex items-baseline gap-0.5',
+                      'font-sans text-[10.5px] leading-none transition-colors',
                       active ? 'font-bold text-[var(--h-ink)]' : 'font-medium',
                     ].join(' ')}
                   >
-                    <span
-                      className={[
-                        'font-mono text-[8.5px] tracking-tight',
-                        active ? 'text-[var(--h-accent)]' : 'opacity-60',
-                      ].join(' ')}
-                    >
-                      {station.roman}
-                    </span>
                     {station.label}
                   </span>
                 </button>

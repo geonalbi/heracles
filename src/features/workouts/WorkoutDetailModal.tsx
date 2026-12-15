@@ -133,7 +133,6 @@ export function WorkoutDetailModal({
                   <Button
                     id="edit-history-workout-btn"
                     variant="secondary"
-                    shape="wave"
                     size="md"
                     className="flex-1"
                     onClick={onEdit}

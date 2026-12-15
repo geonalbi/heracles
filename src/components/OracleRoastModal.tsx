@@ -87,7 +87,7 @@ export function OracleRoastModal({
       }
     >
       <div className="space-y-3.5">
-        <div className={`h-ovolo-box p-4 pt-5 pb-5 rounded-2xl border space-y-2.5 ${accentBorder}`}>
+        <div className={`p-4 rounded-2xl border space-y-2.5 ${accentBorder}`}>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-sans text-[11px] font-bold ${badgeTone}`}
