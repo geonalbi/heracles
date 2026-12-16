@@ -9,6 +9,8 @@ interface HeraclesLogoProps {
   framed?: boolean;
   /** Reactive micro-expression for victory, oracle roast, welcome, or strain states. */
   mood?: HeraclesMood;
+  /** Enable subtle character animations (default true). */
+  animated?: boolean;
 }
 
 /**
@@ -21,9 +23,18 @@ export function HeraclesLogo({
   className = '',
   framed = false,
   mood = 'default',
+  animated = true,
 }: HeraclesLogoProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const clipId = `heracles-emblem-${uid}`;
+
+  const groupAnimClass = !animated
+    ? ''
+    : mood === 'smirk'
+      ? 'animate-heracles-nod'
+      : mood === 'strain'
+        ? 'animate-heracles-strain'
+        : '';
 
   return (
     <svg
@@ -33,7 +44,7 @@ export function HeraclesLogo({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-label="HERACLES emblem"
-      className={`shrink-0 select-none ${className}`}
+      className={`shrink-0 select-none transition-transform duration-150 hover:scale-105 active:scale-90 ${className}`}
     >
       <defs>
         <clipPath id={clipId}>
@@ -46,7 +57,10 @@ export function HeraclesLogo({
           <rect width="100" height="100" fill="var(--h-canvas, #F4EFE6)" />
         )}
 
-        <g transform="translate(-8, 2) scale(1.12)">
+        <g
+          transform={groupAnimClass ? undefined : 'translate(-8, 2) scale(1.12)'}
+          className={groupAnimClass}
+        >
           <g fill="var(--h-ink, #12100E)">
             <circle cx="38" cy="28" r="8" />
             <circle cx="48" cy="23" r="8.5" />
@@ -70,6 +84,7 @@ export function HeraclesLogo({
                 stroke="var(--h-canvas, #F4EFE6)"
                 strokeWidth="2.2"
                 strokeLinecap="round"
+                className={animated ? 'animate-heracles-wink-eye' : undefined}
               />
             </>
           ) : mood === 'judge' ? (
@@ -79,6 +94,7 @@ export function HeraclesLogo({
                 stroke="var(--h-canvas, #F4EFE6)"
                 strokeWidth="2.4"
                 strokeLinecap="round"
+                className={animated ? 'animate-heracles-brow' : undefined}
               />
               <ellipse
                 cx="61.5"
@@ -110,6 +126,7 @@ export function HeraclesLogo({
                 stroke="var(--h-canvas, #F4EFE6)"
                 strokeWidth="2.4"
                 strokeLinecap="round"
+                className={animated && mood === 'default' ? 'animate-heracles-brow' : undefined}
               />
               <ellipse
                 cx="60.5"
@@ -117,6 +134,7 @@ export function HeraclesLogo({
                 rx="2.3"
                 ry="1.4"
                 fill="var(--h-canvas, #F4EFE6)"
+                className={animated && mood === 'default' ? 'animate-heracles-wink-eye' : undefined}
               />
             </>
           )}
@@ -154,12 +172,14 @@ export function HeraclesLogo({
             <path
               d="M 79 27 C 79 27 83 32 83 34.5 A 4 4 0 1 1 75 34.5 C 75 32 79 27 79 27 Z"
               fill="#B82936"
+              className={animated ? 'animate-heracles-sweat' : undefined}
             />
           )}
           {mood === 'smirk' && (
             <path
               d="M 79 20 L 81 25 L 86 27 L 81 29 L 79 34 L 77 29 L 72 27 L 77 25 Z"
               fill="#C89B4B"
+              className={animated ? 'animate-heracles-spark' : undefined}
             />
           )}
         </g>

@@ -116,7 +116,7 @@ export function LabourVictoryModal({
             }}
           >
             <HeraldWingIcon className="w-4 h-4" />
-            Carve Story
+            Share Story
           </Button>
         </div>
       }

@@ -159,6 +159,108 @@ function drawGreekMeanderLine(
   ctx.restore();
 }
 
+function roundRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+function drawHeraclesEmblemOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  colors: {
+    canvas: string;
+    ink: string;
+    border: string;
+    crimson: string;
+    gold: string;
+  },
+): void {
+  ctx.save();
+  roundRectPath(ctx, x, y, size, size, size * 0.22);
+  ctx.fillStyle = colors.canvas;
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = colors.border;
+  ctx.stroke();
+  ctx.clip();
+
+  const s = size / 100;
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.translate(-8, 2);
+  ctx.scale(1.12, 1.12);
+
+  // Silhouette curls & chiseled profile
+  ctx.fillStyle = colors.ink;
+  const curls: Array<[number, number, number]> = [
+    [38, 28, 8],
+    [48, 23, 8.5],
+    [59, 25, 7],
+    [31, 38, 8],
+    [30, 49, 6.5],
+  ];
+  for (const [cx, cy, cr] of curls) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fill(
+    new Path2D(
+      'M 48 22 C 58 21 65 25 67 34 L 74 47 C 74 49 71 50 68 50 L 70 54 L 67 56 L 69 59 C 70 66 66 74 56 76 L 52 76 L 52 98 L 32 98 L 33 63 C 33 48 37 26 48 22 Z',
+    ),
+  );
+
+  // Raised smirk brow
+  ctx.strokeStyle = colors.canvas;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.stroke(new Path2D('M 55 36.5 Q 60 34 65 37'));
+
+  // Focused eye
+  ctx.fillStyle = colors.canvas;
+  ctx.beginPath();
+  ctx.ellipse(60.5, 41.5, 2.3, 1.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Confident smirk
+  ctx.lineWidth = 2;
+  ctx.stroke(new Path2D('M 59 53.5 Q 63 55 66 52.5'));
+
+  // Crimson fillet headband
+  ctx.strokeStyle = colors.crimson;
+  ctx.lineWidth = 4.5;
+  ctx.stroke(new Path2D('M 29 40 C 40 32 54 29 67 32'));
+
+  // Gold victory spark
+  ctx.fillStyle = colors.gold;
+  ctx.fill(
+    new Path2D(
+      'M 79 20 L 81 25 L 86 27 L 81 29 L 79 34 L 77 29 L 72 27 L 77 25 Z',
+    ),
+  );
+
+  ctx.restore();
+}
+
 function drawStoneTexture(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -630,74 +732,139 @@ export function renderStelePosterDataUrl(
     ctx.shadowOffsetY = 2;
   }
 
-  // 3. Monumental Workout Title
-  y += 74;
-  ctx.textAlign = 'left';
-  ctx.fillStyle = pal.ink;
+  // 3. Centerpiece Victory Stele Plaque (matches LabourVictoryModal aesthetic)
+  y += 28;
+  const totalVol = calculateWorkoutVolume(workout);
+  const totalSets = countCompletedSets(workout);
+  const durationLabel = formatWorkoutDuration(workout.startedAt, workout.finishedAt);
+  const comp = getTonnageComparison(totalVol);
+
+  ctx.textAlign = 'center';
   const titleFit = fitWrappedCanvasText(
     ctx,
     workout.title.toUpperCase(),
-    INNER_W,
-    [66, 56, 48, 42],
+    INNER_W - 88,
+    [56, 48, 42, 36],
     2,
     800,
     '"Syne", "Barlow Condensed", sans-serif',
   );
+
+  const hasEpithet = Boolean(championEpithet || championName);
+  const plaqueH =
+    158 +
+    titleFit.lines.length * titleFit.lineHeight +
+    (hasEpithet ? 56 : 0) +
+    182 +
+    54;
+
+  // Rounded Victory Plaque Surface
+  ctx.save();
+  roundRectPath(ctx, PAD, y, INNER_W, plaqueH, 30);
+  ctx.fillStyle = pal.surface;
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = pal.ruleStrong;
+  ctx.stroke();
+  ctx.restore();
+
+  // Top Crest Row: Smirking Heracles Emblem + PR Medal / Amphora Circle
+  let py = y + 34;
+  const emblemSize = 92;
+  const hasPRs = Boolean(prSummary && prSummary.totalMedals > 0);
+  if (hasPRs) {
+    const gap = 18;
+    const startX = W / 2 - (emblemSize * 2 + gap) / 2;
+    drawHeraclesEmblemOnCanvas(ctx, startX, py, emblemSize, {
+      canvas: isBone ? '#F4EFE6' : pal.band,
+      ink: isBone ? '#12100E' : '#F4EFE6',
+      border: pal.goldBorder,
+      crimson: pal.accent,
+      gold: pal.gold,
+    });
+
+    // PR Medal Circle
+    const cx = startX + emblemSize + gap + emblemSize / 2;
+    const cy = py + emblemSize / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, emblemSize / 2, 0, Math.PI * 2);
+    ctx.fillStyle = pal.goldBg;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = pal.goldBorder;
+    ctx.stroke();
+    // Star / Medal inside
+    ctx.fillStyle = pal.gold;
+    ctx.font = '800 40px "Syne", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('★', cx, cy + 14);
+    ctx.restore();
+  } else {
+    drawHeraclesEmblemOnCanvas(ctx, W / 2 - emblemSize / 2, py, emblemSize, {
+      canvas: isBone ? '#F4EFE6' : pal.band,
+      ink: isBone ? '#12100E' : '#F4EFE6',
+      border: pal.ruleStrong,
+      crimson: pal.accent,
+      gold: pal.gold,
+    });
+  }
+
+  py += emblemSize + 32;
+
+  // Eyebrow: RECORDED
+  ctx.textAlign = 'center';
+  ctx.fillStyle = pal.muted;
+  ctx.font = '700 18px "JetBrains Mono", monospace';
+  ctx.fillText('RECORDED', W / 2, py);
+  py += 46;
+
+  // Monumental Centered Workout Title
+  ctx.fillStyle = pal.ink;
   ctx.font = `800 ${titleFit.fontSize}px "Syne", "Barlow Condensed", sans-serif`;
   for (const line of titleFit.lines) {
-    ctx.fillText(line, PAD, y, INNER_W);
-    y += titleFit.lineHeight;
+    ctx.fillText(line, W / 2, py, INNER_W - 88);
+    py += titleFit.lineHeight;
   }
 
-  // Champion Identity + Funny Epithet Strip
-  if (championName || championEpithet) {
-    y += 6;
-    const stripH = championEpithet ? 92 : 56;
+  // Champion Epithet / Name Pill
+  if (hasEpithet) {
+    const pillText = championEpithet
+      ? `“${championEpithet.toUpperCase()}”`
+      : `CHAMPION // ${championName!.toUpperCase()}`;
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    const textW = Math.min(INNER_W - 100, ctx.measureText(pillText).width + 44);
+    const pillX = W / 2 - textW / 2;
+    ctx.save();
+    roundRectPath(ctx, pillX, py - 4, textW, 38, 19);
     ctx.fillStyle = pal.goldBg;
-    ctx.fillRect(PAD, y, INNER_W, stripH);
-    ctx.fillStyle = pal.gold;
-    ctx.fillRect(PAD, y, 8, stripH);
+    ctx.fill();
+    ctx.lineWidth = 1.5;
     ctx.strokeStyle = pal.goldBorder;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(PAD, y, INNER_W, stripH);
-
-    if (championName) {
-      ctx.fillStyle = pal.muted;
-      ctx.font = '700 20px "JetBrains Mono", monospace';
-      ctx.fillText(`CHAMPION // ${championName.toUpperCase()}`, PAD + 26, y + 34);
-    }
-    if (championEpithet) {
-      ctx.fillStyle = pal.ink;
-      const epithetText = `“${championEpithet.toUpperCase()}”`;
-      ctx.font =
-        epithetText.length > 30
-          ? '800 25px "Syne", "Barlow Condensed", sans-serif'
-          : '800 30px "Syne", "Barlow Condensed", sans-serif';
-      ctx.fillText(
-        epithetText,
-        PAD + 26,
-        y + (championName ? 72 : 38),
-        INNER_W - 44,
-      );
-    }
-    y += stripH + 34;
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = pal.gold;
+    ctx.fillText(pillText, W / 2, py + 21, textW - 20);
+    py += 54;
   } else {
-    y += 20;
+    py += 12;
   }
 
-  // 4. 3-Column Monumental Telemetry Slab
-  const totalVol = calculateWorkoutVolume(workout);
-  const totalSets = countCompletedSets(workout);
-  const durationLabel = formatWorkoutDuration(workout.startedAt, workout.finishedAt);
+  // 4. 3-Column Rounded Hairline Telemetry Card inside the Plaque
+  const slabPad = 36;
+  const slabX = PAD + slabPad;
+  const slabW = INNER_W - slabPad * 2;
+  const slabH = 148;
+  ctx.save();
+  roundRectPath(ctx, slabX, py, slabW, slabH, 20);
+  ctx.fillStyle = isSticker ? 'rgba(12, 10, 12, 0.52)' : pal.band;
+  ctx.fill();
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = pal.rule;
+  ctx.stroke();
+  ctx.restore();
 
-  const slabH = 166;
-  ctx.fillStyle = pal.surface;
-  ctx.fillRect(PAD, y, INNER_W, slabH);
-  ctx.strokeStyle = pal.ruleStrong;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(PAD, y, INNER_W, slabH);
-
-  const colW = INNER_W / 3;
+  const colW = slabW / 3;
   const stats = [
     { label: 'TONNAGE', value: formatVolume(totalVol).toUpperCase(), color: pal.accent },
     { label: 'FORGE TIME', value: durationLabel.toUpperCase(), color: pal.ink },
@@ -705,46 +872,34 @@ export function renderStelePosterDataUrl(
   ];
 
   stats.forEach((st, idx) => {
-    const cx = PAD + idx * colW;
+    const cx = slabX + idx * colW;
     if (idx > 0) {
       ctx.strokeStyle = pal.rule;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(cx, y);
-      ctx.lineTo(cx, y + slabH);
+      ctx.moveTo(cx, py + 18);
+      ctx.lineTo(cx, py + slabH - 18);
       ctx.stroke();
     }
     ctx.textAlign = 'center';
     ctx.fillStyle = pal.muted;
-    ctx.font = '700 20px "JetBrains Mono", monospace';
-    ctx.fillText(st.label, cx + colW / 2, y + 48);
+    ctx.font = '700 18px "JetBrains Mono", monospace';
+    ctx.fillText(st.label, cx + colW / 2, py + 46);
 
     ctx.fillStyle = st.color;
-    ctx.font = '800 54px "Barlow Condensed", sans-serif';
-    ctx.fillText(st.value, cx + colW / 2, y + 118);
+    ctx.font = '800 46px "Barlow Condensed", sans-serif';
+    ctx.fillText(st.value, cx + colW / 2, py + 110);
   });
 
-  y += slabH + 26;
+  py += slabH + 40;
 
-  // 5. Absurd Tonnage Equivalent Banner
-  const comp = getTonnageComparison(totalVol);
-  const compH = 104;
-  ctx.fillStyle = pal.band;
-  ctx.fillRect(PAD, y, INNER_W, compH);
+  // Tonnage Equivalent Footer inside Plaque
+  ctx.textAlign = 'center';
   ctx.fillStyle = pal.accent;
-  ctx.fillRect(PAD, y, 8, compH);
-  ctx.strokeStyle = pal.rule;
-  ctx.strokeRect(PAD, y, INNER_W, compH);
+  ctx.font = '700 21px "JetBrains Mono", monospace';
+  ctx.fillText(`≈ ${comp.headline}`, W / 2, py, INNER_W - 80);
 
-  ctx.textAlign = 'left';
-  ctx.fillStyle = pal.accent;
-  ctx.font = '800 19px "JetBrains Mono", monospace';
-  ctx.fillText('TONNAGE EQUIVALENT', PAD + 26, y + 36);
-
-  ctx.fillStyle = pal.ink;
-  ctx.font = '800 36px "Barlow Condensed", sans-serif';
-  ctx.fillText(comp.headline, PAD + 26, y + 80);
-
-  y += compH + 34;
+  y += plaqueH + 28;
 
   // 6. Middle Row: Glowing Muscle Silhouette (Left) + Exercises Ledger (Right)
   const trainedMuscles = new Set<MuscleGroup>(
