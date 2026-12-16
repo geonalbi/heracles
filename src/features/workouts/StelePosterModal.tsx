@@ -1,9 +1,9 @@
-import { Check, Download, X } from 'lucide-react';
+import { Check, Share2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { Button } from '../../components/Button';
-import { HeraldWingIcon, OracleEyeIcon } from '../../components/HeraclesIcons';
+import { OracleEyeIcon } from '../../components/HeraclesIcons';
 import { Modal } from '../../components/Modal';
 import { PolisMark } from '../../components/PolisMark';
 import type { ChampionGender, PatronPolis } from '../../types/auth';
@@ -217,47 +217,6 @@ export function StelePosterModal({
     }
   };
 
-  /**
-   * Save PNG:
-   * - On iOS Safari & iOS Home-Screen PWA, <a download> either does nothing or saves to Files
-   *   instead of Photos. Passing ONLY `{ files: [file] }` synchronously into `navigator.share`
-   *   opens the native iOS sheet with "Save Image" (direct to iOS Photos gallery).
-   * - If Web Share with files isn't supported (e.g. in-app WebView), open a full-screen
-   *   long-press Save-to-Photos sheet so saving always succeeds on iPhone/iPad.
-   */
-  const handleSaveImage = () => {
-    if (!activeImageUrl) return;
-    if (isIOS) {
-      if (activeAsset && canShareFile(activeAsset.file)) {
-        setSharing(true);
-        setStatusMessage('Tap "Save Image" in the iOS sheet to add to Photos.');
-        playForgeSound('seal');
-        navigator
-          .share({ files: [activeAsset.file] })
-          .then(() => {
-            flashStatus('Done — check your iOS Photos gallery.');
-          })
-          .catch((err: unknown) => {
-            if (err instanceof Error && err.name === 'AbortError') {
-              setStatusMessage(null);
-              return;
-            }
-            setStatusMessage(null);
-            setShowIosSaveSheet(true);
-          })
-          .finally(() => {
-            setSharing(false);
-          });
-        return;
-      }
-      playForgeSound('seal');
-      setShowIosSaveSheet(true);
-      return;
-    }
-
-    triggerBlobDownload();
-  };
-
   const handleNativeShare = () => {
     if (!activeImageUrl) return;
     if (activeAsset && canShareFile(activeAsset.file)) {
@@ -317,30 +276,17 @@ export function StelePosterModal({
               <span>{statusMessage}</span>
             </p>
           )}
-          <div className="flex items-center gap-2">
-            <Button
-              id="stele-poster-download-btn"
-              variant="secondary"
-              sound="none"
-              className="flex-1"
-              disabled={!activeImageUrl || sharing}
-              onClick={handleSaveImage}
-            >
-              <Download className="w-4 h-4" />
-              {isIOS ? 'Save to Photos' : 'Save PNG'}
-            </Button>
-            <Button
-              id="stele-poster-share-btn"
-              variant="primary"
-              sound="none"
-              className="flex-1"
-              disabled={!activeImageUrl || sharing}
-              onClick={handleNativeShare}
-            >
-              <HeraldWingIcon className="w-4 h-4" />
-              {sharing ? 'Opening...' : 'Share Story'}
-            </Button>
-          </div>
+          <Button
+            id="stele-poster-share-btn"
+            variant="primary"
+            sound="none"
+            fullWidth
+            disabled={!activeImageUrl || sharing}
+            onClick={handleNativeShare}
+          >
+            <Share2 className="w-4 h-4" />
+            {sharing ? 'Opening...' : 'Share Story'}
+          </Button>
         </div>
       }
     >
