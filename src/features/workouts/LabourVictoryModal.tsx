@@ -125,11 +125,20 @@ export function LabourVictoryModal({
         {/* Clean Minimalist Architectural Stele Plaque */}
         <div className="animate-victory-pop rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-5 text-center space-y-3.5">
           <div className="mx-auto flex items-center justify-center gap-2.5">
-            {prSummary.totalMedals > 0 && (
-              <span className="rounded-[22%] overflow-hidden border border-[var(--h-gold-border)] shadow-sm">
-                <HeraclesLogo size={46} framed mood="flex" />
-              </span>
-            )}
+            <span
+              className={[
+                'rounded-[22%] overflow-hidden border shadow-sm',
+                prSummary.totalMedals > 0
+                  ? 'border-[var(--h-gold-border)]'
+                  : 'border-[var(--h-rule-strong)]',
+              ].join(' ')}
+            >
+              <HeraclesLogo
+                size={46}
+                framed
+                mood={prSummary.totalMedals > 0 ? 'aura' : 'nod'}
+              />
+            </span>
             <div className="w-12 h-12 rounded-full border border-[var(--h-rule-strong)] bg-[var(--h-canvas)] flex items-center justify-center">
               {prSummary.totalMedals > 0 ? (
                 <LaurelMedalIcon className="w-6 h-6 text-[var(--h-gold)]" />

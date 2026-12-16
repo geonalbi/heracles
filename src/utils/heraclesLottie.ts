@@ -241,69 +241,74 @@ export function buildHeraclesLottie(
   // Brow path (ONLY the eyebrow performs the emote; eyeball strictly stays a ball)
   const browQ = quadToCubicInOut([55, 36.8], [60, 34.2], [65, 37.0]);
   const winkBrowQ = quadToCubicInOut([55, 37.2], [60, 34.8], [65, 37.4]);
-  const browShape =
-    mood === 'smirk' || mood === 'flex'
+  const isArchedBrow =
+    mood === 'smirk' ||
+    mood === 'flex' ||
+    mood === 'aura' ||
+    mood === 'clockIt' ||
+    mood === 'nod';
+  const browShape = isArchedBrow
+    ? {
+        ty: 'sh',
+        nm: 'BrowPath',
+        ks: staticProp({
+          c: false,
+          v: [
+            [55, 36.8],
+            [65, 37.0],
+          ],
+          i: [[0, 0], browQ.i2],
+          o: [browQ.o0, [0, 0]],
+        }),
+      }
+    : mood === 'wink'
       ? {
           ty: 'sh',
           nm: 'BrowPath',
           ks: staticProp({
             c: false,
             v: [
-              [55, 36.8],
-              [65, 37.0],
+              [55, 37.2],
+              [65, 37.4],
             ],
-            i: [[0, 0], browQ.i2],
-            o: [browQ.o0, [0, 0]],
+            i: [[0, 0], winkBrowQ.i2],
+            o: [winkBrowQ.o0, [0, 0]],
           }),
         }
-      : mood === 'wink'
-        ? {
-            ty: 'sh',
-            nm: 'BrowPath',
-            ks: staticProp({
-              c: false,
-              v: [
-                [55, 37.2],
-                [65, 37.4],
-              ],
-              i: [[0, 0], winkBrowQ.i2],
-              o: [winkBrowQ.o0, [0, 0]],
-            }),
-          }
-        : {
-            ty: 'sh',
-            nm: 'BrowPath',
-            ks: staticProp({
-              c: false,
-              v:
-                mood === 'judge'
+      : {
+          ty: 'sh',
+          nm: 'BrowPath',
+          ks: staticProp({
+            c: false,
+            v:
+              mood === 'judge' || mood === 'sideEye'
+                ? [
+                    [55, 39.0],
+                    [65, 37.2],
+                  ]
+                : mood === 'strain' || mood === 'lockedIn'
                   ? [
-                      [55, 39.0],
-                      [65, 37.2],
+                      [55, 35.4],
+                      [65, 38.2],
                     ]
-                  : mood === 'strain'
-                    ? [
-                        [55, 35.4],
-                        [65, 38.2],
-                      ]
-                    : [
-                        [55, 37.6],
-                        [65, 38.2],
-                      ],
-              i: [
-                [0, 0],
-                [0, 0],
-              ],
-              o: [
-                [0, 0],
-                [0, 0],
-              ],
-            }),
-          };
+                  : [
+                      [55, 37.6],
+                      [65, 38.2],
+                    ],
+            i: [
+              [0, 0],
+              [0, 0],
+            ],
+            o: [
+              [0, 0],
+              [0, 0],
+            ],
+          }),
+        };
 
   // HeadPivot keyframes by mood (neck stays pinned below)
   const headRotation =
-    mood === 'smirk' || mood === 'flex'
+    mood === 'smirk' || mood === 'flex' || mood === 'aura'
       ? keyframeScalar([
           { t: 0, s: 0 },
           { t: 26, s: -4.2 },
@@ -311,35 +316,70 @@ export function buildHeraclesLottie(
           { t: 92, s: -1.2 },
           { t: 120, s: 0 },
         ])
-      : mood === 'judge'
+      : mood === 'clockIt'
         ? keyframeScalar([
             { t: 0, s: 0 },
-            { t: 30, s: 3.2 },
-            { t: 88, s: 3.2 },
+            { t: 16, s: -4.2 },
+            { t: 28, s: -4.5 },
+            { t: 34, s: 1.5 },
+            { t: 48, s: -3.5 },
+            { t: 58, s: -3.8 },
+            { t: 64, s: 2.0 },
+            { t: 92, s: 1.2 },
             { t: 120, s: 0 },
           ])
-        : mood === 'wink'
+        : mood === 'nod'
           ? keyframeScalar([
               { t: 0, s: 0 },
-              { t: 54, s: 0 },
-              { t: 78, s: -3.5 },
+              { t: 18, s: 4.5 },
+              { t: 36, s: -1.0 },
+              { t: 54, s: 4.5 },
+              { t: 72, s: 0 },
               { t: 120, s: 0 },
             ])
-          : mood === 'strain'
+          : mood === 'judge' || mood === 'sideEye'
             ? keyframeScalar([
-                { t: 0, s: -1.4 },
-                { t: 15, s: 2.0 },
-                { t: 30, s: -1.8 },
-                { t: 45, s: 1.6 },
-                { t: 60, s: -1.4 },
-              ])
-            : keyframeScalar([
                 { t: 0, s: 0 },
-                { t: 55, s: -1.6 },
+                { t: 30, s: 3.2 },
+                { t: 88, s: 3.2 },
                 { t: 120, s: 0 },
-              ]);
+              ])
+            : mood === 'wink'
+              ? keyframeScalar([
+                  { t: 0, s: 0 },
+                  { t: 54, s: 0 },
+                  { t: 78, s: -3.5 },
+                  { t: 120, s: 0 },
+                ])
+              : mood === 'strain'
+                ? keyframeScalar([
+                    { t: 0, s: -1.4 },
+                    { t: 15, s: 2.0 },
+                    { t: 30, s: -1.8 },
+                    { t: 45, s: 1.6 },
+                    { t: 60, s: -1.4 },
+                  ])
+                : mood === 'lockedIn'
+                  ? keyframeScalar([
+                      { t: 0, s: 2.4 },
+                      { t: 60, s: 2.8 },
+                      { t: 120, s: 2.4 },
+                    ])
+                  : keyframeScalar([
+                      { t: 0, s: 0 },
+                      { t: 55, s: -1.6 },
+                      { t: 120, s: 0 },
+                    ]);
 
-  const headPos = staticProp([42, 88, 0]);
+  const headPos =
+    mood === 'clockIt'
+      ? keyframeVec2([
+          { t: 0, s: [42, 88] },
+          { t: 16, s: [35.5, 88] },
+          { t: 94, s: [35.5, 88] },
+          { t: 120, s: [42, 88] },
+        ])
+      : staticProp([42, 88, 0]);
 
   const headScale =
     mood === 'strain'
@@ -348,7 +388,7 @@ export function buildHeraclesLottie(
           { t: 28, s: [103.5, 98.5] },
           { t: 60, s: [100, 100] },
         ])
-      : mood === 'smirk' || mood === 'flex'
+      : mood === 'smirk' || mood === 'flex' || mood === 'aura'
         ? keyframeScale2D([
             { t: 0, s: [100, 100] },
             { t: 28, s: [102, 99] },
@@ -396,6 +436,64 @@ export function buildHeraclesLottie(
       op,
       st: 0,
     },
+  ];
+
+  // Background Layer 15: "Aura +1000" — Expanding golden aura ring BEHIND Heracles
+  // (pushed before HeadAndCurls so after layers.reverse() it sits cleanly in the background)
+  if (mood === 'aura') {
+    layers.push({
+      ddd: 0,
+      ind: 15,
+      ty: 4,
+      parent: 1,
+      nm: 'AuraRing',
+      sr: 1,
+      ks: {
+        o: keyframeScalar([
+          { t: 0, s: 75 },
+          { t: 60, s: 20 },
+          { t: 120, s: 75 },
+        ]),
+        r: staticProp(0),
+        p: staticProp([48, 52, 0]),
+        a: staticProp([48, 52, 0]),
+        s: keyframeScale2D([
+          { t: 0, s: [82, 82] },
+          { t: 60, s: [118, 118] },
+          { t: 120, s: [82, 82] },
+        ]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'RingGroup',
+          it: [
+            {
+              ty: 'el',
+              nm: 'AuraCircle',
+              p: staticProp([48, 52]),
+              s: staticProp([66, 66]),
+            },
+            {
+              ty: 'st',
+              nm: 'AuraStroke',
+              c: staticProp(goldRgba),
+              o: staticProp(100),
+              w: staticProp(3.0),
+              lc: 2,
+              lj: 2,
+            },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  }
+
+  layers.push(
     // Layer 3: HeadPivot (anchored at collar base [42, 88] so unified Head+Neck rotates & squashes seamlessly)
     {
       ddd: 0,
@@ -500,75 +598,97 @@ export function buildHeraclesLottie(
       ks: {
         o: staticProp(100),
         r:
-          mood === 'judge'
+          mood === 'judge' || mood === 'sideEye'
             ? keyframeScalar([
                 { t: 0, s: 0 },
                 { t: 25, s: -5.0 },
                 { t: 88, s: -5.0 },
                 { t: 120, s: 0 },
               ])
-            : mood === 'smirk' || mood === 'flex'
+            : mood === 'clockIt'
               ? keyframeScalar([
                   { t: 0, s: 0 },
-                  { t: 26, s: -4.5 },
-                  { t: 62, s: 0 },
+                  { t: 28, s: -2.0 },
+                  { t: 34, s: -6.0 },
+                  { t: 48, s: -1.5 },
+                  { t: 58, s: -2.0 },
+                  { t: 64, s: -6.5 },
+                  { t: 92, s: -3.5 },
                   { t: 120, s: 0 },
                 ])
-              : mood === 'wink'
+              : mood === 'smirk' || mood === 'flex' || mood === 'aura'
                 ? keyframeScalar([
                     { t: 0, s: 0 },
-                    { t: 48, s: 0 },
-                    { t: 58, s: -5.5 },
-                    { t: 68, s: 0 },
-                    { t: 78, s: -4.5 },
-                    { t: 92, s: 0 },
+                    { t: 26, s: -4.5 },
+                    { t: 62, s: 0 },
                     { t: 120, s: 0 },
                   ])
-                : mood === 'strain'
+                : mood === 'wink'
                   ? keyframeScalar([
                       { t: 0, s: 0 },
-                      { t: 22, s: 4.0 },
-                      { t: 44, s: 1.5 },
-                      { t: 60, s: 0 },
+                      { t: 48, s: 0 },
+                      { t: 58, s: -5.5 },
+                      { t: 68, s: 0 },
+                      { t: 78, s: -4.5 },
+                      { t: 92, s: 0 },
+                      { t: 120, s: 0 },
                     ])
-                  : staticProp(0),
+                  : mood === 'strain' || mood === 'lockedIn'
+                    ? keyframeScalar([
+                        { t: 0, s: 0 },
+                        { t: 22, s: 4.0 },
+                        { t: 44, s: 1.5 },
+                        { t: 60, s: 0 },
+                      ])
+                    : staticProp(0),
         p:
-          mood === 'judge'
+          mood === 'judge' || mood === 'sideEye'
             ? keyframeVec2([
                 { t: 0, s: [60, 38] },
                 { t: 25, s: [60, 37.0] },
                 { t: 88, s: [60, 37.0] },
                 { t: 120, s: [60, 38] },
               ])
-            : mood === 'smirk' || mood === 'flex'
+            : mood === 'clockIt'
               ? keyframeVec2([
                   { t: 0, s: [60, 38] },
-                  { t: 26, s: [60, 35.8] },
-                  { t: 62, s: [60, 38] },
+                  { t: 28, s: [60, 37.4] },
+                  { t: 34, s: [60, 35.4] },
+                  { t: 48, s: [60, 37.4] },
+                  { t: 58, s: [60, 37.4] },
+                  { t: 64, s: [60, 35.2] },
+                  { t: 92, s: [60, 36.4] },
                   { t: 120, s: [60, 38] },
                 ])
-              : mood === 'wink'
+              : mood === 'smirk' || mood === 'flex' || mood === 'aura'
                 ? keyframeVec2([
                     { t: 0, s: [60, 38] },
-                    { t: 48, s: [60, 38] },
-                    { t: 58, s: [60, 35.2] },
-                    { t: 68, s: [60, 38] },
-                    { t: 78, s: [60, 35.5] },
-                    { t: 92, s: [60, 38] },
+                    { t: 26, s: [60, 35.8] },
+                    { t: 62, s: [60, 38] },
                     { t: 120, s: [60, 38] },
                   ])
-                : mood === 'strain'
+                : mood === 'wink'
                   ? keyframeVec2([
                       { t: 0, s: [60, 38] },
-                      { t: 22, s: [60, 38.5] },
-                      { t: 44, s: [60, 38.1] },
-                      { t: 60, s: [60, 38] },
-                    ])
-                  : keyframeVec2([
-                      { t: 0, s: [60, 38] },
-                      { t: 55, s: [60, 37.1] },
+                      { t: 48, s: [60, 38] },
+                      { t: 58, s: [60, 35.2] },
+                      { t: 68, s: [60, 38] },
+                      { t: 78, s: [60, 35.5] },
+                      { t: 92, s: [60, 38] },
                       { t: 120, s: [60, 38] },
-                    ]),
+                    ])
+                  : mood === 'strain' || mood === 'lockedIn'
+                    ? keyframeVec2([
+                        { t: 0, s: [60, 38] },
+                        { t: 22, s: [60, 38.5] },
+                        { t: 44, s: [60, 38.1] },
+                        { t: 60, s: [60, 38] },
+                      ])
+                    : keyframeVec2([
+                        { t: 0, s: [60, 38] },
+                        { t: 55, s: [60, 37.1] },
+                        { t: 120, s: [60, 38] },
+                      ]),
         a: staticProp([60, 38, 0]),
         s: staticProp([100, 100, 100]),
       },
@@ -583,7 +703,7 @@ export function buildHeraclesLottie(
               nm: 'BrowStroke',
               c: staticProp(canvasRgba),
               o: staticProp(100),
-              w: staticProp(mood === 'strain' ? 2.5 : 2.4),
+              w: staticProp(mood === 'strain' || mood === 'lockedIn' ? 2.5 : 2.4),
               lc: 2,
               lj: 2,
             },
@@ -630,10 +750,17 @@ export function buildHeraclesLottie(
       op,
       st: 0,
     },
-  ];
+  );
 
-  // Layer 8: Mouth (Smirk / Wink / Flex / Strain) — locked strictly to silhouette mouth notch (67, 56)
-  if (mood === 'smirk' || mood === 'wink' || mood === 'flex') {
+  // Layer 8: Mouth (Smirk / Wink / Flex / ClockIt / Aura / Nod / Strain) — locked strictly to silhouette mouth notch (67, 56)
+  if (
+    mood === 'smirk' ||
+    mood === 'wink' ||
+    mood === 'flex' ||
+    mood === 'clockIt' ||
+    mood === 'aura' ||
+    mood === 'nod'
+  ) {
     layers.push({
       ddd: 0,
       ind: 8,
@@ -792,8 +919,8 @@ export function buildHeraclesLottie(
     });
   }
 
-  // Layer 10+: Multi-Spark Victory Burst (Smirk / Flex)
-  if (mood === 'smirk' || mood === 'flex') {
+  // Layer 10+: Multi-Spark Victory Burst (Smirk / Flex / Aura)
+  if (mood === 'smirk' || mood === 'flex' || mood === 'aura') {
     const sparks: Array<{ ind: number; x: number; y: number; scale: number; phase: number }> = [
       { ind: 10, x: 79, y: 26, scale: 100, phase: 0 },
       { ind: 11, x: 71, y: 15, scale: 62, phase: 22 },
@@ -860,6 +987,672 @@ export function buildHeraclesLottie(
         st: 0,
       });
     }
+  }
+
+  // Layers 18-23: "Clock It" — Full raised athletic arm, flush crimson wrist cuff, sculpted palm,
+  // fanned back fingers, chunky articulated snapping index + thumb, and unclipped radial snap burst.
+  if (mood === 'clockIt') {
+    const pinkyQ = quadToCubicInOut([69.5, 60.0], [70.4, 53.5], [72.8, 49.0]);
+    const ringQ = quadToCubicInOut([72.0, 58.2], [73.8, 50.5], [76.8, 45.2]);
+    const middleQ = quadToCubicInOut([74.8, 57.4], [77.6, 48.8], [81.4, 43.2]);
+    const indexQ = quadToCubicInOut([75.8, 57.2], [82.2, 54.4], [86.0, 58.2]);
+    const thumbQ = quadToCubicInOut([77.6, 65.4], [83.6, 64.8], [86.0, 60.6]);
+    const cuffQ = quadToCubicInOut([67.4, 74.2], [71.6, 73.0], [75.8, 73.6]);
+
+    // Layer 18: ClockArmPivot (parent null anchored below wrist at [71, 96])
+    layers.push({
+      ddd: 0,
+      ind: 18,
+      ty: 3,
+      parent: 1,
+      nm: 'ClockArmPivot',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: keyframeScalar([
+          { t: 0, s: 14 },
+          { t: 18, s: 0 },
+          { t: 28, s: -1.5 },
+          { t: 33, s: 4 },
+          { t: 48, s: -0.5 },
+          { t: 58, s: -1.5 },
+          { t: 63, s: 4.5 },
+          { t: 92, s: 1.5 },
+          { t: 120, s: 14 },
+        ]),
+        p: keyframeVec2([
+          { t: 0, s: [71, 130] },
+          { t: 18, s: [71, 95] },
+          { t: 28, s: [71, 93.5] },
+          { t: 33, s: [71, 96.5] },
+          { t: 48, s: [71, 93.5] },
+          { t: 58, s: [71, 93.0] },
+          { t: 63, s: [71, 96.5] },
+          { t: 92, s: [71, 95] },
+          { t: 120, s: [71, 130] },
+        ]),
+        a: staticProp([71, 96, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      ip: 0,
+      op,
+      st: 0,
+    });
+
+    // Layer 19: Raised Forearm, Sculpted Palm & Flush Crimson Wrist Cuff
+    layers.push({
+      ddd: 0,
+      ind: 19,
+      ty: 4,
+      parent: 18,
+      nm: 'ClockArmAndPalm',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: staticProp(0),
+        p: staticProp([0, 0, 0]),
+        a: staticProp([0, 0, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'WristCuffGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'WristCuffPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [67.2, 74.2],
+                  [75.8, 73.6],
+                ],
+                i: [[0, 0], cuffQ.i2],
+                o: [cuffQ.o0, [0, 0]],
+              }),
+            },
+            {
+              ty: 'st',
+              nm: 'WristCuffStroke',
+              c: staticProp(crimsonRgba),
+              o: staticProp(100),
+              w: staticProp(3.0),
+              lc: 2,
+              lj: 2,
+            },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'ArmPalmGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'ForearmPalmPath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [60.5, 116],
+                  [64.5, 85],
+                  [67.0, 74],
+                  [67.5, 64],
+                  [70.2, 58],
+                  [76.2, 57.0],
+                  [76.0, 62.2],
+                  [79.4, 66.0],
+                  [76.2, 74.0],
+                  [76.0, 88],
+                  [74.5, 116],
+                ],
+                i: [
+                  [0, 0],
+                  [-1.2, 6],
+                  [-0.6, 3.5],
+                  [-0.5, 3],
+                  [-1.4, 1.5],
+                  [-2.0, -0.3],
+                  [1.2, -2.0],
+                  [-1.2, -1.6],
+                  [1.2, -2.2],
+                  [0.8, -5.0],
+                  [0, 0],
+                ],
+                o: [
+                  [1.5, -10],
+                  [1.0, -4.5],
+                  [0.2, -3.5],
+                  [0.4, -2.5],
+                  [2.0, -0.6],
+                  [1.0, 1.8],
+                  [-0.4, 2.0],
+                  [-0.6, 2.5],
+                  [0.5, 4.5],
+                  [-0.5, 8.0],
+                  [0, 0],
+                ],
+              }),
+            },
+            { ty: 'fl', nm: 'ArmFill', c: staticProp(inkRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+
+    // Layer 20: Sassy Fanned Back Fingers (Pinky, Ring, Middle) angled cleanly away from nose
+    layers.push({
+      ddd: 0,
+      ind: 20,
+      ty: 4,
+      parent: 18,
+      nm: 'ClockBackFingers',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: keyframeScalar([
+          { t: 0, s: 0 },
+          { t: 28, s: 1.5 },
+          { t: 34, s: -6 },
+          { t: 44, s: 0 },
+          { t: 58, s: 1.5 },
+          { t: 64, s: -6.5 },
+          { t: 76, s: 0 },
+          { t: 120, s: 0 },
+        ]),
+        p: staticProp([73.5, 58.0, 0]),
+        a: staticProp([73.5, 58.0, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'KnuckleCuts',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'Cut1',
+              ks: staticProp({ c: false, v: [[70.8, 58.6], [72.0, 54.4]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            {
+              ty: 'sh',
+              nm: 'Cut2',
+              ks: staticProp({ c: false, v: [[73.4, 57.6], [75.2, 53.2]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            { ty: 'st', nm: 'CutStroke', c: staticProp(canvasRgba), o: staticProp(100), w: staticProp(1.0), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'PinkyGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'PinkyPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [69.5, 60.0],
+                  [72.8, 49.0],
+                ],
+                i: [[0, 0], pinkyQ.i2],
+                o: [pinkyQ.o0, [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'PinkyStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(2.7), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'RingGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'RingPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [72.0, 58.2],
+                  [76.8, 45.2],
+                ],
+                i: [[0, 0], ringQ.i2],
+                o: [ringQ.o0, [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'RingStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.0), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'MiddleGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'MiddlePath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [74.8, 57.4],
+                  [81.4, 43.2],
+                ],
+                i: [[0, 0], middleQ.i2],
+                o: [middleQ.o0, [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'MiddleStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.2), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+
+    // Layer 21: Articulated Index Finger (opens wide, snaps shut onto thumb twice)
+    layers.push({
+      ddd: 0,
+      ind: 21,
+      ty: 4,
+      parent: 18,
+      nm: 'ClockIndexFinger',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: keyframeScalar([
+          { t: 0, s: -22 },
+          { t: 18, s: -22 },
+          { t: 28, s: -25 },
+          { t: 33, s: 2 },
+          { t: 38, s: 0 },
+          { t: 52, s: -23 },
+          { t: 58, s: -25 },
+          { t: 63, s: 2 },
+          { t: 68, s: 0 },
+          { t: 92, s: 0 },
+          { t: 120, s: -22 },
+        ]),
+        p: staticProp([75.8, 57.2, 0]),
+        a: staticProp([75.8, 57.2, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'IndexFingerGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'IndexFingerPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [75.8, 57.2],
+                  [86.0, 58.2],
+                ],
+                i: [[0, 0], indexQ.i2],
+                o: [indexQ.o0, [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'IndexStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.4), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+
+    // Layer 22: Articulated Thumb (mirrored pinch-snap meeting index tip dead-on at [85.9, 59.4])
+    layers.push({
+      ddd: 0,
+      ind: 22,
+      ty: 4,
+      parent: 18,
+      nm: 'ClockThumb',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: keyframeScalar([
+          { t: 0, s: 18 },
+          { t: 18, s: 18 },
+          { t: 28, s: 22 },
+          { t: 33, s: -2 },
+          { t: 38, s: 0 },
+          { t: 52, s: 20 },
+          { t: 58, s: 22 },
+          { t: 63, s: -2 },
+          { t: 68, s: 0 },
+          { t: 92, s: 0 },
+          { t: 120, s: 18 },
+        ]),
+        p: staticProp([77.6, 65.4, 0]),
+        a: staticProp([77.6, 65.4, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'ThumbGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'ThumbPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [77.6, 65.4],
+                  [86.0, 60.6],
+                ],
+                i: [[0, 0], thumbQ.i2],
+                o: [thumbQ.o0, [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'ThumbStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.6), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+
+    // Layer 23: Crisp Unclipped Double Comic Snap Burst radiating cleanly OUTSIDE [86.0, 59.4]
+    layers.push({
+      ddd: 0,
+      ind: 23,
+      ty: 4,
+      parent: 18,
+      nm: 'ClockSnapBurst',
+      sr: 1,
+      ks: {
+        o: keyframeScalar([
+          { t: 0, s: 0 },
+          { t: 31, s: 0 },
+          { t: 33, s: 100 },
+          { t: 42, s: 90 },
+          { t: 48, s: 0 },
+          { t: 61, s: 0 },
+          { t: 63, s: 100 },
+          { t: 74, s: 90 },
+          { t: 82, s: 0 },
+          { t: 120, s: 0 },
+        ]),
+        r: staticProp(0),
+        p: staticProp([86.0, 59.4, 0]),
+        a: staticProp([86.0, 59.4, 0]),
+        s: keyframeScale2D([
+          { t: 0, s: [30, 30] },
+          { t: 31, s: [30, 30] },
+          { t: 34, s: [104, 104] },
+          { t: 48, s: [112, 112] },
+          { t: 52, s: [30, 30] },
+          { t: 61, s: [30, 30] },
+          { t: 64, s: [106, 106] },
+          { t: 82, s: [114, 114] },
+          { t: 120, s: [30, 30] },
+        ]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'SnapRaysGold',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'RayUpRight',
+              ks: staticProp({ c: false, v: [[88.2, 55.2], [91.4, 51.0]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            {
+              ty: 'sh',
+              nm: 'RayRight',
+              ks: staticProp({ c: false, v: [[89.2, 59.4], [93.0, 59.4]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            {
+              ty: 'sh',
+              nm: 'RayDownRight',
+              ks: staticProp({ c: false, v: [[88.2, 63.6], [91.4, 67.6]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            { ty: 'st', nm: 'GoldRayStroke', c: staticProp(goldRgba), o: staticProp(100), w: staticProp(2.2), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'SnapAccentCrimson',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'MiniRayTop',
+              ks: staticProp({ c: false, v: [[89.0, 57.1], [91.9, 55.4]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            {
+              ty: 'sh',
+              nm: 'MiniRayBot',
+              ks: staticProp({ c: false, v: [[89.0, 61.7], [91.9, 63.4]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            { ty: 'st', nm: 'CrimsonRayStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(1.9), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'SnapStar',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'StarGlint',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [88.2, 43.8],
+                  [89.2, 46.4],
+                  [91.8, 47.4],
+                  [89.2, 48.4],
+                  [88.2, 51.0],
+                  [87.2, 48.4],
+                  [84.6, 47.4],
+                  [87.2, 46.4],
+                ],
+                i: Array(8).fill([0, 0]),
+                o: Array(8).fill([0, 0]),
+              }),
+            },
+            { ty: 'fl', nm: 'StarFill', c: staticProp(goldRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  }
+
+  // Layer 14: "Locked In" — Focus speed-lines radiating behind head
+  if (mood === 'lockedIn') {
+    layers.push({
+      ddd: 0,
+      ind: 14,
+      ty: 4,
+      parent: 1,
+      nm: 'LockedInLines',
+      sr: 1,
+      ks: {
+        o: keyframeScalar([
+          { t: 0, s: 45 },
+          { t: 60, s: 100 },
+          { t: 120, s: 45 },
+        ]),
+        r: staticProp(0),
+        p: staticProp([0, 0, 0]),
+        a: staticProp([0, 0, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'SpeedLines',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'Line1',
+              ks: staticProp({
+                c: false,
+                v: [[14, 24], [24, 28]],
+                i: [[0, 0], [0, 0]],
+                o: [[0, 0], [0, 0]],
+              }),
+            },
+            {
+              ty: 'sh',
+              nm: 'Line2',
+              ks: staticProp({
+                c: false,
+                v: [[12, 36], [21, 37]],
+                i: [[0, 0], [0, 0]],
+                o: [[0, 0], [0, 0]],
+              }),
+            },
+            {
+              ty: 'sh',
+              nm: 'Line3',
+              ks: staticProp({
+                c: false,
+                v: [[15, 48], [23, 47]],
+                i: [[0, 0], [0, 0]],
+                o: [[0, 0], [0, 0]],
+              }),
+            },
+            {
+              ty: 'st',
+              nm: 'SpeedStroke',
+              c: staticProp(crimsonRgba),
+              o: staticProp(100),
+              w: staticProp(2.4),
+              lc: 2,
+              lj: 2,
+            },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  }
+
+  // Layer 16: "Bombastic Side-Eye" — "..." deadpan dots
+  if (mood === 'sideEye') {
+    layers.push({
+      ddd: 0,
+      ind: 16,
+      ty: 4,
+      parent: 1,
+      nm: 'SideEyeDots',
+      sr: 1,
+      ks: {
+        o: keyframeScalar([
+          { t: 0, s: 25 },
+          { t: 35, s: 100 },
+          { t: 90, s: 100 },
+          { t: 120, s: 25 },
+        ]),
+        r: staticProp(0),
+        p: staticProp([0, 0, 0]),
+        a: staticProp([0, 0, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'DotsGroup',
+          it: [
+            { ty: 'el', nm: 'Dot1', p: staticProp([75, 29]), s: staticProp([3.2, 3.2]) },
+            { ty: 'el', nm: 'Dot2', p: staticProp([81, 29]), s: staticProp([3.2, 3.2]) },
+            { ty: 'el', nm: 'Dot3', p: staticProp([87, 29]), s: staticProp([3.2, 3.2]) },
+            { ty: 'fl', nm: 'DotsFill', c: staticProp(crimsonRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  }
+
+  // Layer 17: "No Cap / Fr" — Crisp confirmation spark on nod
+  if (mood === 'nod') {
+    layers.push({
+      ddd: 0,
+      ind: 17,
+      ty: 4,
+      parent: 1,
+      nm: 'NodCheck',
+      sr: 1,
+      ks: {
+        o: keyframeScalar([
+          { t: 0, s: 0 },
+          { t: 45, s: 100 },
+          { t: 95, s: 100 },
+          { t: 120, s: 0 },
+        ]),
+        r: staticProp(0),
+        p: staticProp([80, 26, 0]),
+        a: staticProp([80, 26, 0]),
+        s: keyframeScale2D([
+          { t: 0, s: [60, 60] },
+          { t: 55, s: [112, 112] },
+          { t: 120, s: [90, 90] },
+        ]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'CheckGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'CheckPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [75, 27],
+                  [79, 31],
+                  [86, 22],
+                ],
+                i: [[0, 0], [0, 0], [0, 0]],
+                o: [[0, 0], [0, 0], [0, 0]],
+              }),
+            },
+            {
+              ty: 'st',
+              nm: 'CheckStroke',
+              c: staticProp(goldRgba),
+              o: staticProp(100),
+              w: staticProp(2.8),
+              lc: 2,
+              lj: 2,
+            },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
   }
 
   return {

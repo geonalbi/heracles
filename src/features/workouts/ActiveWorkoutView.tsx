@@ -746,8 +746,10 @@ export function ActiveWorkoutView({
                       isPeak || isMolten
                         ? 'Forge Strain: Peak'
                         : sessionPRs.totalMedals > 0
-                          ? 'PR Mood: Hyped'
-                          : 'Forge Mood: Stoic'
+                          ? 'Aura +1000: PR Broken'
+                          : completedSetsCount > 0
+                            ? 'Locked In'
+                            : 'Forge Mood: Stoic'
                     }
                     className="rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)] shrink-0"
                   >
@@ -758,8 +760,10 @@ export function ActiveWorkoutView({
                         isPeak || isMolten
                           ? 'strain'
                           : sessionPRs.totalMedals > 0
-                            ? 'smirk'
-                            : 'default'
+                            ? 'aura'
+                            : completedSetsCount > 0
+                              ? 'lockedIn'
+                              : 'default'
                       }
                     />
                   </span>

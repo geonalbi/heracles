@@ -105,7 +105,13 @@ export function OracleRoastModal({
               <HeraclesLogo
                 size={44}
                 framed
-                mood={isCleanVerdict ? 'smirk' : 'judge'}
+                mood={
+                  isCleanVerdict
+                    ? 'nod'
+                    : roast.tone === 'crimson'
+                      ? 'clockIt'
+                      : 'sideEye'
+                }
               />
             </span>
             <h3 className="font-sans text-lg font-bold text-[var(--h-ink)] leading-snug">

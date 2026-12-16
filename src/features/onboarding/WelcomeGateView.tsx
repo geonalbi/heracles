@@ -177,7 +177,7 @@ export function WelcomeGateView({
                   }}
                 />
                 <span className="relative w-20 h-20 rounded-[22.5%] overflow-hidden border-2 border-[var(--h-rule-strong)] shadow-lg shadow-black/20 block">
-                  <HeraclesLogo size={80} framed mood="wink" />
+                  <HeraclesLogo size={80} framed mood="clockIt" />
                 </span>
               </div>
 

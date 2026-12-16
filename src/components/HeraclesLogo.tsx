@@ -1,5 +1,5 @@
 import { LottieSvg } from 'lottie-react';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { buildHeraclesLottie } from '../utils/heraclesLottie';
 
 export type HeraclesMood =
@@ -8,7 +8,12 @@ export type HeraclesMood =
   | 'judge'
   | 'wink'
   | 'strain'
-  | 'flex';
+  | 'flex'
+  | 'clockIt'
+  | 'lockedIn'
+  | 'aura'
+  | 'sideEye'
+  | 'nod';
 
 interface HeraclesLogoProps {
   size?: number;
@@ -68,10 +73,26 @@ export function HeraclesLogo({
     [animated, effectiveMood, colors],
   );
 
+  const tapTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current !== null) {
+        window.clearTimeout(tapTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleTapReact = () => {
     if (!animated) return;
-    setTapReaction(mood === 'wink' || mood === 'smirk' ? 'flex' : 'wink');
-    window.setTimeout(() => setTapReaction(null), 1600);
+    if (tapTimerRef.current !== null) {
+      window.clearTimeout(tapTimerRef.current);
+    }
+    setTapReaction(mood === 'clockIt' ? 'aura' : 'clockIt');
+    tapTimerRef.current = window.setTimeout(() => {
+      setTapReaction(null);
+      tapTimerRef.current = null;
+    }, 2100);
   };
 
   if (animated && lottieData && typeof window !== 'undefined') {
