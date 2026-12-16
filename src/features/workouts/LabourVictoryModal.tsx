@@ -127,7 +127,7 @@ export function LabourVictoryModal({
           <div className="mx-auto flex items-center justify-center gap-2.5">
             {prSummary.totalMedals > 0 && (
               <span className="rounded-[22%] overflow-hidden border border-[var(--h-gold-border)] shadow-sm">
-                <HeraclesLogo size={46} framed mood="smirk" />
+                <HeraclesLogo size={46} framed mood="flex" />
               </span>
             )}
             <div className="w-12 h-12 rounded-full border border-[var(--h-rule-strong)] bg-[var(--h-canvas)] flex items-center justify-center">

@@ -225,7 +225,7 @@ function drawHeraclesEmblemOnCanvas(
   }
   ctx.fill(
     new Path2D(
-      'M 48 22 C 58 21 65 25 67 34 L 74 47 C 74 49 71 50 68 50 L 70 54 L 67 56 L 69 59 C 70 66 66 74 56 76 L 52 76 L 52 98 L 32 98 L 33 63 C 33 48 37 26 48 22 Z',
+      'M 48 22 C 58 21 65 25 67 34 L 74 47 C 74 49 71 50 68 50 L 70 54 L 67 56 L 69 59 C 70 66 66 74 56 76 L 55 76 L 55 98 L 29 98 L 30 60 C 30 48 37 26 48 22 Z',
     ),
   );
 
@@ -233,17 +233,17 @@ function drawHeraclesEmblemOnCanvas(
   ctx.strokeStyle = colors.canvas;
   ctx.lineWidth = 2.4;
   ctx.lineCap = 'round';
-  ctx.stroke(new Path2D('M 55 36.5 Q 60 34 65 37'));
+  ctx.stroke(new Path2D('M 55 36.8 Q 60 34.2 65 37.0'));
 
-  // Focused eye
+  // Round ball eye
   ctx.fillStyle = colors.canvas;
   ctx.beginPath();
-  ctx.ellipse(60.5, 41.5, 2.3, 1.4, 0, 0, Math.PI * 2);
+  ctx.arc(60.5, 42.2, 2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Confident smirk
-  ctx.lineWidth = 2;
-  ctx.stroke(new Path2D('M 59 53.5 Q 63 55 66 52.5'));
+  // Silhouette-aligned profile smile cut-in
+  ctx.lineWidth = 1.8;
+  ctx.stroke(new Path2D('M 68.6 56.1 Q 65.0 56.1 62.0 54.8'));
 
   // Crimson fillet headband
   ctx.strokeStyle = colors.crimson;

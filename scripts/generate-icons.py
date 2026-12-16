@@ -32,10 +32,10 @@ def build_canonical_svg(scale: float = 1.0) -> str:
         <circle cx="59" cy="25" r="7"/>
         <circle cx="31" cy="38" r="8"/>
         <circle cx="30" cy="49" r="6.5"/>
-        <path d="M 48 22 C 58 21 65 25 67 34 L 74 47 C 74 49 71 50 68 50 L 70 54 L 67 56 L 69 59 C 70 66 66 74 56 76 L 52 76 L 52 98 L 32 98 L 33 63 C 33 48 37 26 48 22 Z"/>
+        <path d="M 48 22 C 58 21 65 25 67 34 L 74 47 C 74 49 71 50 68 50 L 70 54 L 67 56 L 69 59 C 70 66 66 74 56 76 L 55 76 L 55 98 L 29 98 L 30 60 C 30 48 37 26 48 22 Z"/>
       </g>
-      <path d="M 55 37.5 L 65 38.5" stroke="#F4EFE6" stroke-width="2.4" stroke-linecap="round"/>
-      <ellipse cx="60.5" cy="41.5" rx="2.3" ry="1.4" fill="#F4EFE6"/>
+      <path d="M 55 37.6 L 65 38.2" stroke="#F4EFE6" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="60.5" cy="42.2" r="2" fill="#F4EFE6"/>
       <path d="M 29 40 C 40 32 54 29 67 32" stroke="#B82936" stroke-width="4.5" stroke-linecap="round"/>
     </g>
   </g>

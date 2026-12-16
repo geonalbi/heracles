@@ -129,7 +129,7 @@ export function AppSplashScreen({ exiting, ready }: AppSplashScreenProps) {
 
         {/* Framed Brand Crest with diagonal metallic glint */}
         <div className="relative w-[92px] h-[92px] rounded-[22.5%] overflow-hidden border-2 border-[var(--h-rule-strong)] shadow-xl shadow-black/20 animate-forge-crest">
-          <HeraclesLogo size={92} framed />
+          <HeraclesLogo size={92} framed mood="flex" />
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-[-25%] left-0 w-10 animate-forge-sheen"

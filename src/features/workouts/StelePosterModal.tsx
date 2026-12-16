@@ -1,5 +1,6 @@
-import { Check, Download } from 'lucide-react';
+import { Check, Download, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ApiRequestError, heraclesApi } from '../../api/heraclesApi';
 import { Button } from '../../components/Button';
 import { HeraldWingIcon, OracleEyeIcon } from '../../components/HeraclesIcons';
@@ -44,6 +45,55 @@ function slugifyFilename(title: string): string {
   );
 }
 
+function isIOSDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return (
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+function dataUrlToBlobAndFile(
+  dataUrl: string,
+  filename: string,
+): { blob: Blob; file: File } | null {
+  const match = /^data:([^;,]+)?(;base64)?,(.*)$/i.exec(dataUrl);
+  if (!match) return null;
+  const mime = match[1] || 'image/png';
+  const isBase64 = Boolean(match[2]);
+  const raw = match[3] || '';
+  let bytes: Uint8Array<ArrayBuffer>;
+  if (isBase64) {
+    const binary = atob(raw);
+    bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+  } else {
+    const encoded = new TextEncoder().encode(decodeURIComponent(raw));
+    bytes = new Uint8Array(encoded.length);
+    bytes.set(encoded);
+  }
+  const blob = new Blob([bytes], { type: mime });
+  const file = new File([blob], filename, { type: mime });
+  return { blob, file };
+}
+
+function canShareFile(file: File): boolean {
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+    return false;
+  }
+  if (typeof navigator.canShare === 'function') {
+    try {
+      return navigator.canShare({ files: [file] });
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function StelePosterModal({
   open,
   onClose,
@@ -65,7 +115,9 @@ export function StelePosterModal({
   const [reliefRemaining, setReliefRemaining] = useState<number | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [showIosSaveSheet, setShowIosSaveSheet] = useState(false);
 
+  const isIOS = useMemo(() => isIOSDevice(), []);
   const polisMeta = getPatronPolisMeta(patronPolis);
 
   const sessionEpithet = useMemo(() => {
@@ -87,15 +139,54 @@ export function StelePosterModal({
     });
   }, [open, workout, prSummary, championName, resolvedEpithet, patronPolis, finish]);
 
+  const activeImageUrl = tab === 'relief' ? reliefArtUrl : posterDataUrl;
+  const filename = workout
+    ? tab === 'relief'
+      ? `heracles-relief-${slugifyFilename(workout.title)}.png`
+      : `heracles-stele-${slugifyFilename(workout.title)}.png`
+    : 'heracles-stele.png';
+
+  // Pre-decode Blob + File synchronously so iOS navigator.share preserves user gesture activation
+  const activeAsset = useMemo(() => {
+    if (!activeImageUrl) return null;
+    return dataUrlToBlobAndFile(activeImageUrl, filename);
+  }, [activeImageUrl, filename]);
+
   if (!workout) return null;
 
   const volumeKg = calculateWorkoutVolume(workout);
   const tonnageComp = getTonnageComparison(volumeKg);
-  const activeImageUrl = tab === 'relief' ? reliefArtUrl : posterDataUrl;
-  const filename =
-    tab === 'relief'
-      ? `heracles-relief-${slugifyFilename(workout.title)}.png`
-      : `heracles-stele-${slugifyFilename(workout.title)}.png`;
+
+  const flashStatus = (msg: string, ms = 3200) => {
+    setStatusMessage(msg);
+    window.setTimeout(() => {
+      setStatusMessage((prev) => (prev === msg ? null : prev));
+    }, ms);
+  };
+
+  const triggerBlobDownload = () => {
+    if (!activeImageUrl) return;
+    playForgeSound('seal');
+    if (activeAsset && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const blobUrl = URL.createObjectURL(activeAsset.blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    } else {
+      const a = document.createElement('a');
+      a.href = activeImageUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+    flashStatus('Poster saved to your device.');
+  };
 
   const handleGenerateRelief = async () => {
     setReliefError(null);
@@ -126,49 +217,84 @@ export function StelePosterModal({
     }
   };
 
-  const handleDownload = () => {
+  /**
+   * Save PNG:
+   * - On iOS Safari & iOS Home-Screen PWA, <a download> either does nothing or saves to Files
+   *   instead of Photos. Passing ONLY `{ files: [file] }` synchronously into `navigator.share`
+   *   opens the native iOS sheet with "Save Image" (direct to iOS Photos gallery).
+   * - If Web Share with files isn't supported (e.g. in-app WebView), open a full-screen
+   *   long-press Save-to-Photos sheet so saving always succeeds on iPhone/iPad.
+   */
+  const handleSaveImage = () => {
     if (!activeImageUrl) return;
-    playForgeSound('seal');
-    const a = document.createElement('a');
-    a.href = activeImageUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setStatusMessage('Poster saved to your device.');
-    window.setTimeout(() => setStatusMessage(null), 2400);
+    if (isIOS) {
+      if (activeAsset && canShareFile(activeAsset.file)) {
+        setSharing(true);
+        setStatusMessage('Tap "Save Image" in the iOS sheet to add to Photos.');
+        playForgeSound('seal');
+        navigator
+          .share({ files: [activeAsset.file] })
+          .then(() => {
+            flashStatus('Done — check your iOS Photos gallery.');
+          })
+          .catch((err: unknown) => {
+            if (err instanceof Error && err.name === 'AbortError') {
+              setStatusMessage(null);
+              return;
+            }
+            setStatusMessage(null);
+            setShowIosSaveSheet(true);
+          })
+          .finally(() => {
+            setSharing(false);
+          });
+        return;
+      }
+      playForgeSound('seal');
+      setShowIosSaveSheet(true);
+      return;
+    }
+
+    triggerBlobDownload();
   };
 
-  const handleNativeShare = async () => {
+  const handleNativeShare = () => {
     if (!activeImageUrl) return;
-    setSharing(true);
-    setStatusMessage(null);
-    try {
-      const res = await fetch(activeImageUrl);
-      const blob = await res.blob();
-      const file = new File([blob], filename, { type: 'image/png' });
-
-      if (
-        typeof navigator !== 'undefined' &&
-        typeof navigator.share === 'function' &&
-        (!navigator.canShare || navigator.canShare({ files: [file] }))
-      ) {
-        playForgeSound('seal');
-        await navigator.share({
-          title: `HERACLES — ${workout.title}`,
-          text: `${workout.title} · ${tonnageComp.headline}`,
-          files: [file],
+    if (activeAsset && canShareFile(activeAsset.file)) {
+      setSharing(true);
+      setStatusMessage(null);
+      playForgeSound('seal');
+      // On iOS, passing ONLY `files` keeps "Save Image" & Instagram Stories available in the share sheet.
+      const sharePayload: ShareData = isIOS
+        ? { files: [activeAsset.file] }
+        : {
+            title: `HERACLES — ${workout.title}`,
+            text: `${workout.title} · ${tonnageComp.headline}`,
+            files: [activeAsset.file],
+          };
+      navigator
+        .share(sharePayload)
+        .then(() => {
+          flashStatus(isIOS ? 'Shared — or saved to Photos.' : 'Story shared.');
+        })
+        .catch((err: unknown) => {
+          if (err instanceof Error && err.name === 'AbortError') return;
+          if (isIOS) {
+            setShowIosSaveSheet(true);
+          } else {
+            triggerBlobDownload();
+          }
+        })
+        .finally(() => {
+          setSharing(false);
         });
-        setStatusMessage('Story shared.');
-      } else {
-        handleDownload();
-      }
-    } catch (err) {
-      if (err instanceof Error && err.name !== 'AbortError') {
-        handleDownload();
-      }
-    } finally {
-      setSharing(false);
+      return;
+    }
+
+    if (isIOS) {
+      setShowIosSaveSheet(true);
+    } else {
+      triggerBlobDownload();
     }
   };
 
@@ -176,34 +302,45 @@ export function StelePosterModal({
     <Modal
       id="stele-poster-modal"
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        setShowIosSaveSheet(false);
+        onClose();
+      }}
       title="Carve Stele Poster"
       subtitle={`9:16 Story Edition · ${polisMeta.name}`}
       maxHeightClass="max-h-[92dvh]"
       footer={
-        <div className="flex items-center gap-2">
-          <Button
-            id="stele-poster-download-btn"
-            variant="secondary"
-            sound="none"
-            className="flex-1"
-            disabled={!activeImageUrl}
-            onClick={handleDownload}
-          >
-            <Download className="w-4 h-4" />
-            Save PNG
-          </Button>
-          <Button
-            id="stele-poster-share-btn"
-            variant="primary"
-            sound="none"
-            className="flex-1"
-            disabled={!activeImageUrl || sharing}
-            onClick={() => void handleNativeShare()}
-          >
-            <HeraldWingIcon className="w-4 h-4" />
-            {sharing ? 'Preparing...' : 'Share Story'}
-          </Button>
+        <div className="space-y-2">
+          {statusMessage && (
+            <p className="flex items-center justify-center gap-1.5 font-sans text-xs font-semibold text-[var(--h-done-accent)] text-center">
+              <Check className="w-3.5 h-3.5 shrink-0" />
+              <span>{statusMessage}</span>
+            </p>
+          )}
+          <div className="flex items-center gap-2">
+            <Button
+              id="stele-poster-download-btn"
+              variant="secondary"
+              sound="none"
+              className="flex-1"
+              disabled={!activeImageUrl || sharing}
+              onClick={handleSaveImage}
+            >
+              <Download className="w-4 h-4" />
+              {isIOS ? 'Save to Photos' : 'Save PNG'}
+            </Button>
+            <Button
+              id="stele-poster-share-btn"
+              variant="primary"
+              sound="none"
+              className="flex-1"
+              disabled={!activeImageUrl || sharing}
+              onClick={handleNativeShare}
+            >
+              <HeraldWingIcon className="w-4 h-4" />
+              {sharing ? 'Opening...' : 'Share Story'}
+            </Button>
+          </div>
         </div>
       }
     >
@@ -313,6 +450,7 @@ export function StelePosterModal({
                   id="stele-poster-preview-img"
                   src={posterDataUrl}
                   alt={`HERACLES Stele Story Poster for ${workout.title}`}
+                  style={{ WebkitTouchCallout: 'default', WebkitUserSelect: 'auto' }}
                   className="w-full max-w-[256px] aspect-[9/16] object-contain rounded-xl border border-[var(--h-rule-strong)]"
                 />
               ) : (
@@ -323,6 +461,12 @@ export function StelePosterModal({
               {finish === 'sticker' && (
                 <p className="font-sans text-[11px] text-[#e8dfd5] text-center max-w-[256px] leading-snug">
                   Transparent PNG — place directly over a gym photo in Stories.
+                </p>
+              )}
+              {isIOS && posterDataUrl && (
+                <p className="font-sans text-[11px] text-[var(--h-muted)] text-center max-w-[256px] leading-snug">
+                  Tap <strong className="text-[var(--h-ink)]">Save to Photos</strong> →{' '}
+                  <strong className="text-[var(--h-ink)]">Save Image</strong>, or press &amp; hold the poster.
                 </p>
               )}
             </div>
@@ -363,6 +507,7 @@ export function StelePosterModal({
                   id="stele-relief-preview-img"
                   src={reliefArtUrl}
                   alt={`Minimalist relief print for ${workout.title}`}
+                  style={{ WebkitTouchCallout: 'default', WebkitUserSelect: 'auto' }}
                   className="w-full max-w-[256px] aspect-[9/16] object-cover rounded-xl border border-[var(--h-rule-strong)]"
                 />
               ) : (
@@ -424,7 +569,7 @@ export function StelePosterModal({
           </div>
         )}
 
-        {/* Quiet Tonnage Equivalent */}
+      {/* Quiet Tonnage Equivalent */}
         <div className="px-3.5 py-2.5 rounded-xl bg-[var(--h-surface)] border border-[var(--h-rule)]">
           <span className="font-sans text-xs font-semibold text-[var(--h-ink)] block">
             {tonnageComp.headline}
@@ -433,14 +578,51 @@ export function StelePosterModal({
             {tonnageComp.detail}
           </p>
         </div>
-
-        {statusMessage && (
-          <p className="flex items-center justify-center gap-1.5 font-sans text-xs font-semibold text-[var(--h-done-accent)]">
-            <Check className="w-3.5 h-3.5" />
-            {statusMessage}
-          </p>
-        )}
       </div>
+
+      {/* Fallback iOS Save-to-Photos Fullscreen Sheet (portaled above Modal) */}
+      {showIosSaveSheet &&
+        activeImageUrl &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            id="ios-save-photo-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Save poster to iOS Photos"
+            className="fixed inset-0 z-[100] bg-black/92 backdrop-blur-sm flex flex-col items-center justify-between p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+          >
+            <div className="w-full max-w-sm flex items-center justify-between gap-3">
+              <p className="font-sans text-sm font-semibold text-white">
+                Press &amp; hold image → Save to Photos
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowIosSaveSheet(false)}
+                aria-label="Close save preview"
+                className="w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center active:scale-95 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 flex items-center justify-center py-4 w-full">
+              <img
+                src={activeImageUrl}
+                alt="HERACLES Poster — press and hold to save to iOS Photos"
+                style={{ WebkitTouchCallout: 'default', WebkitUserSelect: 'auto' }}
+                className="max-h-full max-w-full object-contain rounded-2xl shadow-2xl"
+              />
+            </div>
+            <Button
+              variant="secondary"
+              className="w-full max-w-sm"
+              onClick={() => setShowIosSaveSheet(false)}
+            >
+              Done
+            </Button>
+          </div>,
+          document.body,
+        )}
     </Modal>
   );
 }
