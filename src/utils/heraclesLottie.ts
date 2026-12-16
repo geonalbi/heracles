@@ -119,57 +119,111 @@ export function buildHeraclesLottie(
 
   const op = mood === 'strain' ? 60 : 120;
 
-  // Unified continuous Head + Neck closed silhouette path (extends past bottom frame edge to y=108):
-  // M 48 22 C 58 21 65 25 67 34 L 74 47 C 74 49 71 50 68 50 L 70 54 L 67 56 L 69 59 C 70 66 66 74 56 76 L 55 76 L 55 108 L 29 108 L 30 60 C 30 48 37 26 48 22 Z
-  const profileShape = {
-    ty: 'sh',
-    nm: 'Profile',
-    ks: staticProp({
-      c: true,
-      v: [
-        [48, 22],
-        [67, 34],
-        [74, 47],
-        [68, 50],
-        [70, 54],
-        [67, 56],
-        [69, 59],
-        [56, 76],
-        [55, 76],
-        [55, 108],
-        [29, 108],
-        [30, 60],
-      ],
-      i: [
-        [-11, 4],
-        [-2, -9],
-        [0, 0],
-        [3, 0],
-        [0, 0],
-        [0, 0],
-        [0, 0],
-        [10, -2],
-        [0, 0],
-        [0, 0],
-        [0, 0],
-        [0, 0],
-      ],
-      o: [
-        [10, -1],
-        [0, 0],
-        [0, 2],
-        [0, 0],
-        [0, 0],
-        [0, 0],
-        [1, 7],
-        [0, 0],
-        [0, 0],
-        [0, 0],
-        [0, 0],
-        [0, -12],
-      ],
-    }),
-  };
+  // Unified continuous Head + Neck closed silhouette path (extends past bottom frame edge to y=108).
+  // For 'clockIt', sculpt a sassy pouty duck-face profile while preserving the exact F1-3 silhouette.
+  const profileShape =
+    mood === 'clockIt'
+      ? {
+          ty: 'sh',
+          nm: 'ProfileDuckFace',
+          ks: staticProp({
+            c: true,
+            v: [
+              [48, 22],
+              [67, 34],
+              [74, 47],
+              [68.4, 50.2],
+              [74.4, 53.6],
+              [70.4, 56.2],
+              [73.8, 59.2],
+              [67.2, 63.0],
+              [56, 76],
+              [55, 76],
+              [55, 108],
+              [29, 108],
+              [30, 60],
+            ],
+            i: [
+              [-11, 4],
+              [-2, -9],
+              [0, 0],
+              [3, 0],
+              [-1.4, -1.6],
+              [1.2, -0.6],
+              [1.4, -1.4],
+              [2.2, -1.0],
+              [9, -1],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+            ],
+            o: [
+              [10, -1],
+              [0, 0],
+              [0, 2],
+              [1.6, 0.8],
+              [1.2, 1.4],
+              [1.4, 0.6],
+              [-0.8, 2.0],
+              [1.0, 5.5],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+              [0, -12],
+            ],
+          }),
+        }
+      : {
+          ty: 'sh',
+          nm: 'Profile',
+          ks: staticProp({
+            c: true,
+            v: [
+              [48, 22],
+              [67, 34],
+              [74, 47],
+              [68, 50],
+              [70, 54],
+              [67, 56],
+              [69, 59],
+              [56, 76],
+              [55, 76],
+              [55, 108],
+              [29, 108],
+              [30, 60],
+            ],
+            i: [
+              [-11, 4],
+              [-2, -9],
+              [0, 0],
+              [3, 0],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+              [10, -2],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+            ],
+            o: [
+              [10, -1],
+              [0, 0],
+              [0, 2],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+              [1, 7],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+              [0, 0],
+              [0, -12],
+            ],
+          }),
+        };
 
   const curls: Array<[number, number, number]> = [
     [38, 28, 8],
@@ -915,12 +969,11 @@ export function buildHeraclesLottie(
     },
   );
 
-  // Layer 8: Mouth — locked strictly to silhouette mouth notch (67, 56)
+  // Layer 8: Mouth — locked strictly to silhouette mouth notch
   if (
     mood === 'smirk' ||
     mood === 'wink' ||
     mood === 'flex' ||
-    mood === 'clockIt' ||
     mood === 'aura' ||
     mood === 'nod' ||
     mood === 'beastMode' ||
@@ -958,6 +1011,57 @@ export function buildHeraclesLottie(
               c: staticProp(canvasRgba),
               o: staticProp(100),
               w: staticProp(1.8),
+              lc: 2,
+              lj: 2,
+            },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  } else if (mood === 'clockIt') {
+    // Sleek duck-face pout crease nestled right between the pushed-out lips
+    layers.push({
+      ddd: 0,
+      ind: 8,
+      ty: 4,
+      parent: 3,
+      nm: 'DuckPoutCrease',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: staticProp(0),
+        p: staticProp([71.2, 56.2, 0]),
+        a: staticProp([71.2, 56.2, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'PoutGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'PoutCreasePath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [71.6, 56.2],
+                  [67.2, 56.2],
+                ],
+                i: [[0, 0], [0, 0]],
+                o: [[0, 0], [0, 0]],
+              }),
+            },
+            {
+              ty: 'st',
+              nm: 'PoutStroke',
+              c: staticProp(canvasRgba),
+              o: staticProp(100),
+              w: staticProp(1.5),
               lc: 2,
               lj: 2,
             },
@@ -1230,17 +1334,17 @@ export function buildHeraclesLottie(
     }
   }
 
-  // Layers 18-23: "Clock It" — Full raised athletic arm, flush crimson wrist cuff, sculpted palm,
-  // fanned back fingers, chunky articulated snapping index + thumb, and unclipped radial snap burst.
+  // Layers 18-23: "Clock It" — True viral sassy flat-pinch ("clock, clock!"):
+  // Cocked sassy wrist, crimson wrist cuff, fanned back fingers (pinky out!),
+  // STRAIGHT flat-pinching index + thumb (NO OK/bingo O-circle!), manicured crimson tips,
+  // and double gold/crimson snap burst.
   if (mood === 'clockIt') {
-    const pinkyQ = quadToCubicInOut([69.5, 60.0], [70.4, 53.5], [72.8, 49.0]);
-    const ringQ = quadToCubicInOut([72.0, 58.2], [73.8, 50.5], [76.8, 45.2]);
-    const middleQ = quadToCubicInOut([74.8, 57.4], [77.6, 48.8], [81.4, 43.2]);
-    const indexQ = quadToCubicInOut([75.8, 57.2], [82.2, 54.4], [86.0, 58.2]);
-    const thumbQ = quadToCubicInOut([77.6, 65.4], [83.6, 64.8], [86.0, 60.6]);
-    const cuffQ = quadToCubicInOut([67.4, 74.2], [71.6, 73.0], [75.8, 73.6]);
+    const pinkyQ = quadToCubicInOut([70.6, 61.5], [70.2, 54.0], [72.4, 48.2]);
+    const ringQ = quadToCubicInOut([73.0, 59.5], [73.6, 51.8], [76.2, 46.2]);
+    const middleQ = quadToCubicInOut([75.4, 58.6], [77.2, 50.8], [80.4, 45.8]);
+    const cuffQ = quadToCubicInOut([67.2, 76.0], [71.4, 74.6], [75.6, 75.2]);
 
-    // Layer 18: ClockArmPivot (parent null anchored below wrist at [71, 96])
+    // Layer 18: ClockArmPivot (sassy cocked wrist pop + recoil on each flat pinch)
     layers.push({
       ddd: 0,
       ind: 18,
@@ -1252,23 +1356,23 @@ export function buildHeraclesLottie(
         o: staticProp(100),
         r: keyframeScalar([
           { t: 0, s: 14 },
-          { t: 18, s: 0 },
-          { t: 28, s: -1.5 },
-          { t: 33, s: 4 },
-          { t: 48, s: -0.5 },
-          { t: 58, s: -1.5 },
-          { t: 63, s: 4.5 },
-          { t: 92, s: 1.5 },
+          { t: 16, s: 3 },
+          { t: 28, s: 0 },
+          { t: 33, s: 6.5 },
+          { t: 48, s: 1.5 },
+          { t: 58, s: 0 },
+          { t: 63, s: 7.0 },
+          { t: 92, s: 3.5 },
           { t: 120, s: 14 },
         ]),
         p: keyframeVec2([
           { t: 0, s: [71, 130] },
-          { t: 18, s: [71, 95] },
+          { t: 16, s: [71, 95] },
           { t: 28, s: [71, 93.5] },
-          { t: 33, s: [71, 96.5] },
-          { t: 48, s: [71, 93.5] },
-          { t: 58, s: [71, 93.0] },
-          { t: 63, s: [71, 96.5] },
+          { t: 33, s: [71, 96.2] },
+          { t: 48, s: [71, 93.8] },
+          { t: 58, s: [71, 93.2] },
+          { t: 63, s: [71, 96.4] },
           { t: 92, s: [71, 95] },
           { t: 120, s: [71, 130] },
         ]),
@@ -1280,7 +1384,7 @@ export function buildHeraclesLottie(
       st: 0,
     });
 
-    // Layer 19: Raised Forearm, Sculpted Palm & Flush Crimson Wrist Cuff
+    // Layer 19: Raised Forearm, Cocked Sassy Palm & Flush Crimson Wrist Cuff
     layers.push({
       ddd: 0,
       ind: 19,
@@ -1306,8 +1410,8 @@ export function buildHeraclesLottie(
               ks: staticProp({
                 c: false,
                 v: [
-                  [67.2, 74.2],
-                  [75.8, 73.6],
+                  [67.2, 76.0],
+                  [75.6, 75.2],
                 ],
                 i: [[0, 0], cuffQ.i2],
                 o: [cuffQ.o0, [0, 0]],
@@ -1335,41 +1439,41 @@ export function buildHeraclesLottie(
               ks: staticProp({
                 c: true,
                 v: [
-                  [60.5, 116],
-                  [64.5, 85],
-                  [67.0, 74],
-                  [67.5, 64],
-                  [70.2, 58],
-                  [76.2, 57.0],
-                  [76.0, 62.2],
-                  [79.4, 66.0],
-                  [76.2, 74.0],
-                  [76.0, 88],
+                  [60.8, 116],
+                  [64.8, 86],
+                  [67.2, 75.5],
+                  [68.4, 65.5],
+                  [71.2, 59.5],
+                  [76.8, 58.2],
+                  [78.6, 63.0],
+                  [78.2, 68.2],
+                  [76.0, 75.5],
+                  [75.8, 89],
                   [74.5, 116],
                 ],
                 i: [
                   [0, 0],
-                  [-1.2, 6],
+                  [-1.0, 6],
                   [-0.6, 3.5],
-                  [-0.5, 3],
-                  [-1.4, 1.5],
-                  [-2.0, -0.3],
-                  [1.2, -2.0],
-                  [-1.2, -1.6],
-                  [1.2, -2.2],
-                  [0.8, -5.0],
+                  [-0.4, 3],
+                  [-1.2, 1.5],
+                  [-1.8, -0.3],
+                  [0.6, -1.5],
+                  [0.6, -1.6],
+                  [1.0, -2.2],
+                  [0.6, -5.0],
                   [0, 0],
                 ],
                 o: [
-                  [1.5, -10],
-                  [1.0, -4.5],
-                  [0.2, -3.5],
-                  [0.4, -2.5],
-                  [2.0, -0.6],
-                  [1.0, 1.8],
-                  [-0.4, 2.0],
-                  [-0.6, 2.5],
-                  [0.5, 4.5],
+                  [1.4, -10],
+                  [0.9, -4.5],
+                  [0.4, -3.5],
+                  [0.6, -2.5],
+                  [1.8, -0.6],
+                  [1.0, 1.4],
+                  [0.2, 1.8],
+                  [-0.6, 2.4],
+                  [0.4, 4.5],
                   [-0.5, 8.0],
                   [0, 0],
                 ],
@@ -1385,7 +1489,7 @@ export function buildHeraclesLottie(
       st: 0,
     });
 
-    // Layer 20: Sassy Fanned Back Fingers (Pinky, Ring, Middle) angled cleanly away from nose
+    // Layer 20: Sassy Fanned Back Fingers (Pinky out, Ring, Middle) with snappy recoil
     layers.push({
       ddd: 0,
       ind: 20,
@@ -1397,16 +1501,16 @@ export function buildHeraclesLottie(
         o: staticProp(100),
         r: keyframeScalar([
           { t: 0, s: 0 },
-          { t: 28, s: 1.5 },
-          { t: 34, s: -6 },
+          { t: 28, s: 2 },
+          { t: 33, s: -7 },
           { t: 44, s: 0 },
-          { t: 58, s: 1.5 },
-          { t: 64, s: -6.5 },
+          { t: 58, s: 2 },
+          { t: 63, s: -8 },
           { t: 76, s: 0 },
           { t: 120, s: 0 },
         ]),
-        p: staticProp([73.5, 58.0, 0]),
-        a: staticProp([73.5, 58.0, 0]),
+        p: staticProp([74.0, 59.0, 0]),
+        a: staticProp([74.0, 59.0, 0]),
         s: staticProp([100, 100, 100]),
       },
       shapes: [
@@ -1417,14 +1521,14 @@ export function buildHeraclesLottie(
             {
               ty: 'sh',
               nm: 'Cut1',
-              ks: staticProp({ c: false, v: [[70.8, 58.6], [72.0, 54.4]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+              ks: staticProp({ c: false, v: [[71.8, 59.4], [72.6, 55.2]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
             },
             {
               ty: 'sh',
               nm: 'Cut2',
-              ks: staticProp({ c: false, v: [[73.4, 57.6], [75.2, 53.2]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+              ks: staticProp({ c: false, v: [[74.2, 58.6], [75.6, 54.4]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
             },
-            { ty: 'st', nm: 'CutStroke', c: staticProp(canvasRgba), o: staticProp(100), w: staticProp(1.0), lc: 2, lj: 2 },
+            { ty: 'st', nm: 'CutStroke', c: staticProp(canvasRgba), o: staticProp(100), w: staticProp(0.95), lc: 2, lj: 2 },
             { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
           ],
         },
@@ -1438,14 +1542,14 @@ export function buildHeraclesLottie(
               ks: staticProp({
                 c: false,
                 v: [
-                  [69.5, 60.0],
-                  [72.8, 49.0],
+                  [70.6, 61.5],
+                  [72.4, 48.2],
                 ],
                 i: [[0, 0], pinkyQ.i2],
                 o: [pinkyQ.o0, [0, 0]],
               }),
             },
-            { ty: 'st', nm: 'PinkyStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(2.7), lc: 2, lj: 2 },
+            { ty: 'st', nm: 'PinkyStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(2.5), lc: 2, lj: 2 },
             { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
           ],
         },
@@ -1459,14 +1563,14 @@ export function buildHeraclesLottie(
               ks: staticProp({
                 c: false,
                 v: [
-                  [72.0, 58.2],
-                  [76.8, 45.2],
+                  [73.0, 59.5],
+                  [76.2, 46.2],
                 ],
                 i: [[0, 0], ringQ.i2],
                 o: [ringQ.o0, [0, 0]],
               }),
             },
-            { ty: 'st', nm: 'RingStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.0), lc: 2, lj: 2 },
+            { ty: 'st', nm: 'RingStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(2.8), lc: 2, lj: 2 },
             { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
           ],
         },
@@ -1480,14 +1584,14 @@ export function buildHeraclesLottie(
               ks: staticProp({
                 c: false,
                 v: [
-                  [74.8, 57.4],
-                  [81.4, 43.2],
+                  [75.4, 58.6],
+                  [80.4, 45.8],
                 ],
                 i: [[0, 0], middleQ.i2],
                 o: [middleQ.o0, [0, 0]],
               }),
             },
-            { ty: 'st', nm: 'MiddleStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.2), lc: 2, lj: 2 },
+            { ty: 'st', nm: 'MiddleStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.0), lc: 2, lj: 2 },
             { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
           ],
         },
@@ -1497,7 +1601,7 @@ export function buildHeraclesLottie(
       st: 0,
     });
 
-    // Layer 21: Articulated Index Finger (opens wide, snaps shut onto thumb twice)
+    // Layer 21: STRAIGHT Flat-Pinching Index Finger + Manicured Crimson Tip (NO curved O-loop!)
     layers.push({
       ddd: 0,
       ind: 21,
@@ -1508,23 +1612,44 @@ export function buildHeraclesLottie(
       ks: {
         o: staticProp(100),
         r: keyframeScalar([
-          { t: 0, s: -22 },
-          { t: 18, s: -22 },
-          { t: 28, s: -25 },
+          { t: 0, s: -20 },
+          { t: 16, s: -20 },
+          { t: 28, s: -23 },
           { t: 33, s: 2 },
           { t: 38, s: 0 },
-          { t: 52, s: -23 },
-          { t: 58, s: -25 },
+          { t: 52, s: -22 },
+          { t: 58, s: -23 },
           { t: 63, s: 2 },
           { t: 68, s: 0 },
           { t: 92, s: 0 },
-          { t: 120, s: -22 },
+          { t: 120, s: -20 },
         ]),
-        p: staticProp([75.8, 57.2, 0]),
-        a: staticProp([75.8, 57.2, 0]),
+        p: staticProp([76.2, 58.6, 0]),
+        a: staticProp([76.2, 58.6, 0]),
         s: staticProp([100, 100, 100]),
       },
       shapes: [
+        {
+          ty: 'gr',
+          nm: 'IndexNailTip',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'IndexNailPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [85.8, 58.5],
+                  [87.5, 58.2],
+                ],
+                i: [[0, 0], [0, 0]],
+                o: [[0, 0], [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'IndexNailStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(2.3), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
         {
           ty: 'gr',
           nm: 'IndexFingerGroup',
@@ -1535,14 +1660,14 @@ export function buildHeraclesLottie(
               ks: staticProp({
                 c: false,
                 v: [
-                  [75.8, 57.2],
-                  [86.0, 58.2],
+                  [76.2, 58.6],
+                  [86.2, 58.6],
                 ],
-                i: [[0, 0], indexQ.i2],
-                o: [indexQ.o0, [0, 0]],
+                i: [[0, 0], [0, 0]],
+                o: [[0, 0], [0, 0]],
               }),
             },
-            { ty: 'st', nm: 'IndexStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.4), lc: 2, lj: 2 },
+            { ty: 'st', nm: 'IndexStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.3), lc: 2, lj: 2 },
             { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
           ],
         },
@@ -1552,7 +1677,7 @@ export function buildHeraclesLottie(
       st: 0,
     });
 
-    // Layer 22: Articulated Thumb (mirrored pinch-snap meeting index tip dead-on at [85.9, 59.4])
+    // Layer 22: STRAIGHT Flat-Pinching Thumb + Manicured Crimson Tip (claps flat onto index!)
     layers.push({
       ddd: 0,
       ind: 22,
@@ -1564,7 +1689,7 @@ export function buildHeraclesLottie(
         o: staticProp(100),
         r: keyframeScalar([
           { t: 0, s: 18 },
-          { t: 18, s: 18 },
+          { t: 16, s: 18 },
           { t: 28, s: 22 },
           { t: 33, s: -2 },
           { t: 38, s: 0 },
@@ -1575,11 +1700,32 @@ export function buildHeraclesLottie(
           { t: 92, s: 0 },
           { t: 120, s: 18 },
         ]),
-        p: staticProp([77.6, 65.4, 0]),
-        a: staticProp([77.6, 65.4, 0]),
+        p: staticProp([76.2, 62.2, 0]),
+        a: staticProp([76.2, 62.2, 0]),
         s: staticProp([100, 100, 100]),
       },
       shapes: [
+        {
+          ty: 'gr',
+          nm: 'ThumbNailTip',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'ThumbNailPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [85.6, 61.5],
+                  [87.2, 61.8],
+                ],
+                i: [[0, 0], [0, 0]],
+                o: [[0, 0], [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'ThumbNailStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(2.3), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
         {
           ty: 'gr',
           nm: 'ThumbGroup',
@@ -1590,14 +1736,14 @@ export function buildHeraclesLottie(
               ks: staticProp({
                 c: false,
                 v: [
-                  [77.6, 65.4],
-                  [86.0, 60.6],
+                  [76.2, 62.2],
+                  [85.8, 61.5],
                 ],
-                i: [[0, 0], thumbQ.i2],
-                o: [thumbQ.o0, [0, 0]],
+                i: [[0, 0], [0, 0]],
+                o: [[0, 0], [0, 0]],
               }),
             },
-            { ty: 'st', nm: 'ThumbStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.6), lc: 2, lj: 2 },
+            { ty: 'st', nm: 'ThumbStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.5), lc: 2, lj: 2 },
             { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
           ],
         },
@@ -1607,7 +1753,7 @@ export function buildHeraclesLottie(
       st: 0,
     });
 
-    // Layer 23: Crisp Unclipped Double Comic Snap Burst radiating cleanly OUTSIDE [86.0, 59.4]
+    // Layer 23: Crisp Double Zesty Snap Burst right at the flat pinch point [86.8, 60.0]
     layers.push({
       ddd: 0,
       ind: 23,
@@ -1629,17 +1775,17 @@ export function buildHeraclesLottie(
           { t: 120, s: 0 },
         ]),
         r: staticProp(0),
-        p: staticProp([86.0, 59.4, 0]),
-        a: staticProp([86.0, 59.4, 0]),
+        p: staticProp([86.8, 60.0, 0]),
+        a: staticProp([86.8, 60.0, 0]),
         s: keyframeScale2D([
           { t: 0, s: [30, 30] },
           { t: 31, s: [30, 30] },
           { t: 34, s: [104, 104] },
-          { t: 48, s: [112, 112] },
+          { t: 48, s: [110, 110] },
           { t: 52, s: [30, 30] },
           { t: 61, s: [30, 30] },
           { t: 64, s: [106, 106] },
-          { t: 82, s: [114, 114] },
+          { t: 82, s: [112, 112] },
           { t: 120, s: [30, 30] },
         ]),
       },
@@ -1651,17 +1797,17 @@ export function buildHeraclesLottie(
             {
               ty: 'sh',
               nm: 'RayUpRight',
-              ks: staticProp({ c: false, v: [[88.2, 55.2], [91.4, 51.0]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+              ks: staticProp({ c: false, v: [[88.2, 55.6], [91.0, 51.8]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
             },
             {
               ty: 'sh',
               nm: 'RayRight',
-              ks: staticProp({ c: false, v: [[89.2, 59.4], [93.0, 59.4]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+              ks: staticProp({ c: false, v: [[89.0, 60.0], [92.2, 60.0]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
             },
             {
               ty: 'sh',
               nm: 'RayDownRight',
-              ks: staticProp({ c: false, v: [[88.2, 63.6], [91.4, 67.6]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+              ks: staticProp({ c: false, v: [[88.2, 64.4], [91.0, 68.0]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
             },
             { ty: 'st', nm: 'GoldRayStroke', c: staticProp(goldRgba), o: staticProp(100), w: staticProp(2.2), lc: 2, lj: 2 },
             { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
@@ -1674,14 +1820,14 @@ export function buildHeraclesLottie(
             {
               ty: 'sh',
               nm: 'MiniRayTop',
-              ks: staticProp({ c: false, v: [[89.0, 57.1], [91.9, 55.4]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+              ks: staticProp({ c: false, v: [[88.8, 57.6], [91.4, 56.0]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
             },
             {
               ty: 'sh',
               nm: 'MiniRayBot',
-              ks: staticProp({ c: false, v: [[89.0, 61.7], [91.9, 63.4]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+              ks: staticProp({ c: false, v: [[88.8, 62.4], [91.4, 64.0]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
             },
-            { ty: 'st', nm: 'CrimsonRayStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(1.9), lc: 2, lj: 2 },
+            { ty: 'st', nm: 'CrimsonRayStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(1.8), lc: 2, lj: 2 },
             { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
           ],
         },
@@ -1695,14 +1841,14 @@ export function buildHeraclesLottie(
               ks: staticProp({
                 c: true,
                 v: [
-                  [88.2, 43.8],
-                  [89.2, 46.4],
-                  [91.8, 47.4],
-                  [89.2, 48.4],
-                  [88.2, 51.0],
-                  [87.2, 48.4],
-                  [84.6, 47.4],
-                  [87.2, 46.4],
+                  [86.8, 44.2],
+                  [87.8, 46.8],
+                  [90.4, 47.8],
+                  [87.8, 48.8],
+                  [86.8, 51.4],
+                  [85.8, 48.8],
+                  [83.2, 47.8],
+                  [85.8, 46.8],
                 ],
                 i: Array(8).fill([0, 0]),
                 o: Array(8).fill([0, 0]),
