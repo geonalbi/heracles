@@ -238,6 +238,48 @@ export function buildHeraclesLottie(
     }),
   };
 
+  // Sad downward frown cut-in anchored to mouth notch (67, 56) for heartbreak
+  const frownQ = quadToCubicInOut([68.6, 56.1], [65.0, 55.6], [62.0, 58.2]);
+  const frownMouthShape = {
+    ty: 'sh',
+    nm: 'FrownMouthPath',
+    ks: staticProp({
+      c: false,
+      v: [
+        [68.6, 56.1],
+        [62.0, 58.2],
+      ],
+      i: [[0, 0], frownQ.i2],
+      o: [frownQ.o0, [0, 0]],
+    }),
+  };
+
+  // Battle shout open mouth cut-in anchored to mouth notch (67, 56) for warCry
+  const warCryTopQ = quadToCubicInOut([69.2, 54.4], [64.4, 53.6], [61.2, 56.2]);
+  const warCryBotQ = quadToCubicInOut([61.2, 56.2], [64.4, 59.0], [69.2, 58.0]);
+  const warCryMouthShape = {
+    ty: 'sh',
+    nm: 'WarCryMouthPath',
+    ks: staticProp({
+      c: true,
+      v: [
+        [69.2, 54.4],
+        [61.2, 56.2],
+        [69.2, 58.0],
+      ],
+      i: [
+        [0, 0],
+        warCryTopQ.i2,
+        warCryBotQ.i2,
+      ],
+      o: [
+        warCryTopQ.o0,
+        warCryBotQ.o0,
+        [0, 0],
+      ],
+    }),
+  };
+
   // Brow path (ONLY the eyebrow performs the emote; eyeball strictly stays a ball)
   const browQ = quadToCubicInOut([55, 36.8], [60, 34.2], [65, 37.0]);
   const winkBrowQ = quadToCubicInOut([55, 37.2], [60, 34.8], [65, 37.4]);
@@ -246,7 +288,11 @@ export function buildHeraclesLottie(
     mood === 'flex' ||
     mood === 'aura' ||
     mood === 'clockIt' ||
-    mood === 'nod';
+    mood === 'nod' ||
+    mood === 'beastMode' ||
+    mood === 'salute' ||
+    mood === 'peaceOut' ||
+    mood === 'scholar';
   const browShape = isArchedBrow
     ? {
         ty: 'sh',
@@ -281,20 +327,25 @@ export function buildHeraclesLottie(
           ks: staticProp({
             c: false,
             v:
-              mood === 'judge' || mood === 'sideEye'
+              mood === 'heartbreak'
                 ? [
-                    [55, 39.0],
-                    [65, 37.2],
+                    [55, 39.2],
+                    [65, 35.8],
                   ]
-                : mood === 'strain' || mood === 'lockedIn'
+                : mood === 'judge' || mood === 'sideEye'
                   ? [
-                      [55, 35.4],
-                      [65, 38.2],
+                      [55, 39.0],
+                      [65, 37.2],
                     ]
-                  : [
-                      [55, 37.6],
-                      [65, 38.2],
-                    ],
+                  : mood === 'strain' || mood === 'lockedIn' || mood === 'warCry'
+                    ? [
+                        [55, 35.2],
+                        [65, 38.4],
+                      ]
+                    : [
+                        [55, 37.6],
+                        [65, 38.2],
+                      ],
             i: [
               [0, 0],
               [0, 0],
@@ -316,63 +367,115 @@ export function buildHeraclesLottie(
           { t: 92, s: -1.2 },
           { t: 120, s: 0 },
         ])
-      : mood === 'clockIt'
+      : mood === 'beastMode'
         ? keyframeScalar([
             { t: 0, s: 0 },
-            { t: 16, s: -4.2 },
-            { t: 28, s: -4.5 },
-            { t: 34, s: 1.5 },
-            { t: 48, s: -3.5 },
-            { t: 58, s: -3.8 },
-            { t: 64, s: 2.0 },
-            { t: 92, s: 1.2 },
+            { t: 22, s: -5.4 },
+            { t: 52, s: -2.0 },
+            { t: 84, s: -4.6 },
             { t: 120, s: 0 },
           ])
-        : mood === 'nod'
+        : mood === 'warCry'
           ? keyframeScalar([
               { t: 0, s: 0 },
-              { t: 18, s: 4.5 },
-              { t: 36, s: -1.0 },
-              { t: 54, s: 4.5 },
-              { t: 72, s: 0 },
+              { t: 16, s: -5.5 },
+              { t: 32, s: 3.4 },
+              { t: 52, s: -4.8 },
+              { t: 74, s: 2.6 },
               { t: 120, s: 0 },
             ])
-          : mood === 'judge' || mood === 'sideEye'
+          : mood === 'heartbreak'
             ? keyframeScalar([
                 { t: 0, s: 0 },
-                { t: 30, s: 3.2 },
-                { t: 88, s: 3.2 },
+                { t: 32, s: 5.8 },
+                { t: 88, s: 6.4 },
                 { t: 120, s: 0 },
               ])
-            : mood === 'wink'
+            : mood === 'salute'
               ? keyframeScalar([
                   { t: 0, s: 0 },
-                  { t: 54, s: 0 },
-                  { t: 78, s: -3.5 },
+                  { t: 22, s: -2.8 },
+                  { t: 88, s: -2.8 },
                   { t: 120, s: 0 },
                 ])
-              : mood === 'strain'
+              : mood === 'peaceOut'
                 ? keyframeScalar([
-                    { t: 0, s: -1.4 },
-                    { t: 15, s: 2.0 },
-                    { t: 30, s: -1.8 },
-                    { t: 45, s: 1.6 },
-                    { t: 60, s: -1.4 },
+                    { t: 0, s: 0 },
+                    { t: 24, s: -3.2 },
+                    { t: 60, s: 2.0 },
+                    { t: 94, s: -2.4 },
+                    { t: 120, s: 0 },
                   ])
-                : mood === 'lockedIn'
+                : mood === 'scholar'
                   ? keyframeScalar([
-                      { t: 0, s: 2.4 },
-                      { t: 60, s: 2.8 },
-                      { t: 120, s: 2.4 },
-                    ])
-                  : keyframeScalar([
                       { t: 0, s: 0 },
-                      { t: 55, s: -1.6 },
+                      { t: 34, s: 2.6 },
+                      { t: 86, s: -1.6 },
                       { t: 120, s: 0 },
-                    ]);
+                    ])
+                  : mood === 'loading'
+                    ? keyframeScalar([
+                        { t: 0, s: -1.8 },
+                        { t: 60, s: 1.8 },
+                        { t: 120, s: -1.8 },
+                      ])
+                    : mood === 'clockIt'
+                      ? keyframeScalar([
+                          { t: 0, s: 0 },
+                          { t: 16, s: -4.2 },
+                          { t: 28, s: -4.5 },
+                          { t: 34, s: 1.5 },
+                          { t: 48, s: -3.5 },
+                          { t: 58, s: -3.8 },
+                          { t: 64, s: 2.0 },
+                          { t: 92, s: 1.2 },
+                          { t: 120, s: 0 },
+                        ])
+                      : mood === 'nod'
+                        ? keyframeScalar([
+                            { t: 0, s: 0 },
+                            { t: 18, s: 4.5 },
+                            { t: 36, s: -1.0 },
+                            { t: 54, s: 4.5 },
+                            { t: 72, s: 0 },
+                            { t: 120, s: 0 },
+                          ])
+                        : mood === 'judge' || mood === 'sideEye'
+                          ? keyframeScalar([
+                              { t: 0, s: 0 },
+                              { t: 30, s: 3.2 },
+                              { t: 88, s: 3.2 },
+                              { t: 120, s: 0 },
+                            ])
+                          : mood === 'wink'
+                            ? keyframeScalar([
+                                { t: 0, s: 0 },
+                                { t: 54, s: 0 },
+                                { t: 78, s: -3.5 },
+                                { t: 120, s: 0 },
+                              ])
+                            : mood === 'strain'
+                              ? keyframeScalar([
+                                  { t: 0, s: -1.4 },
+                                  { t: 15, s: 2.0 },
+                                  { t: 30, s: -1.8 },
+                                  { t: 45, s: 1.6 },
+                                  { t: 60, s: -1.4 },
+                                ])
+                              : mood === 'lockedIn'
+                                ? keyframeScalar([
+                                    { t: 0, s: 2.4 },
+                                    { t: 60, s: 2.8 },
+                                    { t: 120, s: 2.4 },
+                                  ])
+                                : keyframeScalar([
+                                    { t: 0, s: 0 },
+                                    { t: 55, s: -1.6 },
+                                    { t: 120, s: 0 },
+                                  ]);
 
   const headPos =
-    mood === 'clockIt'
+    mood === 'clockIt' || mood === 'salute' || mood === 'peaceOut'
       ? keyframeVec2([
           { t: 0, s: [42, 88] },
           { t: 16, s: [35.5, 88] },
@@ -388,14 +491,21 @@ export function buildHeraclesLottie(
           { t: 28, s: [103.5, 98.5] },
           { t: 60, s: [100, 100] },
         ])
-      : mood === 'smirk' || mood === 'flex' || mood === 'aura'
+      : mood === 'warCry' || mood === 'beastMode'
         ? keyframeScale2D([
             { t: 0, s: [100, 100] },
-            { t: 28, s: [102, 99] },
-            { t: 58, s: [99.5, 101] },
+            { t: 24, s: [104, 98] },
+            { t: 54, s: [99, 102] },
             { t: 120, s: [100, 100] },
           ])
-        : staticProp([100, 100, 100]);
+        : mood === 'smirk' || mood === 'flex' || mood === 'aura'
+          ? keyframeScale2D([
+              { t: 0, s: [100, 100] },
+              { t: 28, s: [102, 99] },
+              { t: 58, s: [99.5, 101] },
+              { t: 120, s: [100, 100] },
+            ])
+          : staticProp([100, 100, 100]);
 
   // Secondary follow-through bounce on Headband (3-frame delay)
   const headbandPos =
@@ -438,9 +548,8 @@ export function buildHeraclesLottie(
     },
   ];
 
-  // Background Layer 15: "Aura +1000" — Expanding golden aura ring BEHIND Heracles
-  // (pushed before HeadAndCurls so after layers.reverse() it sits cleanly in the background)
-  if (mood === 'aura') {
+  // Background Layer 15: Expanding golden halo behind Heracles (Aura / BeastMode / Loading)
+  if (mood === 'aura' || mood === 'beastMode' || mood === 'loading') {
     layers.push({
       ddd: 0,
       ind: 15,
@@ -450,9 +559,9 @@ export function buildHeraclesLottie(
       sr: 1,
       ks: {
         o: keyframeScalar([
-          { t: 0, s: 75 },
-          { t: 60, s: 20 },
-          { t: 120, s: 75 },
+          { t: 0, s: 78 },
+          { t: 60, s: 22 },
+          { t: 120, s: 78 },
         ]),
         r: staticProp(0),
         p: staticProp([48, 52, 0]),
@@ -480,6 +589,60 @@ export function buildHeraclesLottie(
               c: staticProp(goldRgba),
               o: staticProp(100),
               w: staticProp(3.0),
+              lc: 2,
+              lj: 2,
+            },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  }
+
+  // Secondary Crimson Shockwave Halo behind Heracles for BeastMode
+  if (mood === 'beastMode') {
+    layers.push({
+      ddd: 0,
+      ind: 24,
+      ty: 4,
+      parent: 1,
+      nm: 'BeastShockwave',
+      sr: 1,
+      ks: {
+        o: keyframeScalar([
+          { t: 0, s: 18 },
+          { t: 60, s: 72 },
+          { t: 120, s: 18 },
+        ]),
+        r: staticProp(0),
+        p: staticProp([48, 52, 0]),
+        a: staticProp([48, 52, 0]),
+        s: keyframeScale2D([
+          { t: 0, s: [116, 116] },
+          { t: 60, s: [80, 80] },
+          { t: 120, s: [116, 116] },
+        ]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'ShockwaveGroup',
+          it: [
+            {
+              ty: 'el',
+              nm: 'ShockwaveCircle',
+              p: staticProp([48, 52]),
+              s: staticProp([68, 68]),
+            },
+            {
+              ty: 'st',
+              nm: 'ShockwaveStroke',
+              c: staticProp(crimsonRgba),
+              o: staticProp(100),
+              w: staticProp(2.6),
               lc: 2,
               lj: 2,
             },
@@ -752,14 +915,17 @@ export function buildHeraclesLottie(
     },
   );
 
-  // Layer 8: Mouth (Smirk / Wink / Flex / ClockIt / Aura / Nod / Strain) — locked strictly to silhouette mouth notch (67, 56)
+  // Layer 8: Mouth — locked strictly to silhouette mouth notch (67, 56)
   if (
     mood === 'smirk' ||
     mood === 'wink' ||
     mood === 'flex' ||
     mood === 'clockIt' ||
     mood === 'aura' ||
-    mood === 'nod'
+    mood === 'nod' ||
+    mood === 'beastMode' ||
+    mood === 'salute' ||
+    mood === 'peaceOut'
   ) {
     layers.push({
       ddd: 0,
@@ -792,6 +958,81 @@ export function buildHeraclesLottie(
               c: staticProp(canvasRgba),
               o: staticProp(100),
               w: staticProp(1.8),
+              lc: 2,
+              lj: 2,
+            },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  } else if (mood === 'warCry') {
+    layers.push({
+      ddd: 0,
+      ind: 8,
+      ty: 4,
+      parent: 3,
+      nm: 'WarCryMouth',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: staticProp(0),
+        p: staticProp([68.8, 56.2, 0]),
+        a: staticProp([68.8, 56.2, 0]),
+        s: keyframeScale2D([
+          { t: 0, s: [65, 55] },
+          { t: 18, s: [112, 118] },
+          { t: 36, s: [92, 90] },
+          { t: 54, s: [115, 122] },
+          { t: 90, s: [95, 95] },
+          { t: 120, s: [65, 55] },
+        ]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'WarCryMouthGroup',
+          it: [
+            warCryMouthShape,
+            { ty: 'fl', nm: 'WarCryFill', c: staticProp(canvasRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  } else if (mood === 'heartbreak') {
+    layers.push({
+      ddd: 0,
+      ind: 8,
+      ty: 4,
+      parent: 3,
+      nm: 'HeartbreakMouth',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: staticProp(0),
+        p: staticProp([68.2, 56.1, 0]),
+        a: staticProp([68.2, 56.1, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'FrownGroup',
+          it: [
+            frownMouthShape,
+            {
+              ty: 'st',
+              nm: 'FrownStroke',
+              c: staticProp(canvasRgba),
+              o: staticProp(100),
+              w: staticProp(1.9),
               lc: 2,
               lj: 2,
             },
@@ -919,8 +1160,8 @@ export function buildHeraclesLottie(
     });
   }
 
-  // Layer 10+: Multi-Spark Victory Burst (Smirk / Flex / Aura)
-  if (mood === 'smirk' || mood === 'flex' || mood === 'aura') {
+  // Layer 10+: Multi-Spark Victory Burst (Smirk / Flex / Aura / BeastMode)
+  if (mood === 'smirk' || mood === 'flex' || mood === 'aura' || mood === 'beastMode') {
     const sparks: Array<{ ind: number; x: number; y: number; scale: number; phase: number }> = [
       { ind: 10, x: 79, y: 26, scale: 100, phase: 0 },
       { ind: 11, x: 71, y: 15, scale: 62, phase: 22 },
@@ -1653,6 +1894,623 @@ export function buildHeraclesLottie(
       op,
       st: 0,
     });
+  }
+
+  // Layer 25: "War Cry" (Begin New Labour) — Crimson battle lightning arcs + shout shock lines
+  if (mood === 'warCry') {
+    layers.push({
+      ddd: 0,
+      ind: 25,
+      ty: 4,
+      parent: 1,
+      nm: 'WarCryFX',
+      sr: 1,
+      ks: {
+        o: keyframeScalar([
+          { t: 0, s: 30 },
+          { t: 20, s: 100 },
+          { t: 54, s: 100 },
+          { t: 95, s: 70 },
+          { t: 120, s: 30 },
+        ]),
+        r: staticProp(0),
+        p: staticProp([74, 54, 0]),
+        a: staticProp([74, 54, 0]),
+        s: keyframeScale2D([
+          { t: 0, s: [75, 75] },
+          { t: 20, s: [112, 112] },
+          { t: 54, s: [116, 116] },
+          { t: 120, s: [75, 75] },
+        ]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'ShoutWaves',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'Wave1',
+              ks: staticProp({ c: false, v: [[76, 48], [84, 42]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            {
+              ty: 'sh',
+              nm: 'Wave2',
+              ks: staticProp({ c: false, v: [[78, 55], [88, 54]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            {
+              ty: 'sh',
+              nm: 'Wave3',
+              ks: staticProp({ c: false, v: [[76, 62], [84, 67]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            { ty: 'st', nm: 'WaveStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(2.6), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'BattleBolt',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'BoltPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [77, 16],
+                  [72, 24],
+                  [78, 25],
+                  [73, 34],
+                ],
+                i: [[0, 0], [0, 0], [0, 0], [0, 0]],
+                o: [[0, 0], [0, 0], [0, 0], [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'BoltStroke', c: staticProp(goldRgba), o: staticProp(100), w: staticProp(2.6), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  }
+
+  // Layers 26-27: "Heartbreak" (Abandon Workout) — Falling teardrop + cracked crimson heart
+  if (mood === 'heartbreak') {
+    const tearQ1 = quadToCubicInOut([61.5, 46.5], [63.8, 49.5], [63.8, 51.0]);
+    const tearQ2 = quadToCubicInOut([59.2, 51.0], [59.2, 49.5], [61.5, 46.5]);
+    layers.push({
+      ddd: 0,
+      ind: 26,
+      ty: 4,
+      parent: 3,
+      nm: 'HeartbreakTear',
+      sr: 1,
+      ks: {
+        o: keyframeScalar([
+          { t: 0, s: 0 },
+          { t: 18, s: 100 },
+          { t: 92, s: 95 },
+          { t: 120, s: 0 },
+        ]),
+        r: staticProp(0),
+        p: keyframeVec2([
+          { t: 0, s: [61.5, 45.5] },
+          { t: 120, s: [61.5, 59.5] },
+        ]),
+        a: staticProp([61.5, 50.0, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'TearGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'TearPath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [61.5, 46.5],
+                  [63.8, 51.0],
+                  [61.5, 53.3],
+                  [59.2, 51.0],
+                ],
+                i: [tearQ2.i2, tearQ1.i2, [1.2, 0], [0, 1.2]],
+                o: [tearQ1.o0, [0, 1.2], [-1.2, 0], tearQ2.o0],
+              }),
+            },
+            { ty: 'fl', nm: 'TearFill', c: staticProp(canvasRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+
+    layers.push({
+      ddd: 0,
+      ind: 27,
+      ty: 4,
+      parent: 1,
+      nm: 'BrokenHeart',
+      sr: 1,
+      ks: {
+        o: keyframeScalar([
+          { t: 0, s: 40 },
+          { t: 28, s: 100 },
+          { t: 92, s: 100 },
+          { t: 120, s: 40 },
+        ]),
+        r: keyframeScalar([
+          { t: 0, s: -6 },
+          { t: 60, s: 6 },
+          { t: 120, s: -6 },
+        ]),
+        p: keyframeVec2([
+          { t: 0, s: [80, 29] },
+          { t: 60, s: [80, 25] },
+          { t: 120, s: [80, 29] },
+        ]),
+        a: staticProp([80, 27, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'HeartCrack',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'CrackZig',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [80.0, 22.8],
+                  [78.8, 26.2],
+                  [81.2, 28.4],
+                  [79.8, 32.0],
+                ],
+                i: [[0, 0], [0, 0], [0, 0], [0, 0]],
+                o: [[0, 0], [0, 0], [0, 0], [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'CrackStroke', c: staticProp(canvasRgba), o: staticProp(100), w: staticProp(1.7), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'HeartBody',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'HeartPath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [80, 24],
+                  [86, 22],
+                  [80, 33],
+                  [74, 22],
+                ],
+                i: [
+                  [-2, -3],
+                  [0, -4],
+                  [4, -3],
+                  [-3, -2],
+                ],
+                o: [
+                  [2, -3],
+                  [3, 4],
+                  [-4, -3],
+                  [0, -4],
+                ],
+              }),
+            },
+            { ty: 'fl', nm: 'HeartFill', c: staticProp(crimsonRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  }
+
+  // Layer 28: "Beast Mode" (Heavy / Monster Workout Finished) — Floating Golden Olympian Crown + Sparks
+  if (mood === 'beastMode') {
+    layers.push({
+      ddd: 0,
+      ind: 28,
+      ty: 4,
+      parent: 3,
+      nm: 'BeastCrown',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: keyframeScalar([
+          { t: 0, s: -8 },
+          { t: 60, s: -2 },
+          { t: 120, s: -8 },
+        ]),
+        p: keyframeVec2([
+          { t: 0, s: [48, 12] },
+          { t: 60, s: [48, 9] },
+          { t: 120, s: [48, 12] },
+        ]),
+        a: staticProp([48, 12, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'CrownGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'CrownPath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [38, 16],
+                  [39, 7],
+                  [44, 12],
+                  [48, 5],
+                  [52, 12],
+                  [57, 7],
+                  [58, 16],
+                ],
+                i: Array(7).fill([0, 0]),
+                o: Array(7).fill([0, 0]),
+              }),
+            },
+            { ty: 'fl', nm: 'CrownFill', c: staticProp(goldRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  }
+
+  // Layer 29: "Salute" (Logging In / Welcome Back) — Raised arm + crimson cuff + crisp 2-finger Olympian salute + glint
+  if (mood === 'salute') {
+    const salCuffQ = quadToCubicInOut([69.0, 62.5], [73.5, 61.5], [78.0, 62.2]);
+    layers.push({
+      ddd: 0,
+      ind: 29,
+      ty: 4,
+      parent: 1,
+      nm: 'SaluteArm',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: keyframeScalar([
+          { t: 0, s: 18 },
+          { t: 22, s: 0 },
+          { t: 88, s: 0 },
+          { t: 120, s: 18 },
+        ]),
+        p: keyframeVec2([
+          { t: 0, s: [74, 122] },
+          { t: 22, s: [74, 92] },
+          { t: 88, s: [74, 92] },
+          { t: 120, s: [74, 122] },
+        ]),
+        a: staticProp([74, 92, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'SaluteGlint',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'GlintStar',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [79, 20],
+                  [80.4, 23.4],
+                  [83.8, 24.8],
+                  [80.4, 26.2],
+                  [79, 29.6],
+                  [77.6, 26.2],
+                  [74.2, 24.8],
+                  [77.6, 23.4],
+                ],
+                i: Array(8).fill([0, 0]),
+                o: Array(8).fill([0, 0]),
+              }),
+            },
+            { ty: 'fl', nm: 'GlintFill', c: staticProp(goldRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'SaluteCuff',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'SalCuffPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [69.0, 62.5],
+                  [78.0, 62.2],
+                ],
+                i: [[0, 0], salCuffQ.i2],
+                o: [salCuffQ.o0, [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'SalCuffStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(3.0), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'SaluteFingers',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'SalFinger1',
+              ks: staticProp({ c: false, v: [[72.0, 46.5], [64.0, 32.5]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            {
+              ty: 'sh',
+              nm: 'SalFinger2',
+              ks: staticProp({ c: false, v: [[75.5, 46.0], [67.8, 31.8]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            { ty: 'st', nm: 'SalFingerStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.4), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'SaluteForearm',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'SalForearmPath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [67.0, 114],
+                  [69.2, 62],
+                  [70.2, 46.5],
+                  [77.8, 46.5],
+                  [78.2, 62],
+                  [79.5, 114],
+                ],
+                i: Array(6).fill([0, 0]),
+                o: Array(6).fill([0, 0]),
+              }),
+            },
+            { ty: 'fl', nm: 'SalArmFill', c: staticProp(inkRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  }
+
+  // Layer 30: "Peace Out" (Logging Off / Farewell) — Raised arm + crimson cuff + crisp V peace sign
+  if (mood === 'peaceOut') {
+    const peaceCuffQ = quadToCubicInOut([69.0, 74.2], [73.5, 73.0], [78.0, 73.6]);
+    layers.push({
+      ddd: 0,
+      ind: 30,
+      ty: 4,
+      parent: 1,
+      nm: 'PeaceHand',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: keyframeScalar([
+          { t: 0, s: -6 },
+          { t: 30, s: 6 },
+          { t: 60, s: -6 },
+          { t: 90, s: 6 },
+          { t: 120, s: -6 },
+        ]),
+        p: staticProp([73.5, 92, 0]),
+        a: staticProp([73.5, 92, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'PeaceCuff',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'PeaceCuffPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [69.0, 74.2],
+                  [78.0, 73.6],
+                ],
+                i: [[0, 0], peaceCuffQ.i2],
+                o: [peaceCuffQ.o0, [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'PeaceCuffStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(3.0), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'PeaceV',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'PeaceLeft',
+              ks: staticProp({ c: false, v: [[72.2, 60.0], [67.0, 41.5]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            {
+              ty: 'sh',
+              nm: 'PeaceRight',
+              ks: staticProp({ c: false, v: [[75.8, 60.0], [82.6, 42.0]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            { ty: 'st', nm: 'PeaceVStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.6), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'PeacePalmArm',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'PeaceArmPath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [65.0, 114],
+                  [68.8, 74],
+                  [68.5, 62],
+                  [71.5, 58],
+                  [77.5, 58],
+                  [80.2, 63],
+                  [78.2, 74],
+                  [78.5, 114],
+                ],
+                i: Array(8).fill([0, 0]),
+                o: Array(8).fill([0, 0]),
+              }),
+            },
+            { ty: 'fl', nm: 'PeaceFill', c: staticProp(inkRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  }
+
+  // Layer 31: "Scholar" (Checking Atlas) — Floating Golden Magnifying Astrolabe Lens + Data Glint
+  if (mood === 'scholar') {
+    layers.push({
+      ddd: 0,
+      ind: 31,
+      ty: 4,
+      parent: 1,
+      nm: 'ScholarLens',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: keyframeScalar([
+          { t: 0, s: -4 },
+          { t: 60, s: 5 },
+          { t: 120, s: -4 },
+        ]),
+        p: keyframeVec2([
+          { t: 0, s: [80, 39] },
+          { t: 60, s: [80, 35] },
+          { t: 120, s: [80, 39] },
+        ]),
+        a: staticProp([80, 38, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        {
+          ty: 'gr',
+          nm: 'LensGroup',
+          it: [
+            {
+              ty: 'el',
+              nm: 'LensRing',
+              p: staticProp([80, 34]),
+              s: staticProp([14, 14]),
+            },
+            {
+              ty: 'sh',
+              nm: 'LensHandle',
+              ks: staticProp({ c: false, v: [[85.2, 39.2], [90.5, 45.2]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            { ty: 'st', nm: 'LensStroke', c: staticProp(goldRgba), o: staticProp(100), w: staticProp(2.6), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'LensDot',
+          it: [
+            { ty: 'el', nm: 'CenterDot', p: staticProp([80, 34]), s: staticProp([3.2, 3.2]) },
+            { ty: 'fl', nm: 'DotFill', c: staticProp(crimsonRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+  }
+
+  // Layer 32: "Loading" (App Splash) — Rising Gold Forge Embers
+  if (mood === 'loading') {
+    const embers: Array<{ ind: number; x: number; yStart: number; yEnd: number; s: number }> = [
+      { ind: 32, x: 76, yStart: 62, yEnd: 24, s: 3.6 },
+      { ind: 33, x: 85, yStart: 50, yEnd: 18, s: 2.8 },
+      { ind: 34, x: 20, yStart: 54, yEnd: 20, s: 3.0 },
+    ];
+    for (const em of embers) {
+      layers.push({
+        ddd: 0,
+        ind: em.ind,
+        ty: 4,
+        parent: 1,
+        nm: `LoadingEmber_${em.ind}`,
+        sr: 1,
+        ks: {
+          o: keyframeScalar([
+            { t: 0, s: 0 },
+            { t: 30, s: 100 },
+            { t: 95, s: 85 },
+            { t: 120, s: 0 },
+          ]),
+          r: staticProp(0),
+          p: keyframeVec2([
+            { t: 0, s: [em.x, em.yStart] },
+            { t: 120, s: [em.x, em.yEnd] },
+          ]),
+          a: staticProp([em.x, em.yStart, 0]),
+          s: staticProp([100, 100, 100]),
+        },
+        shapes: [
+          {
+            ty: 'gr',
+            nm: 'EmberGroup',
+            it: [
+              { ty: 'el', nm: 'EmberDot', p: staticProp([em.x, em.yStart]), s: staticProp([em.s, em.s]) },
+              { ty: 'fl', nm: 'EmberFill', c: staticProp(goldRgba), o: staticProp(100) },
+              { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+            ],
+          },
+        ],
+        ip: 0,
+        op,
+        st: 0,
+      });
+    }
   }
 
   return {

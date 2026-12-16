@@ -13,7 +13,14 @@ export type HeraclesMood =
   | 'lockedIn'
   | 'aura'
   | 'sideEye'
-  | 'nod';
+  | 'nod'
+  | 'warCry'
+  | 'heartbreak'
+  | 'beastMode'
+  | 'salute'
+  | 'peaceOut'
+  | 'scholar'
+  | 'loading';
 
 interface HeraclesLogoProps {
   size?: number;

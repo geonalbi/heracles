@@ -1187,10 +1187,15 @@ export function ActiveWorkoutView({
           </div>
         }
       >
-        <p className="font-sans text-sm text-[var(--h-ink-body)] leading-relaxed">
-          All sets logged in this active session will be lost. Your inscribed
-          Stele remains untouched.
-        </p>
+        <div className="flex items-center gap-3.5">
+          <span className="rounded-[22%] overflow-hidden border border-[var(--h-accent-border)] shadow-sm shrink-0">
+            <HeraclesLogo size={54} framed mood="sideEye" />
+          </span>
+          <p className="font-sans text-sm text-[var(--h-ink-body)] leading-relaxed">
+            All sets logged in this active session will be lost. Your inscribed
+            Stele remains untouched.
+          </p>
+        </div>
       </Modal>
     </div>
   );

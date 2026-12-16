@@ -2,6 +2,7 @@ import { Check, Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ForgeMosaicGrid } from '../../components/ForgeMosaicGrid';
 import { ArchonDiademIcon, OlympianTorchIcon } from '../../components/HeraclesIcons';
+import { HeraclesLogo } from '../../components/HeraclesLogo';
 import { MarbleIntegrityMap } from '../../components/MarbleIntegrityMap';
 import { MeanderRule } from '../../components/MeanderRule';
 import { OracleRoastModal } from '../../components/OracleRoastModal';
@@ -123,13 +124,22 @@ export function ReportsView({
       {/* Clean Atlas Header */}
       <header className="safe-x pt-4 pb-3 bg-[var(--h-surface)] border-b border-[var(--h-rule-soft)]">
         <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-sans text-xl font-bold tracking-[-0.015em] text-[var(--h-ink)] leading-tight">
-              Atlas Chronicles
-            </h1>
-            <p className="font-sans text-xs text-[var(--h-muted)] mt-0.5">
-              Consistency, tonnage &amp; muscle balance
-            </p>
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <span className="rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)] shadow-sm shrink-0">
+              <HeraclesLogo
+                size={42}
+                framed
+                mood={oracleRoast?.tone === 'crimson' ? 'clockIt' : 'scholar'}
+              />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h1 className="font-sans text-xl font-bold tracking-[-0.015em] text-[var(--h-ink)] leading-tight">
+                Atlas Chronicles
+              </h1>
+              <p className="font-sans text-xs text-[var(--h-muted)] mt-0.5">
+                Consistency, tonnage &amp; muscle balance
+              </p>
+            </div>
           </div>
 
           <button

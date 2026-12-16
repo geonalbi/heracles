@@ -82,6 +82,20 @@ export function LabourVictoryModal({
   const completedSets = countCompletedSets(workout);
   const tonnageComp = getTonnageComparison(sessionVolume);
 
+  const victoryMood =
+    sessionVolume >= 8000 || prSummary.totalMedals >= 2 || ascended
+      ? 'beastMode'
+      : sessionVolume >= 2500 || prSummary.totalMedals >= 1
+        ? 'aura'
+        : 'clockIt';
+
+  const victoryKicker =
+    victoryMood === 'beastMode'
+      ? 'Olympian Load Carved'
+      : victoryMood === 'aura'
+        ? 'Aura +1000 · Iron Sealed'
+        : 'Light Work · Clocked It';
+
   return (
     <Modal
       id="labour-victory-modal"
@@ -124,20 +138,16 @@ export function LabourVictoryModal({
       <div className="space-y-4">
         {/* Clean Minimalist Architectural Stele Plaque */}
         <div className="animate-victory-pop rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-5 text-center space-y-3.5">
-          <div className="mx-auto flex items-center justify-center gap-2.5">
+          <div className="mx-auto flex items-center justify-center gap-3">
             <span
               className={[
-                'rounded-[22%] overflow-hidden border shadow-sm',
-                prSummary.totalMedals > 0
+                'rounded-[22%] overflow-hidden border-2 shadow-md',
+                victoryMood === 'beastMode' || prSummary.totalMedals > 0
                   ? 'border-[var(--h-gold-border)]'
                   : 'border-[var(--h-rule-strong)]',
               ].join(' ')}
             >
-              <HeraclesLogo
-                size={46}
-                framed
-                mood={prSummary.totalMedals > 0 ? 'aura' : 'nod'}
-              />
+              <HeraclesLogo size={58} framed mood={victoryMood} />
             </span>
             <div className="w-12 h-12 rounded-full border border-[var(--h-rule-strong)] bg-[var(--h-canvas)] flex items-center justify-center">
               {prSummary.totalMedals > 0 ? (
@@ -149,8 +159,8 @@ export function LabourVictoryModal({
           </div>
 
           <div className="space-y-1">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--h-muted)] block">
-              Recorded
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--h-gold)] block">
+              {victoryKicker}
             </span>
             <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-[-0.02em] text-[var(--h-ink)] leading-tight break-words">
               {workout.title}

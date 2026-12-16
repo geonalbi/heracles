@@ -19,7 +19,12 @@ import {
   ForgedAnvilIcon,
   PantheonHelmIcon,
 } from './components/HeraclesIcons';
-import { HeraclesLogo } from './components/HeraclesLogo';
+import {
+  HeraclesEmoteToast,
+  type EmoteToastTone,
+  type HeraclesEmoteNotice,
+} from './components/HeraclesEmoteToast';
+import { HeraclesLogo, type HeraclesMood } from './components/HeraclesLogo';
 import { OracleRoastModal } from './components/OracleRoastModal';
 import { ThemeModeSwitcher } from './components/ThemeModeSwitcher';
 import { UserAvatar } from './components/UserAvatar';
@@ -179,6 +184,54 @@ export default function App() {
   const [splashDismissed, setSplashDismissed] = useState(false);
   const [guestMode, setGuestMode] = useState<boolean>(() => readGuestSessionFlag());
   const [banner, setBanner] = useState<BannerMessage | null>(null);
+  const [emoteNotice, setEmoteNotice] = useState<HeraclesEmoteNotice | null>(null);
+  const emoteTimerRef = useRef<number | null>(null);
+  const emoteSeqRef = useRef(0);
+
+  const dismissEmote = useCallback(() => {
+    if (emoteTimerRef.current !== null) {
+      window.clearTimeout(emoteTimerRef.current);
+      emoteTimerRef.current = null;
+    }
+    setEmoteNotice(null);
+  }, []);
+
+  const triggerEmote = useCallback(
+    (
+      mood: HeraclesMood,
+      kicker: string,
+      title: string,
+      subtitle?: string,
+      tone: EmoteToastTone = 'neutral',
+      durationMs = 2800,
+    ) => {
+      if (emoteTimerRef.current !== null) {
+        window.clearTimeout(emoteTimerRef.current);
+      }
+      emoteSeqRef.current += 1;
+      setEmoteNotice({
+        id: emoteSeqRef.current,
+        mood,
+        kicker,
+        title,
+        subtitle,
+        tone,
+      });
+      emoteTimerRef.current = window.setTimeout(() => {
+        setEmoteNotice(null);
+        emoteTimerRef.current = null;
+      }, durationMs);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (emoteTimerRef.current !== null) {
+        window.clearTimeout(emoteTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const prefersReduced =
@@ -420,6 +473,14 @@ export default function App() {
       setGuestMode(false);
       setBanner(null);
       setTab('workout');
+      triggerEmote(
+        'salute',
+        'Welcome Back',
+        `Hail, ${user.displayName}!`,
+        'The Forge is lit and awaiting your iron.',
+        'gold',
+        2900,
+      );
       if (user.role === 'admin') {
         void refreshSystemStats(true);
       } else {
@@ -429,13 +490,24 @@ export default function App() {
         reportError(err, 'Could not load your training records from database.');
       });
     },
-    [loadUserTrainingData, refreshSystemStats, reportError],
+    [loadUserTrainingData, refreshSystemStats, reportError, triggerEmote],
   );
 
-  const handleOnboardingCompleted = useCallback((updatedUser: UserAccount) => {
-    setCurrentUser(updatedUser);
-    setTab('workout');
-  }, []);
+  const handleOnboardingCompleted = useCallback(
+    (updatedUser: UserAccount) => {
+      setCurrentUser(updatedUser);
+      setTab('workout');
+      triggerEmote(
+        'salute',
+        'Champion Forged',
+        `Welcome, ${updatedUser.displayName}!`,
+        'Your XII Labours begin now.',
+        'gold',
+        3000,
+      );
+    },
+    [triggerEmote],
+  );
 
   const handleContinueAsGuest = useCallback(() => {
     writeGuestSessionFlag(true);
@@ -457,6 +529,14 @@ export default function App() {
     setGuestMode(false);
     setAgoraSubTab('account');
     setTab('workout');
+    triggerEmote(
+      'peaceOut',
+      'Signed Out',
+      'Until Next Labour',
+      'Rest well, Champion. Your Stele stays carved.',
+      'neutral',
+      2900,
+    );
     const repo = repoRef.current;
     if (repo) {
       void loadLocalTrainingData(repo);
@@ -465,7 +545,7 @@ export default function App() {
       setCompletedWorkouts([]);
       setExercises(SEED_EXERCISES);
     }
-  }, [loadLocalTrainingData]);
+  }, [loadLocalTrainingData, triggerEmote]);
 
   const handleQuickSignOut = useCallback(async () => {
     try {
@@ -519,8 +599,16 @@ export default function App() {
       setActiveWorkout(newSession);
       persistActiveWorkout(newSession);
       setTab('workout');
+      triggerEmote(
+        'warCry',
+        'New Labour Begins',
+        'Lock In, Champion!',
+        'Load the bar and carve your next Stele.',
+        'crimson',
+        2600,
+      );
     },
-    [persistActiveWorkout],
+    [persistActiveWorkout, triggerEmote],
   );
 
   const handleStartFromScroll = useCallback(
@@ -550,8 +638,16 @@ export default function App() {
       setActiveWorkout(newSession);
       persistActiveWorkout(newSession);
       setTab('workout');
+      triggerEmote(
+        'warCry',
+        'War Scroll Unfurled',
+        scroll.name,
+        'Time to move serious iron.',
+        'crimson',
+        2600,
+      );
     },
-    [persistActiveWorkout],
+    [persistActiveWorkout, triggerEmote],
   );
 
   const handleStartMuscleLabour = useCallback(
@@ -754,7 +850,15 @@ export default function App() {
     }
     setActiveWorkout(null);
     skipRestTimer(true);
-  }, [reportError, skipRestTimer]);
+    triggerEmote(
+      'heartbreak',
+      'Labour Abandoned',
+      'The Marble Weeps...',
+      'Uncarved iron cleared. Return stronger.',
+      'crimson',
+      3000,
+    );
+  }, [reportError, skipRestTimer, triggerEmote]);
 
   const handleCreateExercise = useCallback(
     async (exercise: ExerciseItem): Promise<boolean> => {
@@ -790,9 +894,17 @@ export default function App() {
         [...prev, stampedExercise].sort((a, b) => a.name.localeCompare(b.name)),
       );
       void refreshSystemStats();
+      triggerEmote(
+        'nod',
+        'Codex Inscribed',
+        stampedExercise.name,
+        'New trial forged into the public Codex.',
+        'emerald',
+        2500,
+      );
       return true;
     },
-    [refreshSystemStats, reportError],
+    [refreshSystemStats, reportError, triggerEmote],
   );
 
   const handleUpdateExercise = useCallback(
@@ -944,9 +1056,31 @@ export default function App() {
       restTimer.status === 'paused' ||
       restTimer.status === 'completed');
 
+  const prevRestStatusRef = useRef(restTimer.status);
+  useEffect(() => {
+    if (
+      prevRestStatusRef.current !== 'completed' &&
+      restTimer.status === 'completed'
+    ) {
+      triggerEmote(
+        'lockedIn',
+        'Rest Complete',
+        'Back Under the Bar!',
+        'Time is up — attack the next set.',
+        'crimson',
+        2600,
+      );
+    }
+    prevRestStatusRef.current = restTimer.status;
+  }, [restTimer.status, triggerEmote]);
+
   const splashOverlay = !splashDismissed ? (
     <AppSplashScreen ready={!loading} exiting={!loading && splashMinElapsed} />
   ) : null;
+
+  const emoteOverlay = (
+    <HeraclesEmoteToast notice={emoteNotice} onDismiss={dismissEmote} />
+  );
 
   if (!loading && !currentUser && !guestMode) {
     return (
@@ -960,6 +1094,7 @@ export default function App() {
           onAuthenticated={handleAuthenticated}
           onContinueAsGuest={handleContinueAsGuest}
         />
+        {emoteOverlay}
         {splashOverlay}
       </>
     );
@@ -969,6 +1104,7 @@ export default function App() {
     return (
       <>
         <OnboardingWizardView user={currentUser} onCompleted={handleOnboardingCompleted} />
+        {emoteOverlay}
         {splashOverlay}
       </>
     );
@@ -976,6 +1112,7 @@ export default function App() {
 
   return (
     <div className="min-h-dvh bg-[var(--h-outer)] text-[var(--h-ink)] flex justify-center">
+      {emoteOverlay}
       {splashOverlay}
       {/* Creamy Bone Mobile-First Monolith Shell */}
       <div className="w-full max-w-lg min-h-dvh flex flex-col bg-[var(--h-canvas)] sm:border-x sm:border-[var(--h-rule)] relative forge-grain">
@@ -1352,6 +1489,16 @@ export default function App() {
                       setTab(station.id);
                       setNavSparkTab(station.id);
                       window.setTimeout(() => setNavSparkTab(null), 420);
+                      if (station.id === 'reports') {
+                        triggerEmote(
+                          'scholar',
+                          'Atlas Chronicles',
+                          'Studying Your Iron',
+                          'Inspecting consistency, volume & balance.',
+                          'gold',
+                          2200,
+                        );
+                      }
                     }
                   }}
                   aria-current={active ? 'page' : undefined}
