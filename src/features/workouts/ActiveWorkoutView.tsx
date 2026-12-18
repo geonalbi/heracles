@@ -747,23 +747,27 @@ export function ActiveWorkoutView({
                         ? 'Forge Strain: Peak'
                         : sessionPRs.totalMedals > 0
                           ? 'Aura +1000: PR Broken'
-                          : completedSetsCount > 0
-                            ? 'Locked In'
-                            : 'Forge Mood: Stoic'
+                          : completedSetsCount >= 3
+                            ? "Chef Heracles: Let's Cook"
+                            : completedSetsCount > 0
+                              ? 'Locked In'
+                              : 'Forge Mood: Stoic'
                     }
                     className="rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)] shrink-0"
                   >
                     <HeraclesLogo
-                      size={28}
+                      size={32}
                       framed
                       mood={
                         isPeak || isMolten
                           ? 'strain'
                           : sessionPRs.totalMedals > 0
                             ? 'aura'
-                            : completedSetsCount > 0
-                              ? 'lockedIn'
-                              : 'default'
+                            : completedSetsCount >= 3
+                              ? 'letsCook'
+                              : completedSetsCount > 0
+                                ? 'lockedIn'
+                                : 'default'
                       }
                     />
                   </span>

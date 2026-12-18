@@ -639,12 +639,12 @@ export default function App() {
       persistActiveWorkout(newSession);
       setTab('workout');
       triggerEmote(
-        'warCry',
-        'War Scroll Unfurled',
+        'letsCook',
+        "Let's Cook",
         scroll.name,
-        'Time to move serious iron.',
-        'crimson',
-        2600,
+        'Chef Heracles is in the kitchen — fire up the iron.',
+        'gold',
+        2900,
       );
     },
     [persistActiveWorkout, triggerEmote],

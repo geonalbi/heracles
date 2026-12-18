@@ -10,6 +10,7 @@ export type HeraclesMood =
   | 'strain'
   | 'flex'
   | 'clockIt'
+  | 'letsCook'
   | 'lockedIn'
   | 'aura'
   | 'sideEye'
@@ -21,6 +22,9 @@ export type HeraclesMood =
   | 'peaceOut'
   | 'scholar'
   | 'loading';
+
+const TAP_CYCLE: HeraclesMood[] = ['clockIt', 'letsCook', 'aura'];
+const TRANSITION_MS = 240;
 
 interface HeraclesLogoProps {
   size?: number;
@@ -47,7 +51,7 @@ function readThemeColors(): { canvas: string; ink: string } {
  * Single canonical HERACLES emblem:
  * Minimalist chiseled Heracles profile emerging from the bottom-left edge
  * with sculpted curls, focused gaze, and a crimson fillet headband.
- * Uses Lottie JSON for smooth keyframed character animations.
+ * Uses Lottie JSON with dual-layer GPU crossfade + micro-spring for silky mood transitions.
  */
 export function HeraclesLogo({
   size = 40,
@@ -60,6 +64,7 @@ export function HeraclesLogo({
   const clipId = `heracles-emblem-${uid}`;
   const [colors, setColors] = useState(readThemeColors);
   const [tapReaction, setTapReaction] = useState<HeraclesMood | null>(null);
+  const tapIndexRef = useRef(0);
 
   useEffect(() => {
     if (typeof MutationObserver === 'undefined') return;
@@ -75,9 +80,38 @@ export function HeraclesLogo({
 
   const effectiveMood = tapReaction ?? mood;
 
+  // Silky dual-layer crossfade state whenever effectiveMood changes
+  const [displayMood, setDisplayMood] = useState<HeraclesMood>(effectiveMood);
+  const [prevMood, setPrevMood] = useState<HeraclesMood | null>(null);
+  const [transitioning, setTransitioning] = useState(false);
+
+  useEffect(() => {
+    if (effectiveMood === displayMood) return;
+    setPrevMood(displayMood);
+    setDisplayMood(effectiveMood);
+    setTransitioning(true);
+
+    const raf = window.requestAnimationFrame(() => {
+      setTransitioning(false);
+    });
+    const cleanup = window.setTimeout(() => {
+      setPrevMood(null);
+    }, TRANSITION_MS + 40);
+
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(cleanup);
+    };
+  }, [effectiveMood, displayMood]);
+
   const lottieData = useMemo(
-    () => (animated ? buildHeraclesLottie(effectiveMood, colors) : null),
-    [animated, effectiveMood, colors],
+    () => (animated ? buildHeraclesLottie(displayMood, colors) : null),
+    [animated, displayMood, colors],
+  );
+
+  const prevLottieData = useMemo(
+    () => (animated && prevMood ? buildHeraclesLottie(prevMood, colors) : null),
+    [animated, prevMood, colors],
   );
 
   const tapTimerRef = useRef<number | null>(null);
@@ -95,11 +129,18 @@ export function HeraclesLogo({
     if (tapTimerRef.current !== null) {
       window.clearTimeout(tapTimerRef.current);
     }
-    setTapReaction(mood === 'clockIt' ? 'aura' : 'clockIt');
+    let nextMood = TAP_CYCLE[tapIndexRef.current % TAP_CYCLE.length];
+    tapIndexRef.current += 1;
+    if (nextMood === mood) {
+      nextMood = TAP_CYCLE[tapIndexRef.current % TAP_CYCLE.length];
+      tapIndexRef.current += 1;
+    }
+    setTapReaction(nextMood);
+    // Exact 1 full 120-frame @ 60fps cycle (2000ms) so exit aligns seamlessly with base pose
     tapTimerRef.current = window.setTimeout(() => {
       setTapReaction(null);
       tapTimerRef.current = null;
-    }, 2100);
+    }, 2000);
   };
 
   if (animated && lottieData && typeof window !== 'undefined') {
@@ -114,14 +155,47 @@ export function HeraclesLogo({
           backgroundColor: framed ? 'var(--h-canvas, #F4EFE6)' : 'transparent',
           borderRadius: framed ? '22%' : undefined,
         }}
-        className={`inline-flex items-center justify-center shrink-0 select-none overflow-hidden cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-90 ${className}`}
+        className={`relative inline-flex items-center justify-center shrink-0 select-none overflow-hidden cursor-pointer transition-transform duration-200 ease-out hover:scale-105 active:scale-92 ${className}`}
       >
-        <LottieSvg
-          src={lottieData}
-          loop
-          autoplay
-          style={{ width: size, height: size }}
-        />
+        {prevLottieData && prevMood && (
+          <span
+            aria-hidden="true"
+            style={{
+              width: size,
+              height: size,
+              opacity: transitioning ? 1 : 0,
+              transform: transitioning ? 'scale(1)' : 'scale(0.96)',
+              transition: `opacity ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1), transform ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+            }}
+            className="absolute inset-0 pointer-events-none flex items-center justify-center"
+          >
+            <LottieSvg
+              key={`prev-${prevMood}`}
+              src={prevLottieData}
+              loop
+              autoplay
+              style={{ width: size, height: size }}
+            />
+          </span>
+        )}
+        <span
+          style={{
+            width: size,
+            height: size,
+            opacity: prevLottieData && transitioning ? 0 : 1,
+            transform: prevLottieData && transitioning ? 'scale(0.95)' : 'scale(1)',
+            transition: `opacity ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1), transform ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+          }}
+          className="relative flex items-center justify-center"
+        >
+          <LottieSvg
+            key={`curr-${displayMood}`}
+            src={lottieData}
+            loop
+            autoplay
+            style={{ width: size, height: size }}
+          />
+        </span>
       </span>
     );
   }

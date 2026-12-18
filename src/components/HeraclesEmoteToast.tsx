@@ -44,6 +44,15 @@ export function HeraclesEmoteToast({
           ? 'text-[var(--h-done-accent)]'
           : 'text-[var(--h-muted)]';
 
+  const glowStyle =
+    tone === 'crimson'
+      ? 'radial-gradient(circle, rgba(184,41,54,0.34) 0%, transparent 72%)'
+      : tone === 'gold'
+        ? 'radial-gradient(circle, rgba(200,155,75,0.38) 0%, transparent 72%)'
+        : tone === 'emerald'
+          ? 'radial-gradient(circle, rgba(34,139,94,0.32) 0%, transparent 72%)'
+          : 'radial-gradient(circle, rgba(160,145,125,0.28) 0%, transparent 72%)';
+
   return createPortal(
     <div
       id="heracles-emote-toast"
@@ -55,33 +64,40 @@ export function HeraclesEmoteToast({
         key={notice.id}
         onClick={onDismiss}
         className={[
-          'pointer-events-auto animate-step-in w-full max-w-sm rounded-2xl border-2 bg-[var(--h-surface)]/95 backdrop-blur-md shadow-2xl shadow-black/25 px-3 py-2.5 flex items-center gap-3 cursor-pointer active:scale-[0.98] transition-transform',
+          'pointer-events-auto animate-victory-pop relative overflow-hidden w-full max-w-sm rounded-2xl border-2 bg-[var(--h-surface)]/96 backdrop-blur-md shadow-2xl shadow-black/30 px-3.5 py-3 flex items-center gap-3.5 cursor-pointer active:scale-[0.98] transition-all duration-200',
           borderClass,
         ].join(' ')}
       >
+        {/* Subtle mood-tinted spotlight behind Heracles */}
+        <span
+          aria-hidden="true"
+          style={{ background: glowStyle }}
+          className="pointer-events-none absolute -left-4 top-1/2 -translate-y-1/2 w-28 h-28 rounded-full"
+        />
+
         <span
           className={[
-            'rounded-[22%] overflow-hidden border shadow-sm shrink-0',
+            'relative rounded-[22%] overflow-hidden border-2 shadow-md shrink-0',
             borderClass,
           ].join(' ')}
         >
-          <HeraclesLogo size={58} framed mood={notice.mood} />
+          <HeraclesLogo size={66} framed mood={notice.mood} />
         </span>
 
-        <div className="min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1">
           <span
             className={[
-              'block font-mono text-[10px] font-bold uppercase tracking-[0.14em]',
+              'block font-mono text-[10px] font-extrabold uppercase tracking-[0.16em]',
               kickerColor,
             ].join(' ')}
           >
             {notice.kicker}
           </span>
-          <p className="font-display text-[15px] font-extrabold text-[var(--h-ink)] leading-tight truncate mt-0.5">
+          <p className="font-display text-[16px] font-extrabold text-[var(--h-ink)] leading-tight truncate mt-0.5">
             {notice.title}
           </p>
           {notice.subtitle && (
-            <p className="font-sans text-[11.5px] text-[var(--h-muted)] leading-snug line-clamp-2 mt-0.5">
+            <p className="font-sans text-[12px] text-[var(--h-muted)] leading-snug line-clamp-2 mt-0.5">
               {notice.subtitle}
             </p>
           )}
@@ -94,7 +110,7 @@ export function HeraclesEmoteToast({
             e.stopPropagation();
             onDismiss();
           }}
-          className="w-7 h-7 rounded-full flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-band)] shrink-0 cursor-pointer"
+          className="relative w-7 h-7 rounded-full flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-band)] shrink-0 cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
         </button>

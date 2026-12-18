@@ -104,6 +104,25 @@ function keyframeScale2D(
   };
 }
 
+function keyframeShape(
+  frames: Array<{ t: number; s: Record<string, unknown> }>,
+) {
+  return {
+    a: 1,
+    k: frames.map((f, idx) => {
+      const next = frames[idx + 1];
+      if (!next) return { t: f.t, s: [f.s] };
+      return {
+        t: f.t,
+        s: [f.s],
+        e: [next.s],
+        i: { x: [0.22], y: [1] },
+        o: { x: [0.36], y: [0] },
+      };
+    }),
+  };
+}
+
 /**
  * Generates a Bodymovin/Lottie v5.7+ animation JSON for the canonical F1-3 Heracles
  * emblem with mood-specific keyframes and theme-matched colors.
@@ -119,110 +138,124 @@ export function buildHeraclesLottie(
 
   const op = mood === 'strain' ? 60 : 120;
 
-  // Unified continuous Head + Neck closed silhouette path (extends past bottom frame edge to y=108).
-  // For 'clockIt', sculpt a sassy pouty duck-face profile while preserving the exact F1-3 silhouette.
+  // 13-vertex canonical base profile (shared topology with duckFacePath for 60fps Lottie morphing)
+  const baseProfilePath = {
+    c: true,
+    v: [
+      [48, 22],
+      [67, 34],
+      [74, 47],
+      [68, 50],
+      [70, 54],
+      [67, 56],
+      [69, 59],
+      [68.0, 63.2],
+      [56, 76],
+      [55, 76],
+      [55, 108],
+      [29, 108],
+      [30, 60],
+    ],
+    i: [
+      [-11, 4],
+      [-2, -9],
+      [0, 0],
+      [3, 0],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0.6, -1.5],
+      [9, -1],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    o: [
+      [10, -1],
+      [0, 0],
+      [0, 2],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0.4, 1.5],
+      [0.8, 5.2],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0, -12],
+    ],
+  };
+
+  // 13-vertex sassy duck-face profile (same vertex count & winding for buttery smooth morph)
+  const duckFacePath = {
+    c: true,
+    v: [
+      [48, 22],
+      [67, 34],
+      [74, 47],
+      [68.4, 50.2],
+      [74.4, 53.6],
+      [70.4, 56.2],
+      [73.8, 59.2],
+      [67.2, 63.0],
+      [56, 76],
+      [55, 76],
+      [55, 108],
+      [29, 108],
+      [30, 60],
+    ],
+    i: [
+      [-11, 4],
+      [-2, -9],
+      [0, 0],
+      [3, 0],
+      [-1.4, -1.6],
+      [1.2, -0.6],
+      [1.4, -1.4],
+      [2.2, -1.0],
+      [9, -1],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    o: [
+      [10, -1],
+      [0, 0],
+      [0, 2],
+      [1.6, 0.8],
+      [1.2, 1.4],
+      [1.4, 0.6],
+      [-0.8, 2.0],
+      [1.0, 5.5],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [0, -12],
+    ],
+  };
+
+  // Smoothly morph base <-> duck-face on 'clockIt' so frame 0 & frame 120 match base pose 100%
   const profileShape =
     mood === 'clockIt'
       ? {
           ty: 'sh',
-          nm: 'ProfileDuckFace',
-          ks: staticProp({
-            c: true,
-            v: [
-              [48, 22],
-              [67, 34],
-              [74, 47],
-              [68.4, 50.2],
-              [74.4, 53.6],
-              [70.4, 56.2],
-              [73.8, 59.2],
-              [67.2, 63.0],
-              [56, 76],
-              [55, 76],
-              [55, 108],
-              [29, 108],
-              [30, 60],
-            ],
-            i: [
-              [-11, 4],
-              [-2, -9],
-              [0, 0],
-              [3, 0],
-              [-1.4, -1.6],
-              [1.2, -0.6],
-              [1.4, -1.4],
-              [2.2, -1.0],
-              [9, -1],
-              [0, 0],
-              [0, 0],
-              [0, 0],
-              [0, 0],
-            ],
-            o: [
-              [10, -1],
-              [0, 0],
-              [0, 2],
-              [1.6, 0.8],
-              [1.2, 1.4],
-              [1.4, 0.6],
-              [-0.8, 2.0],
-              [1.0, 5.5],
-              [0, 0],
-              [0, 0],
-              [0, 0],
-              [0, 0],
-              [0, -12],
-            ],
-          }),
+          nm: 'ProfileDuckMorph',
+          ks: keyframeShape([
+            { t: 0, s: baseProfilePath },
+            { t: 16, s: duckFacePath },
+            { t: 94, s: duckFacePath },
+            { t: 114, s: baseProfilePath },
+            { t: 120, s: baseProfilePath },
+          ]),
         }
       : {
           ty: 'sh',
           nm: 'Profile',
-          ks: staticProp({
-            c: true,
-            v: [
-              [48, 22],
-              [67, 34],
-              [74, 47],
-              [68, 50],
-              [70, 54],
-              [67, 56],
-              [69, 59],
-              [56, 76],
-              [55, 76],
-              [55, 108],
-              [29, 108],
-              [30, 60],
-            ],
-            i: [
-              [-11, 4],
-              [-2, -9],
-              [0, 0],
-              [3, 0],
-              [0, 0],
-              [0, 0],
-              [0, 0],
-              [10, -2],
-              [0, 0],
-              [0, 0],
-              [0, 0],
-              [0, 0],
-            ],
-            o: [
-              [10, -1],
-              [0, 0],
-              [0, 2],
-              [0, 0],
-              [0, 0],
-              [0, 0],
-              [1, 7],
-              [0, 0],
-              [0, 0],
-              [0, 0],
-              [0, 0],
-              [0, -12],
-            ],
-          }),
+          ks: staticProp(baseProfilePath),
         };
 
   const curls: Array<[number, number, number]> = [
@@ -342,6 +375,7 @@ export function buildHeraclesLottie(
     mood === 'flex' ||
     mood === 'aura' ||
     mood === 'clockIt' ||
+    mood === 'letsCook' ||
     mood === 'nod' ||
     mood === 'beastMode' ||
     mood === 'salute' ||
@@ -473,7 +507,18 @@ export function buildHeraclesLottie(
                         { t: 60, s: 1.8 },
                         { t: 120, s: -1.8 },
                       ])
-                    : mood === 'clockIt'
+                    : mood === 'letsCook'
+                      ? keyframeScalar([
+                          { t: 0, s: 0 },
+                          { t: 16, s: -3.2 },
+                          { t: 28, s: -4.2 },
+                          { t: 36, s: 2.2 },
+                          { t: 52, s: -3.6 },
+                          { t: 62, s: 2.4 },
+                          { t: 94, s: -1.5 },
+                          { t: 120, s: 0 },
+                        ])
+                      : mood === 'clockIt'
                       ? keyframeScalar([
                           { t: 0, s: 0 },
                           { t: 16, s: -4.2 },
@@ -529,7 +574,7 @@ export function buildHeraclesLottie(
                                   ]);
 
   const headPos =
-    mood === 'clockIt' || mood === 'salute' || mood === 'peaceOut'
+    mood === 'clockIt' || mood === 'letsCook' || mood === 'salute' || mood === 'peaceOut'
       ? keyframeVec2([
           { t: 0, s: [42, 88] },
           { t: 16, s: [35.5, 88] },
@@ -974,6 +1019,7 @@ export function buildHeraclesLottie(
     mood === 'smirk' ||
     mood === 'wink' ||
     mood === 'flex' ||
+    mood === 'letsCook' ||
     mood === 'aura' ||
     mood === 'nod' ||
     mood === 'beastMode' ||
@@ -988,7 +1034,16 @@ export function buildHeraclesLottie(
       nm: 'MouthSmirk',
       sr: 1,
       ks: {
-        o: staticProp(100),
+        o:
+          mood === 'letsCook' || mood === 'salute' || mood === 'peaceOut'
+            ? keyframeScalar([
+                { t: 0, s: 0 },
+                { t: 14, s: 100 },
+                { t: 96, s: 100 },
+                { t: 114, s: 0 },
+                { t: 120, s: 0 },
+              ])
+            : staticProp(100),
         r: staticProp(0),
         p: staticProp([68.2, 56.1, 0]),
         a: staticProp([68.2, 56.1, 0]),
@@ -1023,7 +1078,7 @@ export function buildHeraclesLottie(
       st: 0,
     });
   } else if (mood === 'clockIt') {
-    // Sleek duck-face pout crease nestled right between the pushed-out lips
+    // Sleek duck-face pout crease fades in/out smoothly with the lip morph
     layers.push({
       ddd: 0,
       ind: 8,
@@ -1032,7 +1087,14 @@ export function buildHeraclesLottie(
       nm: 'DuckPoutCrease',
       sr: 1,
       ks: {
-        o: staticProp(100),
+        o: keyframeScalar([
+          { t: 0, s: 0 },
+          { t: 8, s: 0 },
+          { t: 16, s: 100 },
+          { t: 94, s: 100 },
+          { t: 108, s: 0 },
+          { t: 120, s: 0 },
+        ]),
         r: staticProp(0),
         p: staticProp([71.2, 56.2, 0]),
         a: staticProp([71.2, 56.2, 0]),
@@ -1366,7 +1428,7 @@ export function buildHeraclesLottie(
           { t: 120, s: 14 },
         ]),
         p: keyframeVec2([
-          { t: 0, s: [71, 130] },
+          { t: 0, s: [71, 144] },
           { t: 16, s: [71, 95] },
           { t: 28, s: [71, 93.5] },
           { t: 33, s: [71, 96.2] },
@@ -1374,7 +1436,7 @@ export function buildHeraclesLottie(
           { t: 58, s: [71, 93.2] },
           { t: 63, s: [71, 96.4] },
           { t: 92, s: [71, 95] },
-          { t: 120, s: [71, 130] },
+          { t: 120, s: [71, 144] },
         ]),
         a: staticProp([71, 96, 0]),
         s: staticProp([100, 100, 100]),
@@ -2657,6 +2719,443 @@ export function buildHeraclesLottie(
         st: 0,
       });
     }
+  }
+
+  // Layers 35-38: "Let's Cook" (Chef Heracles) — Tall pleated marble chef toque with crimson band,
+  // raised athletic arm with crimson cuff holding a sizzling cast-iron skillet, double pan-toss flip,
+  // and flaring crimson + gold flames & sizzle sparks.
+  if (mood === 'letsCook') {
+    const chefCuffQ = quadToCubicInOut([61.5, 81.5], [66.2, 80.2], [71.0, 81.0]);
+
+    // Layer 35: Pleated Chef Toque Hat (parented to HeadPivot so it bobs with Heracles!)
+    layers.push({
+      ddd: 0,
+      ind: 35,
+      ty: 4,
+      parent: 3,
+      nm: 'ChefToqueHat',
+      sr: 1,
+      ks: {
+        o: keyframeScalar([
+          { t: 0, s: 0 },
+          { t: 12, s: 100 },
+          { t: 98, s: 100 },
+          { t: 114, s: 0 },
+          { t: 120, s: 0 },
+        ]),
+        r: keyframeScalar([
+          { t: 0, s: -10 },
+          { t: 16, s: -6 },
+          { t: 36, s: -2 },
+          { t: 62, s: -8 },
+          { t: 98, s: -6 },
+          { t: 120, s: -10 },
+        ]),
+        p: keyframeVec2([
+          { t: 0, s: [47, 10] },
+          { t: 14, s: [47, 20] },
+          { t: 98, s: [47, 20] },
+          { t: 116, s: [47, 10] },
+          { t: 120, s: [47, 10] },
+        ]),
+        a: staticProp([47, 20, 0]),
+        s: keyframeScale2D([
+          { t: 0, s: [65, 50] },
+          { t: 14, s: [106, 106] },
+          { t: 22, s: [100, 100] },
+          { t: 98, s: [100, 100] },
+          { t: 116, s: [65, 50] },
+          { t: 120, s: [65, 50] },
+        ]),
+      },
+      shapes: [
+        // Crimson chef band along bottom of toque (in front of toque base)
+        {
+          ty: 'gr',
+          nm: 'ToqueCrimsonBand',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'BandPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [35.2, 20.5],
+                  [59.0, 20.0],
+                ],
+                i: [[0, 0], [0, 0]],
+                o: [[0, 0], [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'BandStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(2.6), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        // Subtle vertical chef pleats inside the white/marble toque
+        {
+          ty: 'gr',
+          nm: 'ToquePleats',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'Pleat1',
+              ks: staticProp({ c: false, v: [[42.5, 11.2], [43.0, 17.5]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            {
+              ty: 'sh',
+              nm: 'Pleat2',
+              ks: staticProp({ c: false, v: [[51.2, 10.8], [50.8, 17.4]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            { ty: 'st', nm: 'PleatStroke', c: staticProp(inkRgba), o: staticProp(45), w: staticProp(1.3), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        // Fluffy pleated chef toque silhouette (crisp canvas fill + bold ink outline)
+        {
+          ty: 'gr',
+          nm: 'ToqueBody',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'ToquePath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [35.0, 21.0],
+                  [34.5, 13.5],
+                  [40.0, 7.2],
+                  [47.0, 5.2],
+                  [54.2, 7.0],
+                  [59.8, 13.0],
+                  [59.2, 20.6],
+                ],
+                i: [
+                  [0, 0],
+                  [-3.5, 2.2],
+                  [-3.6, 0.4],
+                  [-3.2, 0],
+                  [-2.8, -1.6],
+                  [1.2, -3.4],
+                  [0, 0],
+                ],
+                o: [
+                  [-0.4, -3.0],
+                  [-1.2, -3.6],
+                  [2.6, -2.0],
+                  [3.2, 0],
+                  [3.8, 0.2],
+                  [2.6, 2.6],
+                  [0, 0],
+                ],
+              }),
+            },
+            { ty: 'fl', nm: 'ToqueFill', c: staticProp(canvasRgba), o: staticProp(100) },
+            { ty: 'st', nm: 'ToqueOutline', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(2.3), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+
+    // Layer 36: ChefSkilletPivot (null anchored at wrist [66, 94] for rhythmic pan-toss flips)
+    layers.push({
+      ddd: 0,
+      ind: 36,
+      ty: 3,
+      parent: 1,
+      nm: 'ChefSkilletPivot',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: keyframeScalar([
+          { t: 0, s: 18 },
+          { t: 16, s: 0 },
+          { t: 26, s: 5 },
+          { t: 34, s: -8 },
+          { t: 44, s: 1 },
+          { t: 56, s: 5 },
+          { t: 64, s: -9 },
+          { t: 78, s: 0 },
+          { t: 96, s: 0 },
+          { t: 120, s: 18 },
+        ]),
+        p: keyframeVec2([
+          { t: 0, s: [69.5, 134] },
+          { t: 16, s: [69.5, 94] },
+          { t: 26, s: [69.5, 96] },
+          { t: 34, s: [69.5, 90.5] },
+          { t: 44, s: [69.5, 94] },
+          { t: 56, s: [69.5, 96] },
+          { t: 64, s: [69.5, 90] },
+          { t: 78, s: [69.5, 94] },
+          { t: 96, s: [69.5, 94] },
+          { t: 120, s: [69.5, 134] },
+        ]),
+        a: staticProp([66, 94, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      ip: 0,
+      op,
+      st: 0,
+    });
+
+    // Layer 37: Chef Arm + Crimson Wrist Cuff + Cast-Iron Skillet Pan
+    layers.push({
+      ddd: 0,
+      ind: 37,
+      ty: 4,
+      parent: 36,
+      nm: 'ChefArmAndSkillet',
+      sr: 1,
+      ks: {
+        o: staticProp(100),
+        r: staticProp(0),
+        p: staticProp([0, 0, 0]),
+        a: staticProp([0, 0, 0]),
+        s: staticProp([100, 100, 100]),
+      },
+      shapes: [
+        // Flush crimson wrist cuff on top of forearm
+        {
+          ty: 'gr',
+          nm: 'ChefCuffGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'ChefCuffPath',
+              ks: staticProp({
+                c: false,
+                v: [
+                  [61.5, 81.5],
+                  [71.0, 81.0],
+                ],
+                i: [[0, 0], chefCuffQ.i2],
+                o: [chefCuffQ.o0, [0, 0]],
+              }),
+            },
+            { ty: 'st', nm: 'ChefCuffStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(3.0), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        // Gold rim highlight on skillet
+        {
+          ty: 'gr',
+          nm: 'SkilletRimHighlight',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'RimLine',
+              ks: staticProp({ c: false, v: [[76.5, 65.8], [91.5, 65.8]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            { ty: 'st', nm: 'RimStroke', c: staticProp(goldRgba), o: staticProp(100), w: staticProp(1.7), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        // Cast-iron Skillet (pan body + handle) & Forearm gripping it
+        {
+          ty: 'gr',
+          nm: 'SkilletAndArm',
+          it: [
+            // Skillet handle
+            {
+              ty: 'sh',
+              nm: 'PanHandle',
+              ks: staticProp({ c: false, v: [[66.5, 68.5], [76.2, 67.2]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
+            },
+            { ty: 'st', nm: 'HandleStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.6), lc: 2, lj: 2 },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'PanBodyGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'PanBodyPath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [75.0, 65.5],
+                  [92.8, 65.5],
+                  [90.2, 72.2],
+                  [77.6, 72.2],
+                ],
+                i: [
+                  [0, 0],
+                  [0, 0],
+                  [1.8, 0],
+                  [-1.8, 0],
+                ],
+                o: [
+                  [0, 0],
+                  [0, 2.5],
+                  [-2.0, 0],
+                  [0, -2.5],
+                ],
+              }),
+            },
+            { ty: 'fl', nm: 'PanFill', c: staticProp(inkRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        {
+          ty: 'gr',
+          nm: 'ChefForearmGroup',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'ChefForearmPath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [56.5, 116],
+                  [61.2, 81],
+                  [62.2, 68.0],
+                  [69.8, 67.2],
+                  [71.2, 81],
+                  [69.5, 116],
+                ],
+                i: Array(6).fill([0, 0]),
+                o: Array(6).fill([0, 0]),
+              }),
+            },
+            { ty: 'fl', nm: 'ChefArmFill', c: staticProp(inkRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
+
+    // Layer 38: Sizzling Crimson & Gold Flame Tongues + Sparks above the Skillet on each pan toss
+    const flameOuterQ1 = quadToCubicInOut([84.0, 44.0], [90.2, 52.0], [88.2, 61.5]);
+    const flameOuterQ2 = quadToCubicInOut([79.8, 61.5], [77.8, 52.0], [84.0, 44.0]);
+    const flameInnerQ1 = quadToCubicInOut([84.0, 50.2], [87.4, 55.2], [86.2, 61.5]);
+    const flameInnerQ2 = quadToCubicInOut([81.8, 61.5], [80.6, 55.2], [84.0, 50.2]);
+    layers.push({
+      ddd: 0,
+      ind: 38,
+      ty: 4,
+      parent: 36,
+      nm: 'ChefFlames',
+      sr: 1,
+      ks: {
+        o: keyframeScalar([
+          { t: 0, s: 0 },
+          { t: 18, s: 65 },
+          { t: 34, s: 100 },
+          { t: 46, s: 70 },
+          { t: 64, s: 100 },
+          { t: 88, s: 70 },
+          { t: 104, s: 0 },
+          { t: 120, s: 0 },
+        ]),
+        r: keyframeScalar([
+          { t: 0, s: 0 },
+          { t: 34, s: 6 },
+          { t: 50, s: -4 },
+          { t: 64, s: 7 },
+          { t: 120, s: 0 },
+        ]),
+        p: staticProp([84.0, 62.5, 0]),
+        a: staticProp([84.0, 62.5, 0]),
+        s: keyframeScale2D([
+          { t: 0, s: [40, 30] },
+          { t: 18, s: [82, 75] },
+          { t: 34, s: [115, 125] },
+          { t: 48, s: [86, 82] },
+          { t: 64, s: [118, 130] },
+          { t: 88, s: [82, 78] },
+          { t: 104, s: [40, 30] },
+          { t: 120, s: [40, 30] },
+        ]),
+      },
+      shapes: [
+        // Gold sizzle star above the flame
+        {
+          ty: 'gr',
+          nm: 'SizzleStar',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'StarPath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [84.0, 35.5],
+                  [85.2, 38.5],
+                  [88.2, 39.7],
+                  [85.2, 40.9],
+                  [84.0, 43.9],
+                  [82.8, 40.9],
+                  [79.8, 39.7],
+                  [82.8, 38.5],
+                ],
+                i: Array(8).fill([0, 0]),
+                o: Array(8).fill([0, 0]),
+              }),
+            },
+            { ty: 'fl', nm: 'StarFill', c: staticProp(goldRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        // Inner bright gold flame core
+        {
+          ty: 'gr',
+          nm: 'InnerFlame',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'InnerFlamePath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [84.0, 50.2],
+                  [86.2, 61.5],
+                  [81.8, 61.5],
+                ],
+                i: [flameInnerQ2.i2, flameInnerQ1.i2, [0, 0]],
+                o: [flameInnerQ1.o0, [0, 0], flameInnerQ2.o0],
+              }),
+            },
+            { ty: 'fl', nm: 'InnerFlameFill', c: staticProp(goldRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+        // Outer crimson flame body
+        {
+          ty: 'gr',
+          nm: 'OuterFlame',
+          it: [
+            {
+              ty: 'sh',
+              nm: 'OuterFlamePath',
+              ks: staticProp({
+                c: true,
+                v: [
+                  [84.0, 44.0],
+                  [88.2, 61.5],
+                  [79.8, 61.5],
+                ],
+                i: [flameOuterQ2.i2, flameOuterQ1.i2, [0, 0]],
+                o: [flameOuterQ1.o0, [0, 0], flameOuterQ2.o0],
+              }),
+            },
+            { ty: 'fl', nm: 'OuterFlameFill', c: staticProp(crimsonRgba), o: staticProp(100) },
+            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
+          ],
+        },
+      ],
+      ip: 0,
+      op,
+      st: 0,
+    });
   }
 
   return {
