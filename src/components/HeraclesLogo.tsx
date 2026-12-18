@@ -35,6 +35,8 @@ interface HeraclesLogoProps {
   mood?: HeraclesMood;
   /** Enable Lottie character animations (default true). */
   animated?: boolean;
+  /** Loop animation continuously (defaults to true only for 'loading', false for all emote moods). */
+  loop?: boolean;
 }
 
 function readThemeColors(): { canvas: string; ink: string } {
@@ -59,11 +61,12 @@ export function HeraclesLogo({
   framed = false,
   mood = 'default',
   animated = true,
+  loop,
 }: HeraclesLogoProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const clipId = `heracles-emblem-${uid}`;
   const [colors, setColors] = useState(readThemeColors);
-  const [tapReaction, setTapReaction] = useState<HeraclesMood | null>(null);
+  const [tapState, setTapState] = useState<{ mood: HeraclesMood; nonce: number } | null>(null);
   const tapIndexRef = useRef(0);
 
   useEffect(() => {
@@ -78,69 +81,62 @@ export function HeraclesLogo({
     return () => observer.disconnect();
   }, []);
 
-  const effectiveMood = tapReaction ?? mood;
+  // Reset tap override whenever parent mood prop changes so new lifecycle emotes play immediately
+  useEffect(() => {
+    setTapState(null);
+  }, [mood]);
 
-  // Silky dual-layer crossfade state whenever effectiveMood changes
-  const [displayMood, setDisplayMood] = useState<HeraclesMood>(effectiveMood);
-  const [prevMood, setPrevMood] = useState<HeraclesMood | null>(null);
+  const effectiveMood = tapState?.mood ?? mood;
+  const effectiveKey = `${effectiveMood}-${tapState?.nonce ?? 0}`;
+
+  // Silky dual-layer crossfade state whenever effectiveMood / tap replay changes
+  const [displayState, setDisplayState] = useState<{ mood: HeraclesMood; key: string }>({
+    mood: effectiveMood,
+    key: effectiveKey,
+  });
+  const [prevState, setPrevState] = useState<{ mood: HeraclesMood; key: string } | null>(null);
   const [transitioning, setTransitioning] = useState(false);
 
   useEffect(() => {
-    if (effectiveMood === displayMood) return;
-    setPrevMood(displayMood);
-    setDisplayMood(effectiveMood);
+    if (effectiveKey === displayState.key) return;
+    setPrevState(displayState);
+    setDisplayState({ mood: effectiveMood, key: effectiveKey });
     setTransitioning(true);
 
     const raf = window.requestAnimationFrame(() => {
       setTransitioning(false);
     });
     const cleanup = window.setTimeout(() => {
-      setPrevMood(null);
+      setPrevState(null);
     }, TRANSITION_MS + 40);
 
     return () => {
       window.cancelAnimationFrame(raf);
       window.clearTimeout(cleanup);
     };
-  }, [effectiveMood, displayMood]);
+  }, [effectiveMood, effectiveKey, displayState]);
 
   const lottieData = useMemo(
-    () => (animated ? buildHeraclesLottie(displayMood, colors) : null),
-    [animated, displayMood, colors],
+    () => (animated ? buildHeraclesLottie(displayState.mood, colors) : null),
+    [animated, displayState.mood, displayState.key, colors],
   );
 
   const prevLottieData = useMemo(
-    () => (animated && prevMood ? buildHeraclesLottie(prevMood, colors) : null),
-    [animated, prevMood, colors],
+    () => (animated && prevState ? buildHeraclesLottie(prevState.mood, colors) : null),
+    [animated, prevState, colors],
   );
 
-  const tapTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (tapTimerRef.current !== null) {
-        window.clearTimeout(tapTimerRef.current);
-      }
-    };
-  }, []);
+  const shouldLoop = loop ?? (displayState.mood === 'loading');
 
   const handleTapReact = () => {
     if (!animated) return;
-    if (tapTimerRef.current !== null) {
-      window.clearTimeout(tapTimerRef.current);
-    }
     let nextMood = TAP_CYCLE[tapIndexRef.current % TAP_CYCLE.length];
     tapIndexRef.current += 1;
-    if (nextMood === mood) {
+    if (nextMood === displayState.mood) {
       nextMood = TAP_CYCLE[tapIndexRef.current % TAP_CYCLE.length];
       tapIndexRef.current += 1;
     }
-    setTapReaction(nextMood);
-    // Exact 1 full 120-frame @ 60fps cycle (2000ms) so exit aligns seamlessly with base pose
-    tapTimerRef.current = window.setTimeout(() => {
-      setTapReaction(null);
-      tapTimerRef.current = null;
-    }, 2000);
+    setTapState({ mood: nextMood, nonce: tapIndexRef.current });
   };
 
   if (animated && lottieData && typeof window !== 'undefined') {
@@ -157,7 +153,7 @@ export function HeraclesLogo({
         }}
         className={`relative inline-flex items-center justify-center shrink-0 select-none overflow-hidden cursor-pointer transition-transform duration-200 ease-out hover:scale-105 active:scale-92 ${className}`}
       >
-        {prevLottieData && prevMood && (
+        {prevLottieData && prevState && (
           <span
             aria-hidden="true"
             style={{
@@ -170,10 +166,10 @@ export function HeraclesLogo({
             className="absolute inset-0 pointer-events-none flex items-center justify-center"
           >
             <LottieSvg
-              key={`prev-${prevMood}`}
+              key={`prev-${prevState.key}`}
               src={prevLottieData}
-              loop
-              autoplay
+              loop={false}
+              autoplay={false}
               style={{ width: size, height: size }}
             />
           </span>
@@ -189,9 +185,9 @@ export function HeraclesLogo({
           className="relative flex items-center justify-center"
         >
           <LottieSvg
-            key={`curr-${displayMood}`}
+            key={`curr-${displayState.key}`}
             src={lottieData}
-            loop
+            loop={shouldLoop}
             autoplay
             style={{ width: size, height: size }}
           />

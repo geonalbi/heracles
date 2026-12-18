@@ -104,6 +104,10 @@ function keyframeScale2D(
   };
 }
 
+function cloneShape<T>(shape: T): T {
+  return JSON.parse(JSON.stringify(shape)) as T;
+}
+
 function keyframeShape(
   frames: Array<{ t: number; s: Record<string, unknown> }>,
 ) {
@@ -111,13 +115,13 @@ function keyframeShape(
     a: 1,
     k: frames.map((f, idx) => {
       const next = frames[idx + 1];
-      if (!next) return { t: f.t, s: [f.s] };
+      if (!next) return { t: f.t, s: [cloneShape(f.s)] };
       return {
         t: f.t,
-        s: [f.s],
-        e: [next.s],
-        i: { x: [0.22], y: [1] },
-        o: { x: [0.36], y: [0] },
+        s: [cloneShape(f.s)],
+        e: [cloneShape(next.s)],
+        i: { x: 0.22, y: 1 },
+        o: { x: 0.36, y: 0 },
       };
     }),
   };
