@@ -14,6 +14,10 @@ import type { ExerciseItem, WorkoutSession } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { buildHistoricalPRSummaryMap } from '../../utils/personalRecords';
 import {
+  analyzeWorkoutDuration,
+  applyWorkoutDuration,
+} from '../../utils/workoutDuration';
+import {
   calculateWorkoutVolume,
   countCompletedSets,
   formatVolume,
@@ -240,12 +244,29 @@ export function WorkoutHistoryView({
                                   <span className="font-sans text-[10.5px] text-[var(--h-muted)] block">
                                     Forge Time
                                   </span>
-                                  <span className="font-mono text-xs font-bold text-[var(--h-ink)]">
-                                    {formatWorkoutDuration(
-                                      workout.startedAt,
-                                      workout.finishedAt,
-                                    )}
-                                  </span>
+                                  {(() => {
+                                    const durationCheck = analyzeWorkoutDuration(workout);
+                                    return (
+                                      <span
+                                        className={[
+                                          'font-mono text-xs font-bold inline-flex items-center gap-1',
+                                          durationCheck.isLikelyForgotten
+                                            ? 'text-[var(--h-gold)]'
+                                            : 'text-[var(--h-ink)]',
+                                        ].join(' ')}
+                                      >
+                                        {formatWorkoutDuration(
+                                          workout.startedAt,
+                                          workout.finishedAt,
+                                        )}
+                                        {durationCheck.isLikelyForgotten && (
+                                          <span className="font-sans text-[9.5px] font-bold uppercase tracking-wide opacity-90">
+                                            · Fix
+                                          </span>
+                                        )}
+                                      </span>
+                                    );
+                                  })()}
                                 </div>
                                 <div className="px-3 py-2">
                                   <span className="font-sans text-[10.5px] text-[var(--h-muted)] block">
@@ -339,6 +360,9 @@ export function WorkoutHistoryView({
           selectedWorkout
             ? () => setEditingWorkoutId(selectedWorkout.id)
             : undefined
+        }
+        onQuickFixDuration={(w, targetMinutes) =>
+          onUpdateWorkout(applyWorkoutDuration(w, targetMinutes))
         }
         onDelete={onDeleteWorkout}
       />

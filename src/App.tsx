@@ -87,6 +87,7 @@ import {
   saveTheme,
   type ThemeMode,
 } from './utils/theme';
+import { applyWorkoutDuration } from './utils/workoutDuration';
 import {
   buildLastPerformanceMap,
   calculateWorkoutVolume,
@@ -751,16 +752,27 @@ export default function App() {
   );
 
   const handleFinishWorkout = useCallback(
-    async (overrideTitle?: string): Promise<boolean> => {
+    async (
+      overrideTitle?: string,
+      overrideDurationMin?: number,
+    ): Promise<boolean> => {
       if (!activeWorkout) return false;
 
-      const sanitized = sanitizeWorkoutForFinish(activeWorkout, Date.now());
+      let sanitized = sanitizeWorkoutForFinish(activeWorkout, Date.now());
       if (sanitized.exercises.length === 0) {
         setBanner({
           text: 'Complete at least one valid set before saving the workout.',
           tone: 'warning',
         });
         return false;
+      }
+
+      if (
+        typeof overrideDurationMin === 'number' &&
+        Number.isFinite(overrideDurationMin) &&
+        overrideDurationMin > 0
+      ) {
+        sanitized = applyWorkoutDuration(sanitized, overrideDurationMin);
       }
 
       const trimmedOverride = overrideTitle?.trim() ?? '';

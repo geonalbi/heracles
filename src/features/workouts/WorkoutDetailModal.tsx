@@ -1,4 +1,4 @@
-import { Check, Trash2 } from 'lucide-react';
+import { Check, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import {
@@ -18,6 +18,10 @@ import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { playForgeSound } from '../../utils/forgeAudio';
 import type { SessionPRSummary } from '../../utils/personalRecords';
 import { getTonnageComparison } from '../../utils/stelePoster';
+import {
+  analyzeWorkoutDuration,
+  formatDurationMinutes,
+} from '../../utils/workoutDuration';
 import {
   calculateExerciseVolume,
   calculateWorkoutVolume,
@@ -42,6 +46,7 @@ interface WorkoutDetailModalProps {
   mythicAiConfigured?: boolean;
   onClose: () => void;
   onEdit?: () => void;
+  onQuickFixDuration?: (workout: WorkoutSession, targetMinutes: number) => Promise<boolean>;
   onDelete: (workoutId: string) => Promise<void>;
 }
 
@@ -57,10 +62,12 @@ export function WorkoutDetailModal({
   mythicAiConfigured = false,
   onClose,
   onEdit,
+  onQuickFixDuration,
   onDelete,
 }: WorkoutDetailModalProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [fixingDuration, setFixingDuration] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
   const [savedAsScroll, setSavedAsScroll] = useState(false);
 
@@ -70,6 +77,15 @@ export function WorkoutDetailModal({
   const totalSets = countCompletedSets(workout);
   const timestamp = workout.finishedAt ?? workout.startedAt;
   const tonnageComp = getTonnageComparison(totalVolume);
+  const durationAnalysis = analyzeWorkoutDuration(workout);
+
+  const handleQuickFixDuration = async () => {
+    if (!onQuickFixDuration || fixingDuration) return;
+    setFixingDuration(true);
+    const ok = await onQuickFixDuration(workout, durationAnalysis.suggestedMinutes);
+    setFixingDuration(false);
+    playForgeSound(ok ? 'seal' : 'error');
+  };
 
   const handleClose = () => {
     setConfirmingDelete(false);
@@ -196,7 +212,14 @@ export function WorkoutDetailModal({
               <span className="font-sans text-[11px] font-medium text-[var(--h-muted)] block">
                 Forge Time
               </span>
-              <p className="font-mono text-lg font-bold text-[var(--h-ink)] tabular-nums leading-tight mt-0.5">
+              <p
+                className={[
+                  'font-mono text-lg font-bold tabular-nums leading-tight mt-0.5',
+                  durationAnalysis.isLikelyForgotten
+                    ? 'text-[var(--h-gold)]'
+                    : 'text-[var(--h-ink)]',
+                ].join(' ')}
+              >
                 {formatWorkoutDuration(workout.startedAt, workout.finishedAt)}
               </p>
             </div>
@@ -217,6 +240,42 @@ export function WorkoutDetailModal({
               </p>
             </div>
           </div>
+
+          {durationAnalysis.isLikelyForgotten && (
+            <div
+              id="detail-duration-anomaly-banner"
+              className="px-3.5 py-2.5 rounded-xl bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] space-y-2"
+            >
+              <p className="font-sans text-xs text-[var(--h-ink)] flex items-start gap-2 leading-snug">
+                <Sparkles className="w-4 h-4 text-[var(--h-gold)] shrink-0 mt-0.5" />
+                <span>{durationAnalysis.summary}</span>
+              </p>
+              <div className="flex items-center gap-2">
+                {onQuickFixDuration && (
+                  <button
+                    id="detail-quick-fix-duration-btn"
+                    type="button"
+                    disabled={fixingDuration}
+                    onClick={() => void handleQuickFixDuration()}
+                    className="px-3 py-1.5 rounded-lg bg-[var(--h-gold)] text-[#1a1308] font-mono text-[11px] font-extrabold uppercase tracking-wider cursor-pointer disabled:opacity-60 hover:opacity-90 active:scale-95 transition"
+                  >
+                    {fixingDuration
+                      ? 'Fixing...'
+                      : `Fix to ~${formatDurationMinutes(durationAnalysis.suggestedMinutes)}`}
+                  </button>
+                )}
+                {onEdit && (
+                  <button
+                    type="button"
+                    onClick={onEdit}
+                    className="px-3 py-1.5 rounded-lg border border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-[var(--h-ink)] font-mono text-[11px] font-semibold cursor-pointer hover:border-[var(--h-ink)]/40 transition"
+                  >
+                    Custom Time
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Tonnage Equivalent */}
           <div className="px-3.5 py-2.5 rounded-xl bg-[var(--h-band)] border border-[var(--h-rule)]">

@@ -1,6 +1,8 @@
 import {
   CheckCircle2,
+  Clock,
   Plus,
+  Sparkles,
   Timer,
   X,
 } from 'lucide-react';
@@ -48,6 +50,15 @@ import {
 } from '../../utils/personalRecords';
 import { generateWarmupRampSets } from '../../utils/prHunter';
 import {
+  FORGOTTEN_SESSION_THRESHOLD_MIN,
+  MAX_EDITABLE_DURATION_MIN,
+  MIN_DURATION_MIN,
+  analyzeWorkoutDuration,
+  applyWorkoutDuration,
+  formatDurationMinutes,
+  splitDurationMinutes,
+} from '../../utils/workoutDuration';
+import {
   calculateWorkoutVolume,
   countCompletedSets,
   formatTimerSeconds,
@@ -75,7 +86,7 @@ interface ActiveWorkoutViewProps {
   onStartMuscleLabour: (muscle: MuscleGroup) => void;
   onUpdateWorkout: (updater: (prev: WorkoutSession) => WorkoutSession) => void;
   onAddExercises: (selected: ExerciseItem[]) => void;
-  onFinishWorkout: (overrideTitle?: string) => Promise<boolean>;
+  onFinishWorkout: (overrideTitle?: string, overrideDurationMin?: number) => Promise<boolean>;
   onDiscardWorkout: () => Promise<void>;
   onCreateExercise: (exercise: ExerciseItem) => Promise<boolean>;
   onOpenRestTimer: () => void;
@@ -116,6 +127,8 @@ export function ActiveWorkoutView({
   const [posterPreviewOpen, setPosterPreviewOpen] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [sealTitleDraft, setSealTitleDraft] = useState('');
+  const [sealDurationMin, setSealDurationMin] = useState<number>(30);
+  const [sealDurationEdited, setSealDurationEdited] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const championGender = currentUser?.gender ?? 'neutral';
   const championEpithet = useMemo(
@@ -566,18 +579,39 @@ export function ActiveWorkoutView({
     championGender,
   );
 
+  const durationAnalysis = analyzeWorkoutDuration(activeWorkout, nowMs);
+  const effectiveSealDurationMin = sealDurationEdited
+    ? sealDurationMin
+    : durationAnalysis.rawMinutes;
+  const sealDurationParts = splitDurationMinutes(effectiveSealDurationMin);
+
+  const setSealDurationSafely = (nextMinutes: number) => {
+    const clamped = Math.max(
+      MIN_DURATION_MIN,
+      Math.min(MAX_EDITABLE_DURATION_MIN, Math.round(nextMinutes)),
+    );
+    setSealDurationMin(clamped);
+    setSealDurationEdited(true);
+  };
+
   const handleOpenFinishModal = () => {
     const initialTitle = isDefaultWorkoutTitle(activeWorkout.title)
       ? suggestedTitleInfo.title
       : activeWorkout.title;
+    const analysis = analyzeWorkoutDuration(activeWorkout, Date.now());
     setSealTitleDraft(initialTitle);
+    setSealDurationMin(analysis.rawMinutes);
+    setSealDurationEdited(false);
     setFinishModalOpen(true);
   };
 
   const handleConfirmFinish = async () => {
     setFinishing(true);
     const finalTitle = sealTitleDraft.trim() || suggestedTitleInfo.title;
-    const saved = await onFinishWorkout(finalTitle);
+    const saved = await onFinishWorkout(
+      finalTitle,
+      sealDurationEdited ? sealDurationMin : undefined,
+    );
     setFinishing(false);
     if (saved) {
       playForgeSound('seal');
@@ -695,7 +729,14 @@ export function ActiveWorkoutView({
                   <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
                     Forge Time
                   </span>
-                  <span className="font-mono text-sm font-bold text-[var(--h-ink)] tabular-nums">
+                  <span
+                    className={[
+                      'font-mono text-sm font-bold tabular-nums',
+                      elapsedSec >= FORGOTTEN_SESSION_THRESHOLD_MIN * 60
+                        ? 'text-[var(--h-gold)]'
+                        : 'text-[var(--h-ink)]',
+                    ].join(' ')}
+                  >
                     {formatTimerSeconds(elapsedSec)}
                   </span>
                 </div>
@@ -1036,8 +1077,17 @@ export function ActiveWorkoutView({
                 <span className="block font-sans text-[11px] font-medium text-[var(--h-muted)]">
                   Forge Time
                 </span>
-                <span className="font-condensed text-2xl font-extrabold text-[var(--h-ink)] tabular-nums mt-0.5 block">
-                  {formatTimerSeconds(elapsedSec)}
+                <span
+                  className={[
+                    'font-condensed text-2xl font-extrabold tabular-nums mt-0.5 block',
+                    !sealDurationEdited && durationAnalysis.isLikelyForgotten
+                      ? 'text-[var(--h-gold)]'
+                      : 'text-[var(--h-ink)]',
+                  ].join(' ')}
+                >
+                  {sealDurationEdited
+                    ? formatDurationMinutes(sealDurationMin)
+                    : formatTimerSeconds(elapsedSec)}
                 </span>
               </div>
               <div className="p-3 text-center">
@@ -1055,6 +1105,119 @@ export function ActiveWorkoutView({
                 <span className="font-condensed text-2xl font-extrabold text-[var(--h-ink)] tabular-nums mt-0.5 block">
                   {validCompletedSetsCount}
                 </span>
+              </div>
+            </div>
+
+            {/* Editable Forge Time + Smart Forgotten-Session Catch */}
+            <div className="rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-sans text-xs font-bold text-[var(--h-ink)]">
+                  <Clock className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
+                  Adjust Forge Time
+                </span>
+                {sealDurationEdited && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playForgeSound('ironTap');
+                      setSealDurationEdited(false);
+                      setSealDurationMin(durationAnalysis.rawMinutes);
+                    }}
+                    className="font-mono text-[10px] font-semibold text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
+                  >
+                    Reset to live
+                  </button>
+                )}
+              </div>
+
+              {durationAnalysis.isLikelyForgotten && (
+                <div
+                  id="seal-duration-anomaly-banner"
+                  className="px-3 py-2 rounded-xl bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                >
+                  <p className="font-sans text-[11.5px] leading-snug text-[var(--h-ink)] flex items-start gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0 mt-0.5" />
+                    <span>{durationAnalysis.summary}</span>
+                  </p>
+                  <button
+                    id="seal-apply-suggested-duration-btn"
+                    type="button"
+                    onClick={() => {
+                      playForgeSound('ironTap');
+                      setSealDurationSafely(durationAnalysis.suggestedMinutes);
+                    }}
+                    className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[var(--h-gold)] text-[#1a1308] font-mono text-[10px] font-extrabold uppercase tracking-wider cursor-pointer hover:opacity-90 active:scale-95 transition"
+                  >
+                    Use {formatDurationMinutes(durationAnalysis.suggestedMinutes)}
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-1.5 items-end">
+                <label className="block">
+                  <span className="block font-mono text-[9px] uppercase tracking-wider text-[var(--h-muted)] mb-1">
+                    Hours
+                  </span>
+                  <input
+                    id="seal-duration-hours"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={24}
+                    step={1}
+                    value={sealDurationParts.hours}
+                    onChange={(e) => {
+                      const h = Number.parseInt(e.target.value, 10);
+                      const safeH = Number.isFinite(h) ? Math.max(0, Math.min(24, h)) : 0;
+                      setSealDurationSafely(safeH * 60 + sealDurationParts.minutes);
+                    }}
+                    className="w-full h-10 px-2.5 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs font-bold text-[var(--h-ink)] tabular-nums focus:outline-none focus:border-[var(--h-accent)]"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="block font-mono text-[9px] uppercase tracking-wider text-[var(--h-muted)] mb-1">
+                    Minutes
+                  </span>
+                  <input
+                    id="seal-duration-minutes"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={59}
+                    step={1}
+                    value={sealDurationParts.minutes}
+                    onChange={(e) => {
+                      const m = Number.parseInt(e.target.value, 10);
+                      const safeM = Number.isFinite(m) ? Math.max(0, Math.min(59, m)) : 0;
+                      setSealDurationSafely(sealDurationParts.hours * 60 + safeM);
+                    }}
+                    className="w-full h-10 px-2.5 rounded-xl bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs font-bold text-[var(--h-ink)] tabular-nums focus:outline-none focus:border-[var(--h-accent)]"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playForgeSound('ironTap');
+                    setSealDurationSafely(effectiveSealDurationMin - 15);
+                  }}
+                  aria-label="Subtract 15 minutes"
+                  className="h-10 px-2.5 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] font-mono text-[10.5px] font-bold text-[var(--h-ink)] tabular-nums cursor-pointer"
+                >
+                  -15m
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playForgeSound('ironTap');
+                    setSealDurationSafely(effectiveSealDurationMin + 15);
+                  }}
+                  aria-label="Add 15 minutes"
+                  className="h-10 px-2.5 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] font-mono text-[10.5px] font-bold text-[var(--h-ink)] tabular-nums cursor-pointer"
+                >
+                  +15m
+                </button>
               </div>
             </div>
 
@@ -1144,10 +1307,15 @@ export function ActiveWorkoutView({
         onClose={() => setPosterPreviewOpen(false)}
         workout={
           posterPreviewOpen
-            ? {
-                ...sanitizeWorkoutForFinish(activeWorkout, nowMs),
-                title: sealTitleDraft.trim() || suggestedTitleInfo.title,
-              }
+            ? (() => {
+                const base = {
+                  ...sanitizeWorkoutForFinish(activeWorkout, nowMs),
+                  title: sealTitleDraft.trim() || suggestedTitleInfo.title,
+                };
+                return sealDurationEdited
+                  ? applyWorkoutDuration(base, sealDurationMin)
+                  : base;
+              })()
             : null
         }
         prSummary={sessionPRs}

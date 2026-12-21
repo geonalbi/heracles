@@ -1,7 +1,9 @@
 import {
   Check,
+  Clock,
   Medal,
   Plus,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -19,6 +21,14 @@ import type {
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { playForgeSound } from '../../utils/forgeAudio';
 import { evaluateSessionPRs } from '../../utils/personalRecords';
+import {
+  MAX_EDITABLE_DURATION_MIN,
+  MIN_DURATION_MIN,
+  analyzeWorkoutDuration,
+  applyWorkoutDuration,
+  formatDurationMinutes,
+  splitDurationMinutes,
+} from '../../utils/workoutDuration';
 import {
   calculateExerciseVolume,
   calculateWorkoutVolume,
@@ -62,9 +72,29 @@ export function WorkoutEditModal({
   onCreateExercise,
 }: WorkoutEditModalProps) {
   const [draft, setDraft] = useState<WorkoutSession>(() => cloneWorkout(workout));
+  const durationAnalysis = useMemo(
+    () => analyzeWorkoutDuration(workout),
+    [workout],
+  );
+  const [durationMinutes, setDurationMinutes] = useState<number>(
+    () => durationAnalysis.rawMinutes,
+  );
+  const [durationDirty, setDurationDirty] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const durationParts = splitDurationMinutes(durationMinutes);
+
+  const setDurationSafely = (nextMinutes: number) => {
+    const clamped = Math.max(
+      MIN_DURATION_MIN,
+      Math.min(MAX_EDITABLE_DURATION_MIN, Math.round(nextMinutes)),
+    );
+    setDurationMinutes(clamped);
+    setDurationDirty(true);
+    setError(null);
+  };
 
   const workoutTimestamp = workout.finishedAt ?? workout.startedAt;
 
@@ -247,12 +277,16 @@ export function WorkoutEditModal({
       return;
     }
 
-    const updated: WorkoutSession = {
+    const baseUpdated: WorkoutSession = {
       ...draft,
       title: draft.title.trim().slice(0, 60) || workout.title || 'Labour',
       notes: draft.notes?.trim() ? draft.notes.trim() : undefined,
       exercises: cleanedExercises,
     };
+
+    const updated = durationDirty
+      ? applyWorkoutDuration(baseUpdated, durationMinutes)
+      : baseUpdated;
 
     setSaving(true);
     setError(null);
@@ -389,6 +423,117 @@ export function WorkoutEditModal({
                 placeholder="Add notes on form, tempo, or forgotten sets..."
                 className="w-full px-2.5 py-2 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)] resize-none"
               />
+            </div>
+
+            {/* Forge Time (Duration) Editor + Smart Forgotten-Session Detector */}
+            <div className="pt-2.5 border-t border-[var(--h-rule-soft)] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--h-muted)]">
+                  <Clock className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0" />
+                  FORGE TIME
+                </span>
+                <span
+                  id="edit-duration-preview"
+                  className="font-mono text-xs font-extrabold text-[var(--h-ink)] tabular-nums"
+                >
+                  {formatDurationMinutes(durationMinutes)}
+                  {durationDirty && (
+                    <span className="text-[var(--h-gold)] font-semibold ml-1.5">
+                      (edited)
+                    </span>
+                  )}
+                </span>
+              </div>
+
+              {durationAnalysis.isLikelyForgotten && (
+                <div
+                  id="edit-duration-anomaly-banner"
+                  className="px-2.5 py-2 bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                >
+                  <p className="font-mono text-[10.5px] leading-snug text-[var(--h-ink)] flex items-start gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--h-gold)] shrink-0 mt-0.5" />
+                    <span>{durationAnalysis.summary}</span>
+                  </p>
+                  <button
+                    id="edit-apply-suggested-duration-btn"
+                    type="button"
+                    onClick={() => {
+                      playForgeSound('ironTap');
+                      setDurationSafely(durationAnalysis.suggestedMinutes);
+                    }}
+                    className="shrink-0 px-2.5 py-1.5 rounded-md bg-[var(--h-gold)] text-[#1a1308] font-mono text-[10px] font-extrabold uppercase tracking-wider cursor-pointer hover:opacity-90 active:scale-95 transition"
+                  >
+                    Use {formatDurationMinutes(durationAnalysis.suggestedMinutes)}
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-1.5 items-end">
+                <label className="block">
+                  <span className="block font-mono text-[8.5px] uppercase tracking-widest text-[var(--h-muted)] mb-1">
+                    Hours
+                  </span>
+                  <input
+                    id="edit-duration-hours"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={24}
+                    step={1}
+                    value={durationParts.hours}
+                    onChange={(e) => {
+                      const h = Number.parseInt(e.target.value, 10);
+                      const safeH = Number.isFinite(h) ? Math.max(0, Math.min(24, h)) : 0;
+                      setDurationSafely(safeH * 60 + durationParts.minutes);
+                    }}
+                    className="w-full h-9 px-2 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs font-bold text-[var(--h-ink)] tabular-nums focus:outline-none focus:border-[var(--h-accent)]"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="block font-mono text-[8.5px] uppercase tracking-widest text-[var(--h-muted)] mb-1">
+                    Minutes
+                  </span>
+                  <input
+                    id="edit-duration-minutes"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={59}
+                    step={1}
+                    value={durationParts.minutes}
+                    onChange={(e) => {
+                      const m = Number.parseInt(e.target.value, 10);
+                      const safeM = Number.isFinite(m) ? Math.max(0, Math.min(59, m)) : 0;
+                      setDurationSafely(durationParts.hours * 60 + safeM);
+                    }}
+                    className="w-full h-9 px-2 bg-[var(--h-input)] border border-[var(--h-rule-strong)] font-mono text-base sm:text-xs font-bold text-[var(--h-ink)] tabular-nums focus:outline-none focus:border-[var(--h-accent)]"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playForgeSound('ironTap');
+                    setDurationSafely(durationMinutes - 15);
+                  }}
+                  aria-label="Subtract 15 minutes"
+                  className="h-9 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] font-mono text-[10px] font-bold text-[var(--h-ink)] tabular-nums cursor-pointer"
+                >
+                  -15m
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playForgeSound('ironTap');
+                    setDurationSafely(durationMinutes + 15);
+                  }}
+                  aria-label="Add 15 minutes"
+                  className="h-9 px-2.5 border border-[var(--h-rule-strong)] bg-[var(--h-band)] hover:border-[var(--h-accent)] font-mono text-[10px] font-bold text-[var(--h-ink)] tabular-nums cursor-pointer"
+                >
+                  +15m
+                </button>
+              </div>
             </div>
           </div>
 

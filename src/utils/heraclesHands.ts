@@ -675,7 +675,7 @@ export function saluteLayers(pal: HandPalette, op: number): Layer[] {
 
 /** Sassy "clock it" — fanned back fingers (pinky out), crimson-tipped index & thumb clap shut twice. */
 export function clockItLayers(pal: HandPalette, op: number): { layers: Layer[]; pinch: Vec } {
-  const pivotRest: Vec = [82, 98];
+  const pivotRest: Vec = [79.5, 98];
   const hand: Item[] = [
     thenarPad(pal, [3.0, -2.8], [3.8, 4.6]),
     finger(
@@ -974,26 +974,26 @@ export function flexLayers(pal: HandPalette, op: number): Layer[] {
       nm: 'FlexForearm',
       pivot: elbow,
       armAngle: [
-        { t: 0, s: 10 },
-        { t: 16, s: 1 },
-        { t: 26, s: 3 },
-        { t: 32, s: -6 },
-        { t: 42, s: 3 },
-        { t: 56, s: 3 },
-        { t: 62, s: -7 },
-        { t: 72, s: 3 },
-        { t: op, s: 3 },
+        { t: 0, s: 12 },
+        { t: 16, s: 3 },
+        { t: 26, s: 5 },
+        { t: 32, s: -2 },
+        { t: 42, s: 5 },
+        { t: 56, s: 5 },
+        { t: 62, s: -3 },
+        { t: 72, s: 5 },
+        { t: op, s: 5 },
       ],
       wristAngle: [
         { t: 0, s: 14 },
-        { t: 16, s: -6 },
+        { t: 16, s: -4 },
         { t: 22, s: 2 },
         { t: 28, s: 0 },
-        { t: 33, s: -12 },
-        { t: 44, s: -2 },
+        { t: 33, s: -8 },
+        { t: 44, s: -1 },
         { t: 57, s: 0 },
-        { t: 63, s: -13 },
-        { t: 74, s: -2 },
+        { t: 63, s: -9 },
+        { t: 74, s: -1 },
         { t: op, s: 0 },
       ],
       hand: fist,

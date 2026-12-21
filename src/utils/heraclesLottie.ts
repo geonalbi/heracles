@@ -1,4 +1,13 @@
 import type { HeraclesMood } from '../components/HeraclesLogo';
+import {
+  chefArmGroup,
+  clockItLayers,
+  flexLayers,
+  haloTwin,
+  peaceOutLayers,
+  saluteLayers,
+  type HandPalette,
+} from './heraclesHands.ts';
 
 export interface HeraclesLottieColors {
   canvas: string;
@@ -141,6 +150,12 @@ export function buildHeraclesLottie(
   const goldRgba = hexToLottieRgba(colors.gold ?? '#C89B4B');
 
   const op = mood === 'strain' ? 60 : 120;
+  const handPal: HandPalette = {
+    ink: inkRgba,
+    canvas: canvasRgba,
+    crimson: crimsonRgba,
+    gold: goldRgba,
+  };
 
   // 13-vertex canonical base profile (shared topology with duckFacePath for 60fps Lottie morphing)
   const baseProfilePath = {
@@ -578,7 +593,11 @@ export function buildHeraclesLottie(
                                   ]);
 
   const headPos =
-    mood === 'clockIt' || mood === 'letsCook' || mood === 'salute' || mood === 'peaceOut'
+    mood === 'clockIt' ||
+    mood === 'letsCook' ||
+    mood === 'salute' ||
+    mood === 'peaceOut' ||
+    mood === 'flex'
       ? keyframeVec2([
           { t: 0, s: [42, 88] },
           { t: 16, s: [35.5, 88] },
@@ -1400,431 +1419,17 @@ export function buildHeraclesLottie(
     }
   }
 
-  // Layers 18-23: "Clock It" — True viral sassy flat-pinch ("clock, clock!"):
-  // Cocked sassy wrist, crimson wrist cuff, fanned back fingers (pinky out!),
-  // STRAIGHT flat-pinching index + thumb (NO OK/bingo O-circle!), manicured crimson tips,
-  // and double gold/crimson snap burst.
+  // Layers 19, 42, 23: "Clock It" — sculpted arm/hand rig + sassy flat-pinch snap burst
   if (mood === 'clockIt') {
-    const pinkyQ = quadToCubicInOut([70.6, 61.5], [70.2, 54.0], [72.4, 48.2]);
-    const ringQ = quadToCubicInOut([73.0, 59.5], [73.6, 51.8], [76.2, 46.2]);
-    const middleQ = quadToCubicInOut([75.4, 58.6], [77.2, 50.8], [80.4, 45.8]);
-    const cuffQ = quadToCubicInOut([67.2, 76.0], [71.4, 74.6], [75.6, 75.2]);
+    const { layers: clockArm, pinch } = clockItLayers(handPal, op);
+    layers.push(...clockArm);
 
-    // Layer 18: ClockArmPivot (sassy cocked wrist pop + recoil on each flat pinch)
-    layers.push({
-      ddd: 0,
-      ind: 18,
-      ty: 3,
-      parent: 1,
-      nm: 'ClockArmPivot',
-      sr: 1,
-      ks: {
-        o: staticProp(100),
-        r: keyframeScalar([
-          { t: 0, s: 14 },
-          { t: 16, s: 3 },
-          { t: 28, s: 0 },
-          { t: 33, s: 6.5 },
-          { t: 48, s: 1.5 },
-          { t: 58, s: 0 },
-          { t: 63, s: 7.0 },
-          { t: 92, s: 3.5 },
-          { t: 120, s: 14 },
-        ]),
-        p: keyframeVec2([
-          { t: 0, s: [71, 144] },
-          { t: 16, s: [71, 95] },
-          { t: 28, s: [71, 93.5] },
-          { t: 33, s: [71, 96.2] },
-          { t: 48, s: [71, 93.8] },
-          { t: 58, s: [71, 93.2] },
-          { t: 63, s: [71, 96.4] },
-          { t: 92, s: [71, 95] },
-          { t: 120, s: [71, 144] },
-        ]),
-        a: staticProp([71, 96, 0]),
-        s: staticProp([100, 100, 100]),
-      },
-      ip: 0,
-      op,
-      st: 0,
-    });
-
-    // Layer 19: Raised Forearm, Cocked Sassy Palm & Flush Crimson Wrist Cuff
-    layers.push({
-      ddd: 0,
-      ind: 19,
-      ty: 4,
-      parent: 18,
-      nm: 'ClockArmAndPalm',
-      sr: 1,
-      ks: {
-        o: staticProp(100),
-        r: staticProp(0),
-        p: staticProp([0, 0, 0]),
-        a: staticProp([0, 0, 0]),
-        s: staticProp([100, 100, 100]),
-      },
-      shapes: [
-        {
-          ty: 'gr',
-          nm: 'WristCuffGroup',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'WristCuffPath',
-              ks: staticProp({
-                c: false,
-                v: [
-                  [67.2, 76.0],
-                  [75.6, 75.2],
-                ],
-                i: [[0, 0], cuffQ.i2],
-                o: [cuffQ.o0, [0, 0]],
-              }),
-            },
-            {
-              ty: 'st',
-              nm: 'WristCuffStroke',
-              c: staticProp(crimsonRgba),
-              o: staticProp(100),
-              w: staticProp(3.0),
-              lc: 2,
-              lj: 2,
-            },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'ArmPalmGroup',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'ForearmPalmPath',
-              ks: staticProp({
-                c: true,
-                v: [
-                  [60.8, 116],
-                  [64.8, 86],
-                  [67.2, 75.5],
-                  [68.4, 65.5],
-                  [71.2, 59.5],
-                  [76.8, 58.2],
-                  [78.6, 63.0],
-                  [78.2, 68.2],
-                  [76.0, 75.5],
-                  [75.8, 89],
-                  [74.5, 116],
-                ],
-                i: [
-                  [0, 0],
-                  [-1.0, 6],
-                  [-0.6, 3.5],
-                  [-0.4, 3],
-                  [-1.2, 1.5],
-                  [-1.8, -0.3],
-                  [0.6, -1.5],
-                  [0.6, -1.6],
-                  [1.0, -2.2],
-                  [0.6, -5.0],
-                  [0, 0],
-                ],
-                o: [
-                  [1.4, -10],
-                  [0.9, -4.5],
-                  [0.4, -3.5],
-                  [0.6, -2.5],
-                  [1.8, -0.6],
-                  [1.0, 1.4],
-                  [0.2, 1.8],
-                  [-0.6, 2.4],
-                  [0.4, 4.5],
-                  [-0.5, 8.0],
-                  [0, 0],
-                ],
-              }),
-            },
-            { ty: 'fl', nm: 'ArmFill', c: staticProp(inkRgba), o: staticProp(100) },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-      ],
-      ip: 0,
-      op,
-      st: 0,
-    });
-
-    // Layer 20: Sassy Fanned Back Fingers (Pinky out, Ring, Middle) with snappy recoil
-    layers.push({
-      ddd: 0,
-      ind: 20,
-      ty: 4,
-      parent: 18,
-      nm: 'ClockBackFingers',
-      sr: 1,
-      ks: {
-        o: staticProp(100),
-        r: keyframeScalar([
-          { t: 0, s: 0 },
-          { t: 28, s: 2 },
-          { t: 33, s: -7 },
-          { t: 44, s: 0 },
-          { t: 58, s: 2 },
-          { t: 63, s: -8 },
-          { t: 76, s: 0 },
-          { t: 120, s: 0 },
-        ]),
-        p: staticProp([74.0, 59.0, 0]),
-        a: staticProp([74.0, 59.0, 0]),
-        s: staticProp([100, 100, 100]),
-      },
-      shapes: [
-        {
-          ty: 'gr',
-          nm: 'KnuckleCuts',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'Cut1',
-              ks: staticProp({ c: false, v: [[71.8, 59.4], [72.6, 55.2]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
-            },
-            {
-              ty: 'sh',
-              nm: 'Cut2',
-              ks: staticProp({ c: false, v: [[74.2, 58.6], [75.6, 54.4]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
-            },
-            { ty: 'st', nm: 'CutStroke', c: staticProp(canvasRgba), o: staticProp(100), w: staticProp(0.95), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'PinkyGroup',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'PinkyPath',
-              ks: staticProp({
-                c: false,
-                v: [
-                  [70.6, 61.5],
-                  [72.4, 48.2],
-                ],
-                i: [[0, 0], pinkyQ.i2],
-                o: [pinkyQ.o0, [0, 0]],
-              }),
-            },
-            { ty: 'st', nm: 'PinkyStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(2.5), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'RingGroup',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'RingPath',
-              ks: staticProp({
-                c: false,
-                v: [
-                  [73.0, 59.5],
-                  [76.2, 46.2],
-                ],
-                i: [[0, 0], ringQ.i2],
-                o: [ringQ.o0, [0, 0]],
-              }),
-            },
-            { ty: 'st', nm: 'RingStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(2.8), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'MiddleGroup',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'MiddlePath',
-              ks: staticProp({
-                c: false,
-                v: [
-                  [75.4, 58.6],
-                  [80.4, 45.8],
-                ],
-                i: [[0, 0], middleQ.i2],
-                o: [middleQ.o0, [0, 0]],
-              }),
-            },
-            { ty: 'st', nm: 'MiddleStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.0), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-      ],
-      ip: 0,
-      op,
-      st: 0,
-    });
-
-    // Layer 21: STRAIGHT Flat-Pinching Index Finger + Manicured Crimson Tip (NO curved O-loop!)
-    layers.push({
-      ddd: 0,
-      ind: 21,
-      ty: 4,
-      parent: 18,
-      nm: 'ClockIndexFinger',
-      sr: 1,
-      ks: {
-        o: staticProp(100),
-        r: keyframeScalar([
-          { t: 0, s: -20 },
-          { t: 16, s: -20 },
-          { t: 28, s: -23 },
-          { t: 33, s: 2 },
-          { t: 38, s: 0 },
-          { t: 52, s: -22 },
-          { t: 58, s: -23 },
-          { t: 63, s: 2 },
-          { t: 68, s: 0 },
-          { t: 92, s: 0 },
-          { t: 120, s: -20 },
-        ]),
-        p: staticProp([76.2, 58.6, 0]),
-        a: staticProp([76.2, 58.6, 0]),
-        s: staticProp([100, 100, 100]),
-      },
-      shapes: [
-        {
-          ty: 'gr',
-          nm: 'IndexNailTip',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'IndexNailPath',
-              ks: staticProp({
-                c: false,
-                v: [
-                  [85.8, 58.5],
-                  [87.5, 58.2],
-                ],
-                i: [[0, 0], [0, 0]],
-                o: [[0, 0], [0, 0]],
-              }),
-            },
-            { ty: 'st', nm: 'IndexNailStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(2.3), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'IndexFingerGroup',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'IndexFingerPath',
-              ks: staticProp({
-                c: false,
-                v: [
-                  [76.2, 58.6],
-                  [86.2, 58.6],
-                ],
-                i: [[0, 0], [0, 0]],
-                o: [[0, 0], [0, 0]],
-              }),
-            },
-            { ty: 'st', nm: 'IndexStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.3), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-      ],
-      ip: 0,
-      op,
-      st: 0,
-    });
-
-    // Layer 22: STRAIGHT Flat-Pinching Thumb + Manicured Crimson Tip (claps flat onto index!)
-    layers.push({
-      ddd: 0,
-      ind: 22,
-      ty: 4,
-      parent: 18,
-      nm: 'ClockThumb',
-      sr: 1,
-      ks: {
-        o: staticProp(100),
-        r: keyframeScalar([
-          { t: 0, s: 18 },
-          { t: 16, s: 18 },
-          { t: 28, s: 22 },
-          { t: 33, s: -2 },
-          { t: 38, s: 0 },
-          { t: 52, s: 20 },
-          { t: 58, s: 22 },
-          { t: 63, s: -2 },
-          { t: 68, s: 0 },
-          { t: 92, s: 0 },
-          { t: 120, s: 18 },
-        ]),
-        p: staticProp([76.2, 62.2, 0]),
-        a: staticProp([76.2, 62.2, 0]),
-        s: staticProp([100, 100, 100]),
-      },
-      shapes: [
-        {
-          ty: 'gr',
-          nm: 'ThumbNailTip',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'ThumbNailPath',
-              ks: staticProp({
-                c: false,
-                v: [
-                  [85.6, 61.5],
-                  [87.2, 61.8],
-                ],
-                i: [[0, 0], [0, 0]],
-                o: [[0, 0], [0, 0]],
-              }),
-            },
-            { ty: 'st', nm: 'ThumbNailStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(2.3), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'ThumbGroup',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'ThumbPath',
-              ks: staticProp({
-                c: false,
-                v: [
-                  [76.2, 62.2],
-                  [85.8, 61.5],
-                ],
-                i: [[0, 0], [0, 0]],
-                o: [[0, 0], [0, 0]],
-              }),
-            },
-            { ty: 'st', nm: 'ThumbStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.5), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-      ],
-      ip: 0,
-      op,
-      st: 0,
-    });
-
-    // Layer 23: Crisp Double Zesty Snap Burst right at the flat pinch point [86.8, 60.0]
+    // Layer 23: Crisp Double Zesty Snap Burst right at the computed flat pinch point
     layers.push({
       ddd: 0,
       ind: 23,
       ty: 4,
-      parent: 18,
+      parent: 1,
       nm: 'ClockSnapBurst',
       sr: 1,
       ks: {
@@ -1841,7 +1446,7 @@ export function buildHeraclesLottie(
           { t: 120, s: 0 },
         ]),
         r: staticProp(0),
-        p: staticProp([86.8, 60.0, 0]),
+        p: staticProp([pinch[0], pinch[1], 0]),
         a: staticProp([86.8, 60.0, 0]),
         s: keyframeScale2D([
           { t: 0, s: [30, 30] },
@@ -2394,227 +1999,19 @@ export function buildHeraclesLottie(
     });
   }
 
-  // Layer 29: "Salute" (Logging In / Welcome Back) — Raised arm + crimson cuff + crisp 2-finger Olympian salute + glint
+  // Layers 29, 41, 45: "Salute" (Logging In / Welcome Back) — sculpted blade hand salute + halo + glint
   if (mood === 'salute') {
-    const salCuffQ = quadToCubicInOut([69.0, 62.5], [73.5, 61.5], [78.0, 62.2]);
-    layers.push({
-      ddd: 0,
-      ind: 29,
-      ty: 4,
-      parent: 1,
-      nm: 'SaluteArm',
-      sr: 1,
-      ks: {
-        o: staticProp(100),
-        r: keyframeScalar([
-          { t: 0, s: 18 },
-          { t: 22, s: 0 },
-          { t: 88, s: 0 },
-          { t: 120, s: 18 },
-        ]),
-        p: keyframeVec2([
-          { t: 0, s: [74, 122] },
-          { t: 22, s: [74, 92] },
-          { t: 88, s: [74, 92] },
-          { t: 120, s: [74, 122] },
-        ]),
-        a: staticProp([74, 92, 0]),
-        s: staticProp([100, 100, 100]),
-      },
-      shapes: [
-        {
-          ty: 'gr',
-          nm: 'SaluteGlint',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'GlintStar',
-              ks: staticProp({
-                c: true,
-                v: [
-                  [79, 20],
-                  [80.4, 23.4],
-                  [83.8, 24.8],
-                  [80.4, 26.2],
-                  [79, 29.6],
-                  [77.6, 26.2],
-                  [74.2, 24.8],
-                  [77.6, 23.4],
-                ],
-                i: Array(8).fill([0, 0]),
-                o: Array(8).fill([0, 0]),
-              }),
-            },
-            { ty: 'fl', nm: 'GlintFill', c: staticProp(goldRgba), o: staticProp(100) },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'SaluteCuff',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'SalCuffPath',
-              ks: staticProp({
-                c: false,
-                v: [
-                  [69.0, 62.5],
-                  [78.0, 62.2],
-                ],
-                i: [[0, 0], salCuffQ.i2],
-                o: [salCuffQ.o0, [0, 0]],
-              }),
-            },
-            { ty: 'st', nm: 'SalCuffStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(3.0), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'SaluteFingers',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'SalFinger1',
-              ks: staticProp({ c: false, v: [[72.0, 46.5], [64.0, 32.5]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
-            },
-            {
-              ty: 'sh',
-              nm: 'SalFinger2',
-              ks: staticProp({ c: false, v: [[75.5, 46.0], [67.8, 31.8]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
-            },
-            { ty: 'st', nm: 'SalFingerStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.4), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'SaluteForearm',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'SalForearmPath',
-              ks: staticProp({
-                c: true,
-                v: [
-                  [67.0, 114],
-                  [69.2, 62],
-                  [70.2, 46.5],
-                  [77.8, 46.5],
-                  [78.2, 62],
-                  [79.5, 114],
-                ],
-                i: Array(6).fill([0, 0]),
-                o: Array(6).fill([0, 0]),
-              }),
-            },
-            { ty: 'fl', nm: 'SalArmFill', c: staticProp(inkRgba), o: staticProp(100) },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-      ],
-      ip: 0,
-      op,
-      st: 0,
-    });
+    layers.push(...saluteLayers(handPal, op));
   }
 
-  // Layer 30: "Peace Out" (Logging Off / Farewell) — Raised arm + crimson cuff + crisp V peace sign
+  // Layers 30, 40: "Peace Out" (Logging Off / Farewell) — sculpted V hand + folded fingers + halo
   if (mood === 'peaceOut') {
-    const peaceCuffQ = quadToCubicInOut([69.0, 74.2], [73.5, 73.0], [78.0, 73.6]);
-    layers.push({
-      ddd: 0,
-      ind: 30,
-      ty: 4,
-      parent: 1,
-      nm: 'PeaceHand',
-      sr: 1,
-      ks: {
-        o: staticProp(100),
-        r: keyframeScalar([
-          { t: 0, s: -6 },
-          { t: 30, s: 6 },
-          { t: 60, s: -6 },
-          { t: 90, s: 6 },
-          { t: 120, s: -6 },
-        ]),
-        p: staticProp([73.5, 92, 0]),
-        a: staticProp([73.5, 92, 0]),
-        s: staticProp([100, 100, 100]),
-      },
-      shapes: [
-        {
-          ty: 'gr',
-          nm: 'PeaceCuff',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'PeaceCuffPath',
-              ks: staticProp({
-                c: false,
-                v: [
-                  [69.0, 74.2],
-                  [78.0, 73.6],
-                ],
-                i: [[0, 0], peaceCuffQ.i2],
-                o: [peaceCuffQ.o0, [0, 0]],
-              }),
-            },
-            { ty: 'st', nm: 'PeaceCuffStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(3.0), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'PeaceV',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'PeaceLeft',
-              ks: staticProp({ c: false, v: [[72.2, 60.0], [67.0, 41.5]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
-            },
-            {
-              ty: 'sh',
-              nm: 'PeaceRight',
-              ks: staticProp({ c: false, v: [[75.8, 60.0], [82.6, 42.0]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
-            },
-            { ty: 'st', nm: 'PeaceVStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.6), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'PeacePalmArm',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'PeaceArmPath',
-              ks: staticProp({
-                c: true,
-                v: [
-                  [65.0, 114],
-                  [68.8, 74],
-                  [68.5, 62],
-                  [71.5, 58],
-                  [77.5, 58],
-                  [80.2, 63],
-                  [78.2, 74],
-                  [78.5, 114],
-                ],
-                i: Array(8).fill([0, 0]),
-                o: Array(8).fill([0, 0]),
-              }),
-            },
-            { ty: 'fl', nm: 'PeaceFill', c: staticProp(inkRgba), o: staticProp(100) },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-      ],
-      ip: 0,
-      op,
-      st: 0,
-    });
+    layers.push(...peaceOutLayers(handPal, op));
+  }
+
+  // Layers 39, 44: "Flex" (Heavy Labour / PR) — rounded elbow, pumping bicep peak & knuckles-in fist
+  if (mood === 'flex') {
+    layers.push(...flexLayers(handPal, op));
   }
 
   // Layer 31: "Scholar" (Checking Atlas) — Floating Golden Magnifying Astrolabe Lens + Data Glint
@@ -2729,8 +2126,6 @@ export function buildHeraclesLottie(
   // raised athletic arm with crimson cuff holding a sizzling cast-iron skillet, double pan-toss flip,
   // and flaring crimson + gold flames & sizzle sparks.
   if (mood === 'letsCook') {
-    const chefCuffQ = quadToCubicInOut([61.5, 81.5], [66.2, 80.2], [71.0, 81.0]);
-
     // Layer 35: Pleated Chef Toque Hat (parented to HeadPivot so it bobs with Heracles!)
     layers.push({
       ddd: 0,
@@ -2906,8 +2301,8 @@ export function buildHeraclesLottie(
       st: 0,
     });
 
-    // Layer 37: Chef Arm + Crimson Wrist Cuff + Cast-Iron Skillet Pan
-    layers.push({
+    // Layer 37 & 43: Sculpted Chef Arm + Gripping Fist + Cast-Iron Skillet Pan (with halo twin)
+    const chefArmLayer: Record<string, unknown> = {
       ddd: 0,
       ind: 37,
       ty: 4,
@@ -2921,121 +2316,12 @@ export function buildHeraclesLottie(
         a: staticProp([0, 0, 0]),
         s: staticProp([100, 100, 100]),
       },
-      shapes: [
-        // Flush crimson wrist cuff on top of forearm
-        {
-          ty: 'gr',
-          nm: 'ChefCuffGroup',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'ChefCuffPath',
-              ks: staticProp({
-                c: false,
-                v: [
-                  [61.5, 81.5],
-                  [71.0, 81.0],
-                ],
-                i: [[0, 0], chefCuffQ.i2],
-                o: [chefCuffQ.o0, [0, 0]],
-              }),
-            },
-            { ty: 'st', nm: 'ChefCuffStroke', c: staticProp(crimsonRgba), o: staticProp(100), w: staticProp(3.0), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        // Gold rim highlight on skillet
-        {
-          ty: 'gr',
-          nm: 'SkilletRimHighlight',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'RimLine',
-              ks: staticProp({ c: false, v: [[76.5, 65.8], [91.5, 65.8]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
-            },
-            { ty: 'st', nm: 'RimStroke', c: staticProp(goldRgba), o: staticProp(100), w: staticProp(1.7), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        // Cast-iron Skillet (pan body + handle) & Forearm gripping it
-        {
-          ty: 'gr',
-          nm: 'SkilletAndArm',
-          it: [
-            // Skillet handle
-            {
-              ty: 'sh',
-              nm: 'PanHandle',
-              ks: staticProp({ c: false, v: [[66.5, 68.5], [76.2, 67.2]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }),
-            },
-            { ty: 'st', nm: 'HandleStroke', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(3.6), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'PanBodyGroup',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'PanBodyPath',
-              ks: staticProp({
-                c: true,
-                v: [
-                  [75.0, 65.5],
-                  [92.8, 65.5],
-                  [90.2, 72.2],
-                  [77.6, 72.2],
-                ],
-                i: [
-                  [0, 0],
-                  [0, 0],
-                  [1.8, 0],
-                  [-1.8, 0],
-                ],
-                o: [
-                  [0, 0],
-                  [0, 2.5],
-                  [-2.0, 0],
-                  [0, -2.5],
-                ],
-              }),
-            },
-            { ty: 'fl', nm: 'PanFill', c: staticProp(inkRgba), o: staticProp(100) },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        {
-          ty: 'gr',
-          nm: 'ChefForearmGroup',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'ChefForearmPath',
-              ks: staticProp({
-                c: true,
-                v: [
-                  [56.5, 116],
-                  [61.2, 81],
-                  [62.2, 68.0],
-                  [69.8, 67.2],
-                  [71.2, 81],
-                  [69.5, 116],
-                ],
-                i: Array(6).fill([0, 0]),
-                o: Array(6).fill([0, 0]),
-              }),
-            },
-            { ty: 'fl', nm: 'ChefArmFill', c: staticProp(inkRgba), o: staticProp(100) },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-      ],
+      shapes: [chefArmGroup(handPal, op)],
       ip: 0,
       op,
       st: 0,
-    });
+    };
+    layers.push(haloTwin(chefArmLayer, 43, handPal), chefArmLayer);
 
     // Layer 38: Sizzling Crimson & Gold Flame Tongues + Sparks above the Skillet on each pan toss
     const flameOuterQ1 = quadToCubicInOut([84.0, 44.0], [90.2, 52.0], [88.2, 61.5]);
