@@ -31,6 +31,7 @@ import {
 } from '../../components/HeraclesSelect';
 import { Modal } from '../../components/Modal';
 import { OlympianRankBadge } from '../../components/OlympianRankBadge';
+import { PolisLeaderboardCard } from '../../components/PolisLeaderboardCard';
 import { PolisBadge } from '../../components/PolisMark';
 import { SocialBrandIcon } from '../../components/SocialBrandIcon';
 import { UserAvatar } from '../../components/UserAvatar';
@@ -400,6 +401,11 @@ export function UserCatalogView({
         )}
       </div>
 
+      {/* City-State Rivalry Leaderboard */}
+      <div className="px-4 pt-3">
+        <PolisLeaderboardCard userPolis={currentUser.patronPolis} />
+      </div>
+
       {/* Link Private Champion by Secret ID-Code Bar */}
       <form
         onSubmit={handleAddFriend}
@@ -688,6 +694,50 @@ export function UserCatalogView({
                         </span>
                       )}
                     </div>
+
+                    {!isSelf && (
+                      <div
+                        className="flex items-center gap-1 pt-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {(
+                          [
+                            { kind: 'salute', label: 'Salute' },
+                            { kind: 'flex', label: 'Flex' },
+                            { kind: 'clockIt', label: 'Roast' },
+                          ] as const
+                        ).map((rx) => (
+                          <button
+                            key={rx.kind}
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              const btn = e.currentTarget;
+                              btn.textContent = 'Sent!';
+                              try {
+                                await fetch('/api/friends/react', {
+                                  method: 'POST',
+                                  credentials: 'include',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({
+                                    targetUserId: user.id,
+                                    kind: rx.kind,
+                                  }),
+                                });
+                              } catch {
+                                // Non-fatal reaction send failure
+                              }
+                              window.setTimeout(() => {
+                                btn.textContent = rx.label;
+                              }, 1400);
+                            }}
+                            className="px-2 py-0.5 rounded-full border border-[var(--h-rule)] bg-[var(--h-band)] hover:border-[var(--h-gold-border)] font-sans text-[10px] font-semibold text-[var(--h-ink)] cursor-pointer active:scale-95 transition"
+                          >
+                            {rx.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
                     <div className="flex items-center gap-1.5 font-sans text-[12px] text-[var(--h-muted)] flex-wrap">
                       <span className="text-[var(--h-ink-body)] font-medium">

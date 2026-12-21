@@ -6,8 +6,10 @@ import { HeraclesLogo } from '../../components/HeraclesLogo';
 import { MarbleIntegrityMap } from '../../components/MarbleIntegrityMap';
 import { MeanderRule } from '../../components/MeanderRule';
 import { OracleRoastModal } from '../../components/OracleRoastModal';
+import { TwelveLaboursSection } from '../../components/TwelveLaboursSection';
 import type { ChampionGender } from '../../types/auth';
-import type { MuscleGroup, WorkoutSession } from '../../types/fitness';
+import type { MuscleGroup, WarScroll, WorkoutSession } from '../../types/fitness';
+import { buildDeloadScroll } from '../../utils/exerciseProgression';
 import { playForgeSound } from '../../utils/forgeAudio';
 import { generateChampionTitle } from '../../utils/mythicTitles';
 import { evaluateOracleRoast, type OracleRoast } from '../../utils/oracleRoast';
@@ -29,6 +31,7 @@ interface ReportsViewProps {
   themeMode: ThemeMode;
   gender?: ChampionGender;
   onStartMuscleLabour?: (muscle: MuscleGroup) => void;
+  onStartFromScroll?: (scroll: WarScroll) => void;
   onProveOracleWrong?: (roast: OracleRoast) => void;
 }
 
@@ -37,6 +40,7 @@ export function ReportsView({
   themeMode,
   gender = 'neutral',
   onStartMuscleLabour,
+  onStartFromScroll,
   onProveOracleWrong,
 }: ReportsViewProps) {
   const [today] = useState(() => {
@@ -292,8 +296,50 @@ export function ReportsView({
       )}
 
       {/* 12-Week Forge Mosaic Consistency Grid */}
-      <div className="safe-x pt-4 pb-3 border-t border-[var(--h-rule)] bg-[var(--h-canvas)]">
+      <div className="safe-x pt-4 pb-3 border-t border-[var(--h-rule)] bg-[var(--h-canvas)] space-y-4">
         <ForgeMosaicGrid workouts={workouts} />
+
+        {/* Auto-Generated Deload Scroll (65%) */}
+        {(() => {
+          const deloadRec = buildDeloadScroll(workouts);
+          if (!deloadRec || !onStartFromScroll) return null;
+          return (
+            <div
+              id="atlas-deload-scroll-card"
+              className={[
+                'rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3',
+                deloadRec.recommended
+                  ? 'border-[var(--h-gold-border)] bg-[var(--h-gold-bg)]'
+                  : 'border-[var(--h-rule)] bg-[var(--h-surface)]',
+              ].join(' ')}
+            >
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-sans text-xs font-bold text-[var(--h-ink)]">
+                  {deloadRec.recommended
+                    ? 'Deload Recommended · 65% Recovery Scroll'
+                    : 'Recovery Option · Deload Scroll (65%)'}
+                </p>
+                <p className="font-sans text-[11.5px] text-[var(--h-muted)] leading-snug">
+                  {deloadRec.reason}
+                </p>
+              </div>
+              <button
+                id="atlas-start-deload-btn"
+                type="button"
+                onClick={() => {
+                  playForgeSound('seal');
+                  onStartFromScroll(deloadRec.scroll);
+                }}
+                className="shrink-0 px-3.5 py-2 rounded-xl bg-[var(--h-ink)] text-[var(--h-canvas)] font-sans text-xs font-bold cursor-pointer hover:opacity-90 active:scale-95 transition"
+              >
+                Forge Deload
+              </button>
+            </div>
+          );
+        })()}
+
+        {/* The XII Labours Season Challenges */}
+        <TwelveLaboursSection workouts={workouts} />
       </div>
 
       {/* Anatomical Heat Map & 72h Marble Integrity Statue */}

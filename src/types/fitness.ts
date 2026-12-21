@@ -82,6 +82,8 @@ export interface WorkoutExercise {
   primaryMuscle: MuscleGroup;
   equipment: EquipmentType;
   notes?: string;
+  /** Optional grouping label (e.g. "A", "B") linking exercises into a superset or giant set. */
+  supersetGroup?: string;
   sets: SetEntry[];
 }
 

@@ -330,13 +330,14 @@ export function StelePosterModal({
 
         {tab === 'stele' ? (
           <>
-            {/* 4 Restrained Editorial Finishes */}
-            <div className="grid grid-cols-4 gap-1 p-1 rounded-xl border border-[var(--h-rule)] bg-[var(--h-band)]">
+            {/* 5 Restrained Editorial Finishes */}
+            <div className="grid grid-cols-5 gap-1 p-1 rounded-xl border border-[var(--h-rule)] bg-[var(--h-band)]">
               {(
                 [
-                  { id: 'bone', label: 'Bone' },
+                  { id: 'bone', label: 'Marble' },
                   { id: 'obsidian', label: 'Obsidian' },
-                  { id: 'terracotta', label: 'Terracotta' },
+                  { id: 'terracotta', label: 'Clay' },
+                  { id: 'crimson', label: 'Polis' },
                   { id: 'sticker', label: 'Sticker' },
                 ] as const
               ).map((opt) => (
@@ -349,7 +350,7 @@ export function StelePosterModal({
                     setFinish(opt.id);
                   }}
                   className={[
-                    'py-2 px-1 rounded-lg font-sans text-[11.5px] font-semibold transition-all cursor-pointer',
+                    'py-2 px-1 rounded-lg font-sans text-[11px] font-semibold transition-all cursor-pointer truncate',
                     finish === opt.id
                       ? 'bg-[var(--h-surface)] text-[var(--h-ink)] border border-[var(--h-rule)]'
                       : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',

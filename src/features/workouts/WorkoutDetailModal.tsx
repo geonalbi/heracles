@@ -7,6 +7,7 @@ import {
   LaurelMedalIcon,
   WaxScrollIcon,
 } from '../../components/HeraclesIcons';
+import { HeraclesLogo } from '../../components/HeraclesLogo';
 import { Modal } from '../../components/Modal';
 import {
   buildWarScrollFromWorkout,
@@ -180,6 +181,7 @@ export function WorkoutDetailModal({
                 >
                   {savedAsScroll ? (
                     <>
+                      <HeraclesLogo size={20} framed mood="smirk" />
                       <Check className="w-3.5 h-3.5 text-[var(--h-done-accent)]" />
                       Saved as War Scroll
                     </>

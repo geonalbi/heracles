@@ -944,9 +944,17 @@ export default function App() {
           .map((e) => (e.id === updated.id ? { ...e, ...updated } : e))
           .sort((a, b) => a.name.localeCompare(b.name)),
       );
+      triggerEmote(
+        'wink',
+        'Codex Revised',
+        updated.name,
+        'Trial updated in the public Codex.',
+        'gold',
+        2200,
+      );
       return true;
     },
-    [reportError],
+    [reportError, triggerEmote],
   );
 
   const handleDeleteExercise = useCallback(
@@ -1005,9 +1013,17 @@ export default function App() {
         prev.map((w) => (w.id === updated.id ? updated : w)),
       );
       void refreshSystemStats();
+      triggerEmote(
+        'wink',
+        'Stele Re-Carved',
+        updated.title,
+        'Updated tonnage, duration & Atlas stats.',
+        'gold',
+        2200,
+      );
       return true;
     },
-    [refreshSystemStats, reportError],
+    [refreshSystemStats, reportError, triggerEmote],
   );
 
   const handleDeleteCompletedWorkout = useCallback(
@@ -1384,6 +1400,7 @@ export default function App() {
                 <ExerciseCatalogView
                   exercises={exercises}
                   currentUser={currentUser}
+                  completedWorkouts={completedWorkouts}
                   lastPerformanceMap={lastPerformanceMap}
                   hasActiveWorkout={Boolean(activeWorkout)}
                   onCreateExercise={handleCreateExercise}
@@ -1419,6 +1436,7 @@ export default function App() {
                   themeMode={themeMode}
                   gender={championGender}
                   onStartMuscleLabour={handleStartMuscleLabour}
+                  onStartFromScroll={handleStartFromScroll}
                   onProveOracleWrong={handleProveOracleWrong}
                 />
               ) : (

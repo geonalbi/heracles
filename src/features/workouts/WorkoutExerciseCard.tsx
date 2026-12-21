@@ -1,16 +1,21 @@
-import { Plus, X } from 'lucide-react';
+import { Link2, Plus, Timer, X } from 'lucide-react';
 import { Button } from '../../components/Button';
 import {
+  LaurelMedalIcon,
   OlympianTorchIcon,
   OracleEyeIcon,
   SundialIcon,
 } from '../../components/HeraclesIcons';
-import { LaurelMedalIcon } from '../../components/HeraclesIcons';
 import type {
   LastExercisePerformance,
   SetEntry,
   WorkoutExercise,
 } from '../../types/fitness';
+import {
+  getNextSetSuggestion,
+  getRecommendedRestSec,
+  type PlateauInfo,
+} from '../../utils/exerciseProgression';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { playForgeSound } from '../../utils/forgeAudio';
 import type {
@@ -31,10 +36,13 @@ interface WorkoutExerciseCardProps {
   exercise: WorkoutExercise;
   lastPerformance?: LastExercisePerformance;
   priorBest?: ExerciseHistoricalBest;
+  plateau?: PlateauInfo | null;
   prBadgesBySetId?: Map<string, SetPersonalRecordBadge>;
   willSetEarnPR?: (setId: string) => boolean;
   onAddSet: () => void;
   onAddWarmupRamp?: () => void;
+  onQuickStartRest?: (seconds: number) => void;
+  onToggleSuperset?: () => void;
   onApplyPRTarget?: (weightKg: number, reps: number) => void;
   onUpdateSet: (setId: string, patch: Partial<SetEntry>) => void;
   onToggleSetComplete: (setId: string) => void;
@@ -47,10 +55,13 @@ export function WorkoutExerciseCard({
   exercise,
   lastPerformance,
   priorBest,
+  plateau,
   prBadgesBySetId,
   willSetEarnPR,
   onAddSet,
   onAddWarmupRamp,
+  onQuickStartRest,
+  onToggleSuperset,
   onApplyPRTarget,
   onUpdateSet,
   onToggleSetComplete,
@@ -62,6 +73,22 @@ export function WorkoutExerciseCard({
   const exercisePRCount = prBadgesBySetId
     ? exercise.sets.filter((s) => s.completed && prBadgesBySetId.has(s.id)).length
     : 0;
+
+  const recommendedRestSec = getRecommendedRestSec(
+    exercise.exerciseName,
+    exercise.primaryMuscle,
+    exercise.equipment,
+  );
+  const restLabel =
+    recommendedRestSec % 60 === 0
+      ? `${recommendedRestSec / 60}m`
+      : `${recommendedRestSec}s`;
+
+  const nextUncompletedIdx = exercise.sets.findIndex((s) => !s.completed);
+  const nextSuggestion =
+    nextUncompletedIdx >= 0
+      ? getNextSetSuggestion(lastPerformance, nextUncompletedIdx, exercise.equipment)
+      : null;
 
   const prTarget = computePRHunterTarget(
     exercise,
@@ -77,7 +104,12 @@ export function WorkoutExerciseCard({
   }, []);
 
   return (
-    <section className="bg-[var(--h-canvas)] py-4">
+    <section
+      className={[
+        'bg-[var(--h-canvas)] py-4 relative',
+        exercise.supersetGroup ? 'border-l-[3px] border-l-[var(--h-gold)]' : '',
+      ].join(' ')}
+    >
       {/* Clean Exercise Header */}
       <div className="safe-x pb-2.5 flex items-start justify-between gap-2">
         <div className="flex items-start gap-2.5 min-w-0 flex-1">
@@ -100,10 +132,21 @@ export function WorkoutExerciseCard({
                   </span>
                 </>
               )}
+              {exercise.supersetGroup && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] font-mono text-[10px] font-bold">
+                  <Link2 className="w-2.5 h-2.5 shrink-0" />
+                  SS {exercise.supersetGroup}
+                </span>
+              )}
               {exercisePRCount > 0 && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] text-[var(--h-gold)] font-sans text-[10px] font-bold">
                   <LaurelMedalIcon className="w-3 h-3 shrink-0" />
                   {exercisePRCount === 1 ? 'PB' : `${exercisePRCount} PBs`}
+                </span>
+              )}
+              {plateau && exercisePRCount === 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--h-accent-soft)] text-[var(--h-accent)] font-sans text-[10px] font-bold">
+                  Same {plateau.streak}× · Add weight?
                 </span>
               )}
             </div>
@@ -123,20 +166,40 @@ export function WorkoutExerciseCard({
         </button>
       </div>
 
-      {/* Previous Session Reference Bar */}
+      {/* Previous Session Reference Bar + One-Tap Progressive Overload Chip */}
       {lastPerformance && (
-        <div className="mx-5 mb-2 px-3 py-1.5 rounded-xl bg-[var(--h-band)] flex items-center gap-2 font-sans text-xs text-[var(--h-muted)]">
-          <SundialIcon className="w-3.5 h-3.5 text-[var(--h-muted)] shrink-0" />
-          <span className="truncate">
-            Last ({formatWorkoutDate(lastPerformance.workoutDate)}):{' '}
-            <strong className="font-mono text-[11px] text-[var(--h-ink)] tabular-nums">
-              {lastPerformance.sets
-                .slice(0, 3)
-                .map((s) => `${formatWeight(s.weightKg)}×${s.reps}`)
-                .join(', ')}
-              {lastPerformance.sets.length > 3 ? '…' : ''}
-            </strong>
-          </span>
+        <div className="mx-5 mb-2 px-3 py-1.5 rounded-xl bg-[var(--h-band)] flex flex-wrap items-center justify-between gap-2 font-sans text-xs text-[var(--h-muted)]">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <SundialIcon className="w-3.5 h-3.5 text-[var(--h-muted)] shrink-0" />
+            <span className="truncate">
+              Last ({formatWorkoutDate(lastPerformance.workoutDate)}):{' '}
+              <strong className="font-mono text-[11px] text-[var(--h-ink)] tabular-nums">
+                {lastPerformance.sets
+                  .slice(0, 3)
+                  .map((s) => `${formatWeight(s.weightKg)}×${s.reps}`)
+                  .join(', ')}
+                {lastPerformance.sets.length > 3 ? '…' : ''}
+              </strong>
+            </span>
+          </div>
+          {nextSuggestion && nextUncompletedIdx >= 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                playForgeSound('addPlate');
+                const targetSet = exercise.sets[nextUncompletedIdx];
+                if (targetSet) {
+                  onUpdateSet(targetSet.id, {
+                    weightKg: nextSuggestion.weightKg,
+                    reps: nextSuggestion.reps,
+                  });
+                }
+              }}
+              className="px-2 py-0.5 rounded-lg bg-[var(--h-surface)] border border-[var(--h-rule-strong)] hover:border-[var(--h-gold-border)] font-mono text-[10px] font-bold text-[var(--h-ink)] tabular-nums cursor-pointer shrink-0 active:scale-95 transition"
+            >
+              Try {nextSuggestion.label}
+            </button>
+          )}
         </div>
       )}
 
@@ -206,13 +269,13 @@ export function WorkoutExerciseCard({
         })}
       </div>
 
-      {/* Set Controls: Add Set + Plate Calculator + Warmup */}
-      <div className="safe-x flex items-center gap-2">
+      {/* Set Controls: Add Set + Warmup + Smart Rest + Superset */}
+      <div className="safe-x flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"
           size="md"
           sound="addPlate"
-          className="flex-1"
+          className="flex-1 min-w-[110px]"
           onClick={onAddSet}
         >
           <Plus className="w-4 h-4" />
@@ -233,6 +296,40 @@ export function WorkoutExerciseCard({
           >
             <OlympianTorchIcon className="w-3.5 h-3.5 text-[var(--h-gold)]" />
             Warmup
+          </button>
+        )}
+
+        {onQuickStartRest && (
+          <button
+            type="button"
+            onClick={() => onQuickStartRest(recommendedRestSec)}
+            title={`Start smart rest (${restLabel} recommended for ${exercise.exerciseName})`}
+            aria-label={`Start ${restLabel} rest timer`}
+            className="min-h-11 px-2.5 rounded-xl border border-[var(--h-rule-strong)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] text-[var(--h-ink)] active:scale-95 transition-all font-mono text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            <Timer className="w-3.5 h-3.5 text-[var(--h-accent)]" />
+            {restLabel}
+          </button>
+        )}
+
+        {onToggleSuperset && (
+          <button
+            type="button"
+            onClick={() => {
+              playForgeSound('ironTap');
+              onToggleSuperset();
+            }}
+            title="Link with next exercise as a Superset / Giant Set"
+            aria-label={`Toggle superset for ${exercise.exerciseName}`}
+            className={[
+              'min-h-11 px-2.5 rounded-xl border active:scale-95 transition-all font-mono text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0',
+              exercise.supersetGroup
+                ? 'border-[var(--h-gold-border)] bg-[var(--h-gold-bg)] text-[var(--h-gold)]'
+                : 'border-[var(--h-rule-strong)] bg-[var(--h-surface)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+            ].join(' ')}
+          >
+            <Link2 className="w-3.5 h-3.5" />
+            {exercise.supersetGroup ? exercise.supersetGroup : 'SS'}
           </button>
         )}
       </div>

@@ -1,5 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
+import { useMemo } from 'react';
 import { Button } from '../../components/Button';
+import { ExerciseSparkline } from '../../components/ExerciseSparkline';
 import {
   BronzeChiselIcon,
   DiscusIcon,
@@ -7,13 +9,19 @@ import {
   SundialIcon,
 } from '../../components/HeraclesIcons';
 import { Modal } from '../../components/Modal';
-import type { ExerciseItem, LastExercisePerformance } from '../../types/fitness';
+import type {
+  ExerciseItem,
+  LastExercisePerformance,
+  WorkoutSession,
+} from '../../types/fitness';
+import { getExercise1RMTrend } from '../../utils/exerciseProgression';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { formatWeight, formatWorkoutDate } from '../../utils/workoutMath';
 
 interface ExerciseDetailModalProps {
   exercise: ExerciseItem | null;
   lastPerformance?: LastExercisePerformance;
+  completedWorkouts?: WorkoutSession[];
   hasActiveWorkout: boolean;
   onClose: () => void;
   onAddToWorkout?: (exercise: ExerciseItem) => void;
@@ -24,12 +32,19 @@ interface ExerciseDetailModalProps {
 export function ExerciseDetailModal({
   exercise,
   lastPerformance,
+  completedWorkouts = [],
   hasActiveWorkout,
   onClose,
   onAddToWorkout,
   onEditCustom,
   onDeleteCustom,
 }: ExerciseDetailModalProps) {
+  const trendPoints = useMemo(
+    () =>
+      exercise ? getExercise1RMTrend(exercise.id, completedWorkouts, 8) : [],
+    [exercise, completedWorkouts],
+  );
+
   if (!exercise) return null;
 
   return (
@@ -147,6 +162,14 @@ export function ExerciseDetailModal({
             {exercise.instructions}
           </p>
         </div>
+
+        {/* 8-Session Progression Sparkline */}
+        {trendPoints.length >= 2 && (
+          <ExerciseSparkline
+            points={trendPoints}
+            isBodyweight={exercise.equipment === 'Bodyweight'}
+          />
+        )}
 
         {/* Recent Performance */}
         <div>

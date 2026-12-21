@@ -13,6 +13,7 @@ import type {
   ExerciseItem,
   LastExercisePerformance,
   MuscleGroup,
+  WorkoutSession,
 } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { formatWeight } from '../../utils/workoutMath';
@@ -23,6 +24,7 @@ import { ExerciseFilterBar } from './ExerciseFilterBar';
 interface ExerciseCatalogViewProps {
   exercises: ExerciseItem[];
   currentUser?: UserAccount | null;
+  completedWorkouts?: WorkoutSession[];
   lastPerformanceMap: Map<string, LastExercisePerformance>;
   hasActiveWorkout: boolean;
   onCreateExercise: (exercise: ExerciseItem) => Promise<boolean>;
@@ -34,6 +36,7 @@ interface ExerciseCatalogViewProps {
 export function ExerciseCatalogView({
   exercises,
   currentUser = null,
+  completedWorkouts = [],
   lastPerformanceMap,
   hasActiveWorkout,
   onCreateExercise,
@@ -189,6 +192,7 @@ export function ExerciseCatalogView({
 
       <ExerciseDetailModal
         exercise={selectedExercise}
+        completedWorkouts={completedWorkouts}
         lastPerformance={
           selectedExercise ? lastPerformanceMap.get(selectedExercise.id) : undefined
         }

@@ -49,6 +49,7 @@ import {
   willCompletingSetEarnPR,
 } from '../../utils/personalRecords';
 import { generateWarmupRampSets } from '../../utils/prHunter';
+import { detectExercisePlateau } from '../../utils/exerciseProgression';
 import {
   FORGOTTEN_SESSION_THRESHOLD_MIN,
   MAX_EDITABLE_DURATION_MIN,
@@ -594,6 +595,31 @@ export function ActiveWorkoutView({
     setSealDurationEdited(true);
   };
 
+  const handleToggleSuperset = (workoutExerciseId: string) => {
+    onUpdateWorkout((prev) => {
+      const idx = prev.exercises.findIndex((e) => e.id === workoutExerciseId);
+      if (idx === -1) return prev;
+      const curr = prev.exercises[idx];
+      const nextGroup = curr.supersetGroup
+        ? undefined
+        : prev.exercises[idx - 1]?.supersetGroup ?? 'A';
+      return {
+        ...prev,
+        exercises: prev.exercises.map((e, i) => {
+          if (i === idx) return { ...e, supersetGroup: nextGroup };
+          if (nextGroup && i === idx + 1 && !e.supersetGroup) {
+            return { ...e, supersetGroup: nextGroup };
+          }
+          return e;
+        }),
+      };
+    });
+  };
+
+  const hasPlateau = activeWorkout.exercises.some((ex) =>
+    Boolean(detectExercisePlateau(ex.exerciseId, completedWorkouts)),
+  );
+
   const handleOpenFinishModal = () => {
     const initialTitle = isDefaultWorkoutTitle(activeWorkout.title)
       ? suggestedTitleInfo.title
@@ -803,12 +829,14 @@ export function ActiveWorkoutView({
                         isPeak || isMolten
                           ? 'strain'
                           : sessionPRs.totalMedals > 0
-                            ? 'aura'
-                            : completedSetsCount >= 3
-                              ? 'letsCook'
-                              : completedSetsCount > 0
-                                ? 'lockedIn'
-                                : 'default'
+                            ? 'flex'
+                            : hasPlateau
+                              ? 'judge'
+                              : completedSetsCount >= 3
+                                ? 'letsCook'
+                                : completedSetsCount > 0
+                                  ? 'lockedIn'
+                                  : 'default'
                       }
                     />
                   </span>
@@ -896,6 +924,25 @@ export function ActiveWorkoutView({
         </div>
       </div>
 
+      {/* Forgotten-Session Safety Net (Live 3h+ Reminder) */}
+      {elapsedSec >= 3 * 3600 && (
+        <div
+          id="live-forgotten-session-banner"
+          className="mx-4 mt-3 px-3.5 py-2.5 rounded-xl bg-[var(--h-gold-bg)] border border-[var(--h-gold-border)] flex flex-wrap items-center justify-between gap-2"
+        >
+          <p className="font-sans text-xs text-[var(--h-ink)] leading-snug">
+            <strong className="text-[var(--h-gold)]">Still carving</strong> or did you forget to seal this session?
+          </p>
+          <button
+            type="button"
+            onClick={handleOpenFinishModal}
+            className="px-3 py-1.5 rounded-lg bg-[var(--h-gold)] text-[#1a1308] font-mono text-[10px] font-extrabold uppercase tracking-wider cursor-pointer active:scale-95 transition shrink-0"
+          >
+            Seal &amp; Adjust
+          </button>
+        </div>
+      )}
+
       {/* Trials Ledger */}
       {activeWorkout.exercises.length === 0 ? (
         <div className="p-4">
@@ -925,6 +972,7 @@ export function ActiveWorkoutView({
               exercise={ex}
               lastPerformance={lastPerformanceMap.get(ex.exerciseId)}
               priorBest={exerciseBestMap.get(ex.exerciseId)}
+              plateau={detectExercisePlateau(ex.exerciseId, completedWorkouts)}
               prBadgesBySetId={sessionPRs.bySetId}
               willSetEarnPR={(setId) =>
                 willCompletingSetEarnPR(
@@ -936,6 +984,8 @@ export function ActiveWorkoutView({
               }
               onAddSet={() => handleAddSet(ex.id)}
               onAddWarmupRamp={() => handleAddWarmupRamp(ex.id)}
+              onQuickStartRest={onQuickStartRest}
+              onToggleSuperset={() => handleToggleSuperset(ex.id)}
               onApplyPRTarget={(w, r) => handleApplyPRTarget(ex.id, w, r)}
               onUpdateSet={(setId, patch) =>
                 handleUpdateSet(ex.id, setId, patch)
