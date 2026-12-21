@@ -94,13 +94,17 @@ export function HeraclesLogo({
     mood: effectiveMood,
     key: effectiveKey,
   });
+  const displayStateRef = useRef(displayState);
   const [prevState, setPrevState] = useState<{ mood: HeraclesMood; key: string } | null>(null);
   const [transitioning, setTransitioning] = useState(false);
 
   useEffect(() => {
-    if (effectiveKey === displayState.key) return;
-    setPrevState(displayState);
-    setDisplayState({ mood: effectiveMood, key: effectiveKey });
+    const current = displayStateRef.current;
+    if (effectiveKey === current.key) return;
+    const next = { mood: effectiveMood, key: effectiveKey };
+    displayStateRef.current = next;
+    setPrevState(current);
+    setDisplayState(next);
     setTransitioning(true);
 
     const raf = window.requestAnimationFrame(() => {
@@ -114,7 +118,7 @@ export function HeraclesLogo({
       window.cancelAnimationFrame(raf);
       window.clearTimeout(cleanup);
     };
-  }, [effectiveMood, effectiveKey, displayState]);
+  }, [effectiveMood, effectiveKey]);
 
   const lottieData = useMemo(
     () => (animated ? buildHeraclesLottie(displayState.mood, colors) : null),
