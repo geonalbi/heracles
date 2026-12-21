@@ -1,4 +1,4 @@
-import { Link2, Plus, Timer, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Link2, Plus, Timer, X } from 'lucide-react';
 import { Button } from '../../components/Button';
 import {
   LaurelMedalIcon,
@@ -37,12 +37,17 @@ interface WorkoutExerciseCardProps {
   lastPerformance?: LastExercisePerformance;
   priorBest?: ExerciseHistoricalBest;
   plateau?: PlateauInfo | null;
+  highlighted?: boolean;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
   prBadgesBySetId?: Map<string, SetPersonalRecordBadge>;
   willSetEarnPR?: (setId: string) => boolean;
   onAddSet: () => void;
   onAddWarmupRamp?: () => void;
   onQuickStartRest?: (seconds: number) => void;
   onToggleSuperset?: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
   onApplyPRTarget?: (weightKg: number, reps: number) => void;
   onUpdateSet: (setId: string, patch: Partial<SetEntry>) => void;
   onToggleSetComplete: (setId: string) => void;
@@ -56,12 +61,17 @@ export function WorkoutExerciseCard({
   lastPerformance,
   priorBest,
   plateau,
+  highlighted = false,
+  canMoveUp = false,
+  canMoveDown = false,
   prBadgesBySetId,
   willSetEarnPR,
   onAddSet,
   onAddWarmupRamp,
   onQuickStartRest,
   onToggleSuperset,
+  onMoveUp,
+  onMoveDown,
   onApplyPRTarget,
   onUpdateSet,
   onToggleSetComplete,
@@ -105,9 +115,11 @@ export function WorkoutExerciseCard({
 
   return (
     <section
+      data-exercise-card-id={exercise.id}
       className={[
-        'bg-[var(--h-canvas)] py-4 relative',
+        'bg-[var(--h-canvas)] py-4 relative transition-colors',
         exercise.supersetGroup ? 'border-l-[3px] border-l-[var(--h-gold)]' : '',
+        highlighted ? 'animate-superset-pulse' : '',
       ].join(' ')}
     >
       {/* Clean Exercise Header */}
@@ -153,17 +165,47 @@ export function WorkoutExerciseCard({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            playForgeSound('remove');
-            onRemoveExercise();
-          }}
-          aria-label={`Remove ${exercise.exerciseName} from workout`}
-          className="h-9 w-9 rounded-full inline-flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-accent)] hover:bg-[var(--h-band)] active:scale-95 transition-all cursor-pointer shrink-0"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-0.5 shrink-0">
+          {(onMoveUp || onMoveDown) && (canMoveUp || canMoveDown) && (
+            <>
+              <button
+                type="button"
+                disabled={!canMoveUp}
+                onClick={() => {
+                  playForgeSound('click');
+                  onMoveUp?.();
+                }}
+                aria-label={`Move ${exercise.exerciseName} up`}
+                className="h-8 w-7 rounded-lg inline-flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-band)] disabled:opacity-25 active:scale-90 transition cursor-pointer"
+              >
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={!canMoveDown}
+                onClick={() => {
+                  playForgeSound('click');
+                  onMoveDown?.();
+                }}
+                aria-label={`Move ${exercise.exerciseName} down`}
+                className="h-8 w-7 rounded-lg inline-flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:bg-[var(--h-band)] disabled:opacity-25 active:scale-90 transition cursor-pointer"
+              >
+                <ArrowDown className="w-3.5 h-3.5" />
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              playForgeSound('remove');
+              onRemoveExercise();
+            }}
+            aria-label={`Remove ${exercise.exerciseName} from workout`}
+            className="h-8 w-8 rounded-full inline-flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-accent)] hover:bg-[var(--h-band)] active:scale-95 transition-all cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Previous Session Reference Bar + One-Tap Progressive Overload Chip */}

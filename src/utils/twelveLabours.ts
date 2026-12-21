@@ -1,5 +1,5 @@
 import type { WorkoutSession } from '../types/fitness';
-import { calculateWorkoutVolume, countCompletedSets } from './workoutMath';
+import { calculateWorkoutVolume, countCompletedSets } from './workoutMath.ts';
 
 export interface LabourChallenge {
   id: string;

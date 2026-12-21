@@ -473,6 +473,95 @@ export interface RenderStelePosterOptions {
   championEpithet?: string;
   patronPolis?: PatronPolis;
   finish: PosterFinish;
+  /** Optional minimalist Heracles silhouette stamp obeying canonical emblem invariants. */
+  showHeraclesStamp?: boolean;
+  /** Count of unlocked XII Labours challenges (0..12). */
+  unlockedLaboursCount?: number;
+}
+
+/**
+ * Draws the canonical F1-3 Heracles profile silhouette stamp onto the Story Poster
+ * (unified continuous Head+Neck, strict round-ball eye, crimson fillet headband).
+ */
+function drawHeraclesStampOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  canvasBg: string,
+  inkColor: string,
+  borderColor: string,
+): void {
+  const s = size / 100;
+  ctx.save();
+  ctx.translate(x, y);
+  // Rounded squircle frame (rx = 22)
+  ctx.beginPath();
+  ctx.roundRect(0, 0, size, size, size * 0.22);
+  ctx.fillStyle = canvasBg;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.5, size * 0.025);
+  ctx.strokeStyle = borderColor;
+  ctx.stroke();
+  ctx.clip();
+
+  ctx.save();
+  ctx.scale(s, s);
+  ctx.translate(-8, 2);
+  ctx.scale(1.12, 1.12);
+
+  // Sculpted curls + unified Head+Neck path
+  ctx.fillStyle = inkColor;
+  const curls: Array<[number, number, number]> = [
+    [38, 28, 8],
+    [48, 23, 8.5],
+    [59, 25, 7],
+    [31, 38, 8],
+    [30, 49, 6.5],
+  ];
+  for (const [cx, cy, r] of curls) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const profile = new Path2D(
+    'M 48 22 C 58 21 65 25 67 34 L 74 47 C 74 49 71 50 68 50 L 70 54 L 67 56 L 69 59 C 70 66 66 74 56 76 L 55 76 L 55 98 L 29 98 L 30 60 C 30 48 37 26 48 22 Z',
+  );
+  ctx.fill(profile);
+
+  // Brow (marble cutout)
+  ctx.strokeStyle = canvasBg;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(55, 36.8);
+  ctx.quadraticCurveTo(60, 34.2, 65, 37.0);
+  ctx.stroke();
+
+  // Fixed round-ball eye (4.0x4.0 at 60.5, 42.2)
+  ctx.fillStyle = canvasBg;
+  ctx.beginPath();
+  ctx.arc(60.5, 42.2, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Silhouette-aligned subtle smirk
+  ctx.strokeStyle = canvasBg;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(68.6, 56.1);
+  ctx.quadraticCurveTo(65.0, 56.1, 62.0, 54.8);
+  ctx.stroke();
+
+  // Crimson fillet headband
+  ctx.strokeStyle = '#B82936';
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(29, 40);
+  ctx.bezierCurveTo(40, 32, 54, 29, 67, 32);
+  ctx.stroke();
+
+  ctx.restore();
+  ctx.restore();
 }
 
 /**
@@ -1142,23 +1231,40 @@ export function renderStelePosterDataUrl(
     }
   }
 
-  // 8. Museum Engraved Footer Seal
+  // 8. Museum Engraved Footer Seal (+ Optional Heracles Stamp & XII Labours Count)
   ctx.strokeStyle = pal.rule;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(PAD, H - 150);
-  ctx.lineTo(W - PAD, H - 150);
+  ctx.moveTo(PAD, H - 160);
+  ctx.lineTo(W - PAD, H - 160);
   ctx.stroke();
+
+  const stampOffset = options.showHeraclesStamp ? 86 : 0;
+  if (options.showHeraclesStamp) {
+    drawHeraclesStampOnCanvas(
+      ctx,
+      PAD,
+      H - 140,
+      70,
+      '#F4EFE6',
+      '#12100E',
+      pal.goldBorder,
+    );
+  }
 
   ctx.textAlign = 'left';
   ctx.fillStyle = pal.ink;
   ctx.font = '800 32px "Syne", sans-serif';
-  ctx.fillText('HERACLES', PAD, H - 96);
+  ctx.fillText('HERACLES', PAD + stampOffset, H - 96);
 
+  const laboursLabel =
+    typeof options.unlockedLaboursCount === 'number' && options.unlockedLaboursCount > 0
+      ? `${options.unlockedLaboursCount}/12 LABOURS // CARVED IN STONE`
+      : 'XII LABOURS // CARVED IN STONE';
   ctx.textAlign = 'right';
   ctx.fillStyle = pal.muted;
   ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.fillText('XII LABOURS // CARVED IN STONE', W - PAD, H - 98);
+  ctx.fillText(laboursLabel, W - PAD, H - 98);
 
   return canvas.toDataURL('image/png');
 }

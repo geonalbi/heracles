@@ -2485,4 +2485,190 @@ describe('HERACLES Auth, User Catalog, RBAC & OAuth Integration Suite', () => {
       await configured.close();
     }
   });
+
+  it('serves Polis leaderboard, Pantheon reactions with cooldown/visibility/seen/export/cascade, and sw.js no-cache headers', async () => {
+    const app = await createTestHarness();
+    try {
+      // Unauthenticated requests rejected
+      assert.equal((await app.request('/api/polis/leaderboard')).status, 401);
+      assert.equal((await app.request('/api/friends/reactions')).status, 401);
+
+      const atalanta = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'atalanta@olympus.gym', password: DEMO_PASSWORD },
+      });
+      const chiron = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'chiron@olympus.gym', password: DEMO_PASSWORD },
+      });
+      const milo = await app.request('/api/auth/login', {
+        method: 'POST',
+        body: { email: 'milo@olympus.gym', password: DEMO_PASSWORD },
+      });
+
+      const atalantaId = String((atalanta.json.user as Record<string, unknown>).id);
+      const miloId = String((milo.json.user as Record<string, unknown>).id);
+
+      // Set patron Polis and log a workout to populate leaderboard
+      await app.request('/api/auth/me', {
+        method: 'PATCH',
+        cookie: chiron.cookiePair,
+        body: { patronPolis: 'delphi' },
+      });
+      await app.request('/api/auth/me', {
+        method: 'PATCH',
+        cookie: atalanta.cookiePair,
+        body: { patronPolis: 'athens' },
+      });
+      const lbBefore = await app.request('/api/polis/leaderboard', {
+        cookie: chiron.cookiePair,
+      });
+      assert.equal(lbBefore.status, 200);
+      const beforeEntries = lbBefore.json.leaderboard as Array<{
+        polis: string;
+        volume7dKg: number;
+      }>;
+      const athensBefore =
+        beforeEntries.find((e) => e.polis === 'athens')?.volume7dKg ?? 0;
+
+      const saveW = await app.request('/api/training/workouts', {
+        method: 'POST',
+        cookie: atalanta.cookiePair,
+        body: {
+          session: {
+            id: 'leaderboard-w1',
+            title: 'Athenian Push',
+            startedAt: Date.now() - 3600_000,
+            finishedAt: Date.now(),
+            exercises: [
+              {
+                id: 'ex1',
+                exerciseId: 'bench',
+                exerciseName: 'Bench Press',
+                primaryMuscle: 'Chest',
+                equipment: 'Barbell',
+                sets: [
+                  { id: 's1', weightKg: 100, reps: 10, setType: 'normal', completed: true },
+                ],
+              },
+            ],
+          },
+        },
+      });
+      assert.equal(saveW.status, 201);
+
+      const lb = await app.request('/api/polis/leaderboard', {
+        cookie: chiron.cookiePair,
+      });
+      assert.equal(lb.status, 200);
+      const entries = lb.json.leaderboard as Array<{ polis: string; volume7dKg: number }>;
+      assert.ok(entries.length >= 1);
+      const athensAfter = entries.find((e) => e.polis === 'athens')?.volume7dKg ?? 0;
+      assert.equal(athensAfter - athensBefore, 1000);
+
+      // Reaction validation: bad kind, self-target, unlinked private target
+      assert.equal(
+        (
+          await app.request('/api/friends/react', {
+            method: 'POST',
+            cookie: chiron.cookiePair,
+            body: { targetUserId: atalantaId, kind: 'highfive' },
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await app.request('/api/friends/react', {
+            method: 'POST',
+            cookie: atalanta.cookiePair,
+            body: { targetUserId: atalantaId, kind: 'salute' },
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await app.request('/api/friends/react', {
+            method: 'POST',
+            cookie: chiron.cookiePair,
+            body: { targetUserId: miloId, kind: 'salute' },
+          })
+        ).status,
+        403,
+      );
+
+      // Valid reaction succeeds and duplicate within 15s returns 429 cooldown
+      const rxOk = await app.request('/api/friends/react', {
+        method: 'POST',
+        cookie: chiron.cookiePair,
+        body: { targetUserId: atalantaId, kind: 'salute' },
+      });
+      assert.equal(rxOk.status, 200);
+      assert.equal(rxOk.json.ok, true);
+
+      const rxDup = await app.request('/api/friends/react', {
+        method: 'POST',
+        cookie: chiron.cookiePair,
+        body: { targetUserId: atalantaId, kind: 'salute' },
+      });
+      assert.equal(rxDup.status, 429);
+
+      // Inbox shows unseenCount=1 with sender metadata
+      const inbox1 = await app.request('/api/friends/reactions', {
+        cookie: atalanta.cookiePair,
+      });
+      assert.equal(inbox1.status, 200);
+      assert.equal(inbox1.json.unseenCount, 1);
+      const rxList = inbox1.json.reactions as Array<Record<string, unknown>>;
+      assert.equal(rxList.length, 1);
+      assert.equal(rxList[0].fromName, 'Chiron Pelion');
+      assert.equal(rxList[0].fromUsername, 'chiron.coach');
+      assert.equal(rxList[0].fromPolis, 'delphi');
+      assert.equal(rxList[0].seen, false);
+
+      // Mark seen clears unseenCount
+      const markRes = await app.request('/api/friends/reactions/seen', {
+        method: 'POST',
+        cookie: atalanta.cookiePair,
+      });
+      assert.equal(markRes.status, 200);
+      const inbox2 = await app.request('/api/friends/reactions', {
+        cookie: atalanta.cookiePair,
+      });
+      assert.equal(inbox2.json.unseenCount, 0);
+      assert.equal((inbox2.json.reactions as Array<{ seen: boolean }>)[0].seen, true);
+
+      // GDPR export includes pantheonReactions
+      const exp = await app.request('/api/auth/export', {
+        cookie: atalanta.cookiePair,
+      });
+      assert.equal(exp.status, 200);
+      assert.ok(Array.isArray(exp.json.pantheonReactions));
+      assert.equal((exp.json.pantheonReactions as unknown[]).length, 1);
+
+      // FK cascade removes reactions when sender account is deleted
+      const delChiron = await app.request('/api/auth/me', {
+        method: 'DELETE',
+        cookie: chiron.cookiePair,
+        body: { currentPassword: DEMO_PASSWORD, confirm: 'DELETE' },
+      });
+      assert.equal(delChiron.status, 200);
+      const inbox3 = await app.request('/api/friends/reactions', {
+        cookie: atalanta.cookiePair,
+      });
+      assert.equal((inbox3.json.reactions as unknown[]).length, 0);
+
+      // Service worker served with no-cache header when dist/sw.js exists
+      const swRes = await app.request('/sw.js');
+      if (swRes.status === 200) {
+        assert.match(
+          String(swRes.headers.get('cache-control') || ''),
+          /no-cache.*no-store|no-store/i,
+        );
+      }
+    } finally {
+      await app.close();
+    }
+  });
 });

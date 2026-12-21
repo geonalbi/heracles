@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
@@ -10,7 +10,7 @@ import {
 } from '../../components/HeraclesIcons';
 import { MeanderRule } from '../../components/MeanderRule';
 import type { ChampionGender, PatronPolis } from '../../types/auth';
-import type { ExerciseItem, WorkoutSession } from '../../types/fitness';
+import type { ExerciseItem, MuscleGroup, WorkoutSession } from '../../types/fitness';
 import { getExerciseNameClass } from '../../utils/exerciseTypography';
 import { buildHistoricalPRSummaryMap } from '../../utils/personalRecords';
 import {
@@ -36,6 +36,7 @@ interface WorkoutHistoryViewProps {
   championEpithet?: string;
   gender?: ChampionGender;
   patronPolis?: PatronPolis;
+  unlockedLaboursCount?: number;
   isAuthenticated?: boolean;
   mythicAiConfigured?: boolean;
   onUpdateWorkout: (updated: WorkoutSession) => Promise<boolean>;
@@ -52,6 +53,7 @@ export function WorkoutHistoryView({
   championEpithet,
   gender = 'neutral',
   patronPolis = 'sparta',
+  unlockedLaboursCount,
   isAuthenticated = false,
   mythicAiConfigured = false,
   onUpdateWorkout,
@@ -64,6 +66,8 @@ export function WorkoutHistoryView({
   );
   const [editingWorkoutId, setEditingWorkoutId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(25);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [muscleFilter, setMuscleFilter] = useState<MuscleGroup | 'All'>('All');
 
   const selectedWorkout = useMemo(
     () =>
@@ -86,16 +90,53 @@ export function WorkoutHistoryView({
     [workouts],
   );
 
+  const availableMuscles = useMemo(() => {
+    const counts = new Map<MuscleGroup, number>();
+    for (const w of workouts) {
+      const seen = new Set<MuscleGroup>();
+      for (const ex of w.exercises) {
+        if (!seen.has(ex.primaryMuscle)) {
+          seen.add(ex.primaryMuscle);
+          counts.set(ex.primaryMuscle, (counts.get(ex.primaryMuscle) ?? 0) + 1);
+        }
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([m]) => m);
+  }, [workouts]);
+
+  const filteredWorkouts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return workouts.filter((w) => {
+      if (
+        muscleFilter !== 'All' &&
+        !w.exercises.some((ex) => ex.primaryMuscle === muscleFilter)
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      if (w.title.toLowerCase().includes(q)) return true;
+      if (w.notes?.toLowerCase().includes(q)) return true;
+      return w.exercises.some(
+        (ex) =>
+          ex.exerciseName.toLowerCase().includes(q) ||
+          ex.primaryMuscle.toLowerCase().includes(q),
+      );
+    });
+  }, [workouts, searchQuery, muscleFilter]);
+
   const lifetimeVolume = workouts.reduce(
     (sum, w) => sum + calculateWorkoutVolume(w),
     0,
   );
 
-  const visibleWorkouts = workouts.slice(0, visibleCount);
-  const remainingCount = Math.max(0, workouts.length - visibleWorkouts.length);
+  const visibleWorkouts = filteredWorkouts.slice(0, visibleCount);
+  const remainingCount = Math.max(0, filteredWorkouts.length - visibleWorkouts.length);
+  const hasFilters = searchQuery.trim().length > 0 || muscleFilter !== 'All';
 
   return (
-    <div className="pb-8">
+    <div className="pb-8 animate-tab-enter">
       {/* Clean Stele Header */}
       <header className="px-4 pt-4 pb-3 border-b border-[var(--h-rule-soft)] bg-[var(--h-surface)]">
         <div className="flex items-baseline justify-between gap-2">
@@ -103,7 +144,9 @@ export function WorkoutHistoryView({
             Stele Chronicle
           </h1>
           <span className="font-mono text-xs font-semibold text-[var(--h-muted)] tabular-nums">
-            {workouts.length} {workouts.length === 1 ? 'labour' : 'labours'}
+            {hasFilters
+              ? `${filteredWorkouts.length} / ${workouts.length}`
+              : `${workouts.length} ${workouts.length === 1 ? 'labour' : 'labours'}`}
           </span>
         </div>
         {workouts.length > 0 && (
@@ -133,14 +176,101 @@ export function WorkoutHistoryView({
         </div>
       ) : (
         <>
-          <div className="px-4 pt-4">
+          <div className="px-4 pt-4 space-y-3">
             <ForgeMosaicGrid workouts={workouts} />
+
+            {/* Instant Search & Muscle Filter Chips */}
+            <div className="space-y-2">
+              <div className="relative">
+                <Search className="w-4 h-4 text-[var(--h-faint)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="stele-search-input"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setVisibleCount(25);
+                  }}
+                  placeholder="Search labours, trials, or notes..."
+                  aria-label="Search Stele history"
+                  className="w-full h-10 pl-9 pr-9 rounded-xl bg-[var(--h-surface)] border border-[var(--h-rule)] font-sans text-sm sm:text-xs text-[var(--h-ink)] placeholder:text-[var(--h-faint)] focus:outline-none focus:border-[var(--h-accent)]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="h-7 w-7 rounded-full absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {availableMuscles.length > 1 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMuscleFilter('All');
+                      setVisibleCount(25);
+                    }}
+                    className={[
+                      'h-7 px-2.5 rounded-full border font-sans text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors shrink-0',
+                      muscleFilter === 'All'
+                        ? 'bg-[var(--h-ink)] border-[var(--h-ink)] text-[var(--h-canvas)]'
+                        : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                    ].join(' ')}
+                  >
+                    All
+                  </button>
+                  {availableMuscles.map((muscle) => (
+                    <button
+                      key={muscle}
+                      type="button"
+                      onClick={() => {
+                        setMuscleFilter(muscle);
+                        setVisibleCount(25);
+                      }}
+                      className={[
+                        'h-7 px-2.5 rounded-full border font-sans text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors shrink-0',
+                        muscleFilter === muscle
+                          ? 'bg-[var(--h-accent)] border-[var(--h-accent)] text-[var(--h-accent-ink)]'
+                          : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                      ].join(' ')}
+                    >
+                      {muscle}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div
             className="p-4 space-y-5"
             aria-label="Completed labours list"
           >
+            {visibleWorkouts.length === 0 ? (
+              <div className="rounded-2xl border border-[var(--h-rule)] bg-[var(--h-surface)] p-6 text-center space-y-2">
+                <p className="font-sans text-sm font-bold text-[var(--h-ink)]">
+                  No matching labours found
+                </p>
+                <p className="font-sans text-xs text-[var(--h-muted)]">
+                  Try clearing your search or selecting a different muscle group.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setMuscleFilter('All');
+                  }}
+                  className="mt-1 px-3 py-1.5 rounded-lg border border-[var(--h-rule-strong)] bg-[var(--h-band)] font-sans text-xs font-semibold text-[var(--h-ink)] cursor-pointer"
+                >
+                  Clear filters
+                </button>
+              </div>
+            ) : null}
             {(() => {
               const groups: { monthLabel: string; items: typeof visibleWorkouts }[] = [];
               for (const workout of visibleWorkouts) {
@@ -353,6 +483,7 @@ export function WorkoutHistoryView({
         championEpithet={championEpithet}
         gender={gender}
         patronPolis={patronPolis}
+        unlockedLaboursCount={unlockedLaboursCount}
         isAuthenticated={isAuthenticated}
         mythicAiConfigured={mythicAiConfigured}
         onClose={() => setSelectedWorkoutId(null)}

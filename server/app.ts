@@ -23,6 +23,7 @@ import {
   renderDataDeletionHtml,
   renderPrivacyPolicyHtml,
 } from './legalPages.ts';
+import { handlePantheonSocialRoute } from './routes/pantheonSocial.ts';
 import {
   completeOAuthCallback,
   createOAuthAuthorizationStart,
@@ -111,6 +112,7 @@ const HERACLES_CSP = [
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
   "connect-src 'self' data: blob:",
+  "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://accounts.google.com https://appleid.apple.com https://www.facebook.com",
@@ -313,9 +315,17 @@ function tryServeStaticDist(
   }
   if (!fs.existsSync(target)) return false;
   const ext = path.extname(target).toLowerCase();
+  const relPath = path.relative(resolvedDist, target).replace(/\\/g, '/');
+  const cacheControl =
+    relPath === 'sw.js' || ext === '.html'
+      ? 'no-cache, no-store, must-revalidate'
+      : relPath.startsWith('assets/')
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=3600';
 
   res.writeHead(200, {
     'content-type': MIME_TYPES[ext] || 'application/octet-stream',
+    'cache-control': cacheControl,
   });
   fs.createReadStream(target).pipe(res);
   return true;
@@ -339,6 +349,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
     options.registerRateLimiter ?? new ActionRateLimiter(15, 60 * 60 * 1000);
   const passwordChangeLimiter = new ActionRateLimiter(10, 15 * 60 * 1000);
   const friendCodeLimiter = new ActionRateLimiter(20, 15 * 60 * 1000);
+  const reactionLimiter = new ActionRateLimiter(25, 10 * 60 * 1000);
   const codexForgeLimiter =
     options.codexRateLimiter ?? new ActionRateLimiter(30, 60 * 60 * 1000);
   const mythicForgeTimestamps = new Map<string, number[]>();
@@ -907,7 +918,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
         }
 
         const userId = ctx.viewer.id;
-        const [publicProfile, workoutRows, customRows, friendIds, auditRows] =
+        const [publicProfile, workoutRows, customRows, friendIds, auditRows, reactionRows] =
           await Promise.all([
             formatUserForViewer(db, ctx.viewer, ctx.viewer, true),
             db.all<{
@@ -947,6 +958,17 @@ export function createHeraclesServer(options: CreateAppOptions) {
               'SELECT id, event, ip_address, metadata, created_at FROM auth_audit_logs WHERE user_id = ? ORDER BY created_at DESC LIMIT 100',
               userId,
             ),
+            db.all<{
+              id: string;
+              from_user_id: string;
+              to_user_id: string;
+              kind: string;
+              created_at: string;
+            }>(
+              'SELECT id, from_user_id, to_user_id, kind, created_at FROM pantheon_reactions WHERE from_user_id = ? OR to_user_id = ? ORDER BY created_at DESC LIMIT 100',
+              userId,
+              userId,
+            ),
           ]);
 
         await recordAuditEvent(db, {
@@ -983,6 +1005,12 @@ export function createHeraclesServer(options: CreateAppOptions) {
               createdAt: row.created_at,
             })),
             friendCount: friendIds.size,
+            pantheonReactions: reactionRows.map((r) => ({
+              id: r.id,
+              direction: r.from_user_id === userId ? 'sent' : 'received',
+              kind: r.kind,
+              createdAt: r.created_at,
+            })),
             recentSecurityLogs: auditRows.map((row) => ({
               event: row.event,
               ipAddress: row.ip_address,
@@ -2040,163 +2068,19 @@ export function createHeraclesServer(options: CreateAppOptions) {
         return;
       }
 
-      if (method === 'GET' && pathname === '/api/polis/leaderboard') {
-        if (!ctx.viewer) {
-          sendJson(res, 401, { error: 'Authentication required.' });
-          return;
-        }
-        const weekAgoMs = Date.now() - 7 * 24 * 60 * 60_000;
-        const usersRows = await db.all<{ id: string; patron_polis: string | null }>(
-          "SELECT id, COALESCE(patron_polis, 'sparta') AS patron_polis FROM users WHERE status = 'active'",
-        );
-        const userPolisMap = new Map<string, string>();
-        const statsMap = new Map<
-          string,
-          { polis: string; champions: number; sessions7d: number; volume7dKg: number; totalVolumeKg: number }
-        >();
-        for (const u of usersRows) {
-          const polis = (u.patron_polis || 'sparta').toLowerCase();
-          userPolisMap.set(u.id, polis);
-          const entry = statsMap.get(polis) ?? {
-            polis,
-            champions: 0,
-            sessions7d: 0,
-            volume7dKg: 0,
-            totalVolumeKg: 0,
-          };
-          entry.champions += 1;
-          statsMap.set(polis, entry);
-        }
-
-        const workoutRows = await db.all<{
-          user_id: string;
-          started_at: number;
-          finished_at: number | null;
-          exercises_json: string;
-        }>(
-          'SELECT user_id, started_at, finished_at, exercises_json FROM workouts WHERE is_active = 0',
-        );
-
-        for (const w of workoutRows) {
-          const polis = userPolisMap.get(w.user_id) ?? 'sparta';
-          const entry = statsMap.get(polis) ?? {
-            polis,
-            champions: 0,
-            sessions7d: 0,
-            volume7dKg: 0,
-            totalVolumeKg: 0,
-          };
-          let vol = 0;
-          try {
-            const exs = JSON.parse(w.exercises_json || '[]') as Array<{
-              sets?: Array<{ completed?: boolean; weightKg?: number | null; reps?: number | null }>;
-            }>;
-            for (const ex of exs) {
-              for (const s of ex.sets ?? []) {
-                if (s.completed && (s.reps ?? 0) > 0) {
-                  vol += Math.max(0, Number(s.weightKg ?? 0)) * Math.max(0, Number(s.reps ?? 0));
-                }
-              }
-            }
-          } catch {
-            // Skip malformed JSON rows gracefully
-          }
-          entry.totalVolumeKg += Math.round(vol);
-          const ts = w.finished_at ?? w.started_at;
-          if (ts >= weekAgoMs) {
-            entry.sessions7d += 1;
-            entry.volume7dKg += Math.round(vol);
-          }
-          statsMap.set(polis, entry);
-        }
-
-        const leaderboard = Array.from(statsMap.values()).sort(
-          (a, b) =>
-            b.volume7dKg - a.volume7dKg ||
-            b.totalVolumeKg - a.totalVolumeKg ||
-            b.champions - a.champions,
-        );
-        sendJson(res, 200, { leaderboard });
-        return;
-      }
-
-      if (method === 'POST' && pathname === '/api/friends/react') {
-        if (!ctx.viewer) {
-          sendJson(res, 401, { error: 'Authentication required.' });
-          return;
-        }
-        const body = await readJsonBody(req);
-        const targetId = String(body.targetUserId ?? '').trim();
-        const kind = String(body.kind ?? '').trim();
-        if (!targetId || targetId === ctx.viewer.id) {
-          sendJson(res, 400, { error: 'Valid target champion is required.' });
-          return;
-        }
-        if (kind !== 'salute' && kind !== 'flex' && kind !== 'clockIt') {
-          sendJson(res, 400, { error: 'Reaction kind must be salute, flex, or clockIt.' });
-          return;
-        }
-        await db.run(
-          `CREATE TABLE IF NOT EXISTS pantheon_reactions (
-            id TEXT PRIMARY KEY,
-            from_user_id TEXT NOT NULL,
-            to_user_id TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            created_at TEXT NOT NULL
-          )`,
-        );
-        const id = randomUUID();
-        const nowIso = new Date().toISOString();
-        await db.run(
-          'INSERT INTO pantheon_reactions (id, from_user_id, to_user_id, kind, created_at) VALUES (?, ?, ?, ?, ?)',
-          id,
-          ctx.viewer.id,
-          targetId,
-          kind,
-          nowIso,
-        );
-        sendJson(res, 200, { ok: true, id, kind, createdAt: nowIso });
-        return;
-      }
-
-      if (method === 'GET' && pathname === '/api/friends/reactions') {
-        if (!ctx.viewer) {
-          sendJson(res, 401, { error: 'Authentication required.' });
-          return;
-        }
-        await db.run(
-          `CREATE TABLE IF NOT EXISTS pantheon_reactions (
-            id TEXT PRIMARY KEY,
-            from_user_id TEXT NOT NULL,
-            to_user_id TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            created_at TEXT NOT NULL
-          )`,
-        );
-        const rows = await db.all<{
-          id: string;
-          from_user_id: string;
-          kind: string;
-          created_at: string;
-          display_name: string | null;
-        }>(
-          `SELECT r.id, r.from_user_id, r.kind, r.created_at, u.display_name
-           FROM pantheon_reactions r
-           LEFT JOIN users u ON u.id = r.from_user_id
-           WHERE r.to_user_id = ?
-           ORDER BY r.created_at DESC
-           LIMIT 15`,
-          ctx.viewer.id,
-        );
-        sendJson(res, 200, {
-          reactions: rows.map((r) => ({
-            id: r.id,
-            fromUserId: r.from_user_id,
-            fromName: r.display_name ?? 'Champion',
-            kind: r.kind,
-            createdAt: r.created_at,
-          })),
-        });
+      if (
+        await handlePantheonSocialRoute({
+          db,
+          req,
+          res,
+          method,
+          pathname,
+          viewer: ctx.viewer,
+          reactionLimiter,
+          readJsonBody,
+          sendJson,
+        })
+      ) {
         return;
       }
 

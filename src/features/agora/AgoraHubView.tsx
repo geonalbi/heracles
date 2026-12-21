@@ -3,6 +3,7 @@ import { AspisShieldIcon } from '../../components/HeraclesIcons';
 import type {
   AgoraSubTab,
   OAuthProviderMeta,
+  PantheonReactionItem,
   SessionItem,
   SystemStats,
   UserAccount,
@@ -24,6 +25,9 @@ interface AgoraHubViewProps {
   systemStats: SystemStats | null;
   statsLoading: boolean;
   mythicAiConfigured: boolean;
+  reactions?: PantheonReactionItem[];
+  unseenReactionsCount?: number;
+  onMarkReactionsSeen?: () => Promise<void>;
   onAuthenticated: (user: UserAccount, sessions: SessionItem[]) => void;
   onUserUpdated: (user: UserAccount) => void;
   onSessionsUpdated: (sessions: SessionItem[]) => void;
@@ -41,6 +45,9 @@ export function AgoraHubView({
   systemStats,
   statsLoading,
   mythicAiConfigured,
+  reactions = [],
+  unseenReactionsCount = 0,
+  onMarkReactionsSeen,
   onAuthenticated,
   onUserUpdated,
   onSessionsUpdated,
@@ -145,6 +152,9 @@ export function AgoraHubView({
       ) : effectiveSubTab === 'pantheon' ? (
         <UserCatalogView
           currentUser={currentUser}
+          reactions={reactions}
+          unseenReactionsCount={unseenReactionsCount}
+          onMarkReactionsSeen={onMarkReactionsSeen}
           onUsersMutated={onRefreshStats}
         />
       ) : (

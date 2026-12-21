@@ -299,6 +299,16 @@ const SCHEMA_STATEMENTS: string[] = [
   )`,
   'CREATE INDEX IF NOT EXISTS idx_friendships_user_id ON friendships(user_id)',
   'CREATE INDEX IF NOT EXISTS idx_friendships_friend_id ON friendships(friend_id)',
+  `CREATE TABLE IF NOT EXISTS pantheon_reactions (
+    id TEXT PRIMARY KEY,
+    from_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('salute', 'flex', 'clockIt')),
+    seen_at TEXT,
+    created_at TEXT NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_pantheon_reactions_to_user ON pantheon_reactions(to_user_id, created_at DESC)',
+  'CREATE INDEX IF NOT EXISTS idx_pantheon_reactions_from_user ON pantheon_reactions(from_user_id, created_at DESC)',
   `CREATE TABLE IF NOT EXISTS oauth_accounts (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -435,6 +445,17 @@ export async function applyMigrations(db: DbClient): Promise<void> {
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_friend_code ON users(friend_code)',
   );
   await db.execMultiple(alterStmts);
+
+  // Migrate pre-existing pantheon_reactions tables that lacked seen_at
+  try {
+    const rxCols = await db.all<{ name: string }>('PRAGMA table_info(pantheon_reactions)');
+    const rxNames = new Set(rxCols.map((c) => c.name));
+    if (rxCols.length > 0 && !rxNames.has('seen_at')) {
+      await db.run('ALTER TABLE pantheon_reactions ADD COLUMN seen_at TEXT');
+    }
+  } catch {
+    // Table will already match schema on fresh databases
+  }
 
   // Backfill any rows missing a secret friend_code
   const missingCodes = await db.all<{ id: string }>(

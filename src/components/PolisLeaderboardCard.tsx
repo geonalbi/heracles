@@ -1,17 +1,10 @@
 import { Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { PatronPolis } from '../types/auth';
+import { heraclesApi } from '../api/heraclesApi';
+import type { PatronPolis, PolisLeaderboardEntry } from '../types/auth';
 import { getPatronPolisMeta } from '../utils/polis';
 import { formatVolume } from '../utils/workoutMath';
 import { PolisMark } from './PolisMark';
-
-export interface PolisLeaderboardEntry {
-  polis: PatronPolis;
-  champions: number;
-  sessions7d: number;
-  volume7dKg: number;
-  totalVolumeKg: number;
-}
 
 interface PolisLeaderboardCardProps {
   userPolis?: PatronPolis;
@@ -20,22 +13,21 @@ interface PolisLeaderboardCardProps {
 export function PolisLeaderboardCard({ userPolis }: PolisLeaderboardCardProps) {
   const [entries, setEntries] = useState<PolisLeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/polis/leaderboard', { credentials: 'include' });
-        if (!res.ok) {
-          if (!cancelled) setEntries([]);
-          return;
-        }
-        const data = (await res.json()) as { leaderboard?: PolisLeaderboardEntry[] };
+        const data = await heraclesApi.getPolisLeaderboard();
         if (!cancelled && Array.isArray(data.leaderboard)) {
           setEntries(data.leaderboard);
         }
       } catch {
-        if (!cancelled) setEntries([]);
+        if (!cancelled) {
+          setError('Could not load Polis rankings right now.');
+          setEntries([]);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -44,10 +36,6 @@ export function PolisLeaderboardCard({ userPolis }: PolisLeaderboardCardProps) {
       cancelled = true;
     };
   }, []);
-
-  if (loading) {
-    return null;
-  }
 
   const maxVol = Math.max(1, ...entries.map((e) => e.volume7dKg || e.totalVolumeKg));
 
@@ -71,7 +59,15 @@ export function PolisLeaderboardCard({ userPolis }: PolisLeaderboardCardProps) {
         </span>
       </div>
 
-      {entries.length === 0 ? (
+      {loading ? (
+        <div className="space-y-2 animate-pulse" aria-label="Loading Polis rivalry">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-11 rounded-xl bg-[var(--h-band)]" />
+          ))}
+        </div>
+      ) : error ? (
+        <p className="font-sans text-xs text-[var(--h-muted)]">{error}</p>
+      ) : entries.length === 0 ? (
         <p className="font-sans text-xs text-[var(--h-muted)]">
           No labours recorded this week yet — carve a session to put your Polis on top.
         </p>
@@ -118,7 +114,7 @@ export function PolisLeaderboardCard({ userPolis }: PolisLeaderboardCardProps) {
                 </div>
                 <div className="h-1 w-full rounded-full bg-[var(--h-band)] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[var(--h-accent)] transition-all duration-500"
+                    className="h-full rounded-full bg-[var(--h-accent)] transition-all duration-300 ease-out"
                     style={{ width: `${pct}%` }}
                   />
                 </div>

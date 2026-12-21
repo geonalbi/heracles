@@ -130,6 +130,7 @@ export function ActiveWorkoutView({
   const [sealTitleDraft, setSealTitleDraft] = useState('');
   const [sealDurationMin, setSealDurationMin] = useState<number>(30);
   const [sealDurationEdited, setSealDurationEdited] = useState(false);
+  const [highlightedExerciseId, setHighlightedExerciseId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const championGender = currentUser?.gender ?? 'neutral';
   const championEpithet = useMemo(
@@ -446,6 +447,29 @@ export function ActiveWorkoutView({
   };
 
   const handleToggleSetComplete = (workoutExerciseId: string, setId: string) => {
+    let jumpTargetId: string | null = null;
+    const currentIdx = activeWorkout.exercises.findIndex((e) => e.id === workoutExerciseId);
+    const currentEx = currentIdx >= 0 ? activeWorkout.exercises[currentIdx] : null;
+    const currentSet = currentEx?.sets.find((s) => s.id === setId);
+    const willComplete = Boolean(
+      currentSet && !currentSet.completed && isSetValidForCompletion(currentSet),
+    );
+
+    if (willComplete && currentEx?.supersetGroup) {
+      const group = currentEx.supersetGroup;
+      const total = activeWorkout.exercises.length;
+      for (let offset = 1; offset < total; offset += 1) {
+        const candidate = activeWorkout.exercises[(currentIdx + offset) % total];
+        if (
+          candidate.supersetGroup === group &&
+          candidate.sets.some((s) => !s.completed)
+        ) {
+          jumpTargetId = candidate.id;
+          break;
+        }
+      }
+    }
+
     onUpdateWorkout((prev) => ({
       ...prev,
       exercises: prev.exercises.map((ex) => {
@@ -468,6 +492,19 @@ export function ActiveWorkoutView({
         };
       }),
     }));
+
+    if (jumpTargetId) {
+      setHighlightedExerciseId(jumpTargetId);
+      window.setTimeout(() => {
+        const el = document.querySelector(`[data-exercise-card-id="${jumpTargetId}"]`);
+        if (el && typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 90);
+      window.setTimeout(() => {
+        setHighlightedExerciseId((prev) => (prev === jumpTargetId ? null : prev));
+      }, 1150);
+    }
   };
 
   const handleAddSet = (workoutExerciseId: string) => {
@@ -595,19 +632,36 @@ export function ActiveWorkoutView({
     setSealDurationEdited(true);
   };
 
+  const handleMoveExercise = (workoutExerciseId: string, direction: -1 | 1) => {
+    onUpdateWorkout((prev) => {
+      const idx = prev.exercises.findIndex((e) => e.id === workoutExerciseId);
+      const nextIdx = idx + direction;
+      if (idx === -1 || nextIdx < 0 || nextIdx >= prev.exercises.length) return prev;
+      const reordered = [...prev.exercises];
+      const [moved] = reordered.splice(idx, 1);
+      reordered.splice(nextIdx, 0, moved);
+      return { ...prev, exercises: reordered };
+    });
+  };
+
   const handleToggleSuperset = (workoutExerciseId: string) => {
     onUpdateWorkout((prev) => {
       const idx = prev.exercises.findIndex((e) => e.id === workoutExerciseId);
       if (idx === -1) return prev;
       const curr = prev.exercises[idx];
-      const nextGroup = curr.supersetGroup
-        ? undefined
-        : prev.exercises[idx - 1]?.supersetGroup ?? 'A';
+      const groups = ['A', 'B', 'C'] as const;
+      let nextGroup: string | undefined;
+      if (!curr.supersetGroup) {
+        nextGroup = prev.exercises[idx - 1]?.supersetGroup ?? 'A';
+      } else {
+        const gIdx = groups.indexOf(curr.supersetGroup as (typeof groups)[number]);
+        nextGroup = gIdx >= 0 && gIdx < groups.length - 1 ? groups[gIdx + 1] : undefined;
+      }
       return {
         ...prev,
         exercises: prev.exercises.map((e, i) => {
           if (i === idx) return { ...e, supersetGroup: nextGroup };
-          if (nextGroup && i === idx + 1 && !e.supersetGroup) {
+          if (nextGroup && !curr.supersetGroup && i === idx + 1 && !e.supersetGroup) {
             return { ...e, supersetGroup: nextGroup };
           }
           return e;
@@ -973,6 +1027,9 @@ export function ActiveWorkoutView({
               lastPerformance={lastPerformanceMap.get(ex.exerciseId)}
               priorBest={exerciseBestMap.get(ex.exerciseId)}
               plateau={detectExercisePlateau(ex.exerciseId, completedWorkouts)}
+              highlighted={highlightedExerciseId === ex.id}
+              canMoveUp={idx > 0}
+              canMoveDown={idx < activeWorkout.exercises.length - 1}
               prBadgesBySetId={sessionPRs.bySetId}
               willSetEarnPR={(setId) =>
                 willCompletingSetEarnPR(
@@ -986,6 +1043,8 @@ export function ActiveWorkoutView({
               onAddWarmupRamp={() => handleAddWarmupRamp(ex.id)}
               onQuickStartRest={onQuickStartRest}
               onToggleSuperset={() => handleToggleSuperset(ex.id)}
+              onMoveUp={() => handleMoveExercise(ex.id, -1)}
+              onMoveDown={() => handleMoveExercise(ex.id, 1)}
               onApplyPRTarget={(w, r) => handleApplyPRTarget(ex.id, w, r)}
               onUpdateSet={(setId, patch) =>
                 handleUpdateSet(ex.id, setId, patch)

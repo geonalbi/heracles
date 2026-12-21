@@ -31,6 +31,7 @@ import {
 } from '../../components/HeraclesSelect';
 import { Modal } from '../../components/Modal';
 import { OlympianRankBadge } from '../../components/OlympianRankBadge';
+import { PantheonReactionsInbox } from '../../components/PantheonReactionsInbox';
 import { PolisLeaderboardCard } from '../../components/PolisLeaderboardCard';
 import { PolisBadge } from '../../components/PolisMark';
 import { SocialBrandIcon } from '../../components/SocialBrandIcon';
@@ -38,6 +39,7 @@ import { UserAvatar } from '../../components/UserAvatar';
 import type {
   ExperienceLevel,
   LifterProgressSummary,
+  PantheonReactionItem,
   PrimaryGoal,
   ProfileVisibility,
   UnitPreference,
@@ -119,6 +121,9 @@ const CREATE_UNIT_OPTIONS: readonly SelectOption<UnitPreference>[] = [
 
 interface UserCatalogViewProps {
   currentUser: UserAccount;
+  reactions?: PantheonReactionItem[];
+  unseenReactionsCount?: number;
+  onMarkReactionsSeen?: () => Promise<void>;
   onUsersMutated: () => void;
 }
 
@@ -146,6 +151,9 @@ function roleBadgeClass(role: UserRole): string {
 
 export function UserCatalogView({
   currentUser,
+  reactions = [],
+  unseenReactionsCount = 0,
+  onMarkReactionsSeen,
   onUsersMutated,
 }: UserCatalogViewProps) {
   const isAdmin = currentUser.role === 'admin';
@@ -182,6 +190,10 @@ export function UserCatalogView({
   const [editStatus, setEditStatus] = useState<UserStatus>('active');
   const [adminSaving, setAdminSaving] = useState(false);
   const [adminFeedback, setAdminFeedback] = useState<string | null>(null);
+
+  // Pantheon reaction feedback
+  const [reactionSentKey, setReactionSentKey] = useState<string | null>(null);
+  const [reactionNotice, setReactionNotice] = useState<string | null>(null);
 
   // Admin Create User modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -401,9 +413,24 @@ export function UserCatalogView({
         )}
       </div>
 
-      {/* City-State Rivalry Leaderboard */}
-      <div className="px-4 pt-3">
+      {/* Received Hype & Roasts Inbox + City-State Rivalry Leaderboard */}
+      <div className="px-4 pt-3 space-y-3">
+        {onMarkReactionsSeen && (
+          <PantheonReactionsInbox
+            reactions={reactions}
+            unseenCount={unseenReactionsCount}
+            onMarkSeen={onMarkReactionsSeen}
+          />
+        )}
         <PolisLeaderboardCard userPolis={currentUser.patronPolis} />
+        {reactionNotice && (
+          <p
+            id="pantheon-reaction-notice"
+            className="px-3 py-2 rounded-xl bg-[var(--h-accent-soft)] border border-[var(--h-accent)]/30 font-sans text-[12px] text-[var(--h-ink)]"
+          >
+            {reactionNotice}
+          </p>
+        )}
       </div>
 
       {/* Link Private Champion by Secret ID-Code Bar */}
@@ -706,36 +733,44 @@ export function UserCatalogView({
                             { kind: 'flex', label: 'Flex' },
                             { kind: 'clockIt', label: 'Roast' },
                           ] as const
-                        ).map((rx) => (
-                          <button
-                            key={rx.kind}
-                            type="button"
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              const btn = e.currentTarget;
-                              btn.textContent = 'Sent!';
-                              try {
-                                await fetch('/api/friends/react', {
-                                  method: 'POST',
-                                  credentials: 'include',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({
-                                    targetUserId: user.id,
-                                    kind: rx.kind,
-                                  }),
-                                });
-                              } catch {
-                                // Non-fatal reaction send failure
-                              }
-                              window.setTimeout(() => {
-                                btn.textContent = rx.label;
-                              }, 1400);
-                            }}
-                            className="px-2 py-0.5 rounded-full border border-[var(--h-rule)] bg-[var(--h-band)] hover:border-[var(--h-gold-border)] font-sans text-[10px] font-semibold text-[var(--h-ink)] cursor-pointer active:scale-95 transition"
-                          >
-                            {rx.label}
-                          </button>
-                        ))}
+                        ).map((rx) => {
+                          const rxKey = `${user.id}:${rx.kind}`;
+                          const isSent = reactionSentKey === rxKey;
+                          return (
+                            <button
+                              key={rx.kind}
+                              type="button"
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                setReactionNotice(null);
+                                try {
+                                  await heraclesApi.sendPantheonReaction(user.id, rx.kind);
+                                  setReactionSentKey(rxKey);
+                                  window.setTimeout(() => {
+                                    setReactionSentKey((prev) => (prev === rxKey ? null : prev));
+                                  }, 1500);
+                                } catch (err) {
+                                  setReactionNotice(
+                                    err instanceof ApiRequestError
+                                      ? err.message
+                                      : 'Could not send reaction right now.',
+                                  );
+                                  window.setTimeout(() => {
+                                    setReactionNotice(null);
+                                  }, 2800);
+                                }
+                              }}
+                              className={[
+                                'px-2 py-0.5 rounded-full border font-sans text-[10px] font-semibold cursor-pointer active:scale-95 transition',
+                                isSent
+                                  ? 'border-[var(--h-done-border)] bg-[var(--h-done-bg)] text-[var(--h-done-text)]'
+                                  : 'border-[var(--h-rule)] bg-[var(--h-band)] hover:border-[var(--h-gold-border)] text-[var(--h-ink)]',
+                              ].join(' ')}
+                            >
+                              {isSent ? 'Sent!' : rx.label}
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
 

@@ -28,6 +28,7 @@ interface StelePosterModalProps {
   championEpithet?: string;
   gender?: ChampionGender;
   patronPolis?: PatronPolis;
+  unlockedLaboursCount?: number;
   isAuthenticated?: boolean;
   mythicAiConfigured?: boolean;
 }
@@ -103,11 +104,13 @@ export function StelePosterModal({
   championEpithet,
   gender = 'neutral',
   patronPolis = 'sparta',
+  unlockedLaboursCount,
   isAuthenticated = false,
   mythicAiConfigured = false,
 }: StelePosterModalProps) {
   const [tab, setTab] = useState<PosterTab>('stele');
   const [finish, setFinish] = useState<PosterFinish>('bone');
+  const [showHeraclesStamp, setShowHeraclesStamp] = useState(true);
   const [reliefStyle, setReliefStyle] = useState<ReliefStyle>('marble');
   const [reliefArtUrl, setReliefArtUrl] = useState<string | null>(null);
   const [reliefBusy, setReliefBusy] = useState(false);
@@ -136,8 +139,20 @@ export function StelePosterModal({
       championEpithet: resolvedEpithet,
       patronPolis,
       finish,
+      showHeraclesStamp,
+      unlockedLaboursCount,
     });
-  }, [open, workout, prSummary, championName, resolvedEpithet, patronPolis, finish]);
+  }, [
+    open,
+    workout,
+    prSummary,
+    championName,
+    resolvedEpithet,
+    patronPolis,
+    finish,
+    showHeraclesStamp,
+    unlockedLaboursCount,
+  ]);
 
   const activeImageUrl = tab === 'relief' ? reliefArtUrl : posterDataUrl;
   const filename = workout
@@ -359,6 +374,32 @@ export function StelePosterModal({
                   {opt.label}
                 </button>
               ))}
+            </div>
+
+            {/* Footer Seal Stamp Toggle + XII Labours Progress */}
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="font-mono text-[10.5px] uppercase tracking-wider text-[var(--h-muted)]">
+                {typeof unlockedLaboursCount === 'number' && unlockedLaboursCount > 0
+                  ? `${unlockedLaboursCount}/12 Labours Sealed`
+                  : 'XII Labours Seal'}
+              </span>
+              <button
+                id="poster-toggle-stamp-btn"
+                type="button"
+                aria-pressed={showHeraclesStamp}
+                onClick={() => {
+                  playForgeSound('click');
+                  setShowHeraclesStamp((prev) => !prev);
+                }}
+                className={[
+                  'px-2.5 py-1 rounded-full border font-sans text-[11px] font-semibold transition-colors cursor-pointer active:scale-95',
+                  showHeraclesStamp
+                    ? 'bg-[var(--h-ink)] border-[var(--h-ink)] text-[var(--h-canvas)]'
+                    : 'bg-[var(--h-surface)] border-[var(--h-rule)] text-[var(--h-muted)] hover:text-[var(--h-ink)]',
+                ].join(' ')}
+              >
+                {showHeraclesStamp ? 'Heracles Stamp: On' : 'Heracles Stamp: Off'}
+              </button>
             </div>
 
             {/* Session Epithet + Quiet Polis Seal Strip */}

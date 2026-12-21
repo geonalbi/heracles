@@ -3,7 +3,10 @@ import type {
   ExperienceLevel,
   LifterProgressSummary,
   OAuthProviderMeta,
+  PantheonReactionItem,
+  PantheonReactionKind,
   PatronPolis,
+  PolisLeaderboardEntry,
   PrimaryGoal,
   ProfileVisibility,
   SessionItem,
@@ -396,5 +399,30 @@ export const heraclesApi = {
       `/api/training/exercises/${encodeURIComponent(exerciseId)}`,
       { method: 'DELETE' },
     );
+  },
+
+  getPolisLeaderboard(): Promise<{ leaderboard: PolisLeaderboardEntry[] }> {
+    return apiFetch('/api/polis/leaderboard');
+  },
+
+  sendPantheonReaction(
+    targetUserId: string,
+    kind: PantheonReactionKind,
+  ): Promise<{ ok: boolean; id: string; kind: PantheonReactionKind; createdAt: string }> {
+    return apiFetch('/api/friends/react', {
+      method: 'POST',
+      body: { targetUserId, kind },
+    });
+  },
+
+  getPantheonReactions(): Promise<{
+    reactions: PantheonReactionItem[];
+    unseenCount: number;
+  }> {
+    return apiFetch('/api/friends/reactions');
+  },
+
+  markPantheonReactionsSeen(): Promise<{ ok: boolean; seenAt: string }> {
+    return apiFetch('/api/friends/reactions/seen', { method: 'POST' });
   },
 };

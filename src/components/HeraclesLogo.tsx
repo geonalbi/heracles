@@ -1,4 +1,4 @@
-import { LottieSvg } from 'lottie-react';
+import { LottieLight } from 'lottie-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { buildHeraclesLottie } from '../utils/heraclesLottie';
 
@@ -24,7 +24,7 @@ export type HeraclesMood =
   | 'loading';
 
 const TAP_CYCLE: HeraclesMood[] = ['clockIt', 'aura'];
-const TRANSITION_MS = 240;
+const TRANSITION_MS = 180;
 
 interface HeraclesLogoProps {
   size?: number;
@@ -53,7 +53,7 @@ function readThemeColors(): { canvas: string; ink: string } {
  * Single canonical HERACLES emblem:
  * Minimalist chiseled Heracles profile emerging from the bottom-left edge
  * with sculpted curls, focused gaze, and a crimson fillet headband.
- * Uses Lottie JSON with dual-layer GPU crossfade + micro-spring for silky mood transitions.
+ * Uses LottieLight (expression-free, zero eval) with dual-layer GPU crossfade.
  */
 export function HeraclesLogo({
   size = 40,
@@ -66,7 +66,11 @@ export function HeraclesLogo({
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const clipId = `heracles-emblem-${uid}`;
   const [colors, setColors] = useState(readThemeColors);
-  const [tapState, setTapState] = useState<{ mood: HeraclesMood; nonce: number } | null>(null);
+  const [tapState, setTapState] = useState<{
+    mood: HeraclesMood;
+    nonce: number;
+    forParentMood: HeraclesMood;
+  } | null>(null);
   const tapIndexRef = useRef(0);
 
   useEffect(() => {
@@ -81,13 +85,10 @@ export function HeraclesLogo({
     return () => observer.disconnect();
   }, []);
 
-  // Reset tap override whenever parent mood prop changes so new lifecycle emotes play immediately
-  useEffect(() => {
-    setTapState(null);
-  }, [mood]);
-
-  const effectiveMood = tapState?.mood ?? mood;
-  const effectiveKey = `${effectiveMood}-${tapState?.nonce ?? 0}`;
+  // Derive active tap override without triggering synchronous setState in an effect
+  const activeTap = tapState && tapState.forParentMood === mood ? tapState : null;
+  const effectiveMood = activeTap?.mood ?? mood;
+  const effectiveKey = `${effectiveMood}-${activeTap?.nonce ?? 0}`;
 
   // Silky dual-layer crossfade state whenever effectiveMood / tap replay changes
   const [displayState, setDisplayState] = useState<{ mood: HeraclesMood; key: string }>({
@@ -112,7 +113,7 @@ export function HeraclesLogo({
     });
     const cleanup = window.setTimeout(() => {
       setPrevState(null);
-    }, TRANSITION_MS + 40);
+    }, TRANSITION_MS + 35);
 
     return () => {
       window.cancelAnimationFrame(raf);
@@ -122,7 +123,7 @@ export function HeraclesLogo({
 
   const lottieData = useMemo(
     () => (animated ? buildHeraclesLottie(displayState.mood, colors) : null),
-    [animated, displayState.mood, displayState.key, colors],
+    [animated, displayState.mood, colors],
   );
 
   const prevLottieData = useMemo(
@@ -131,6 +132,7 @@ export function HeraclesLogo({
   );
 
   const shouldLoop = loop ?? (displayState.mood === 'loading');
+  const playbackSpeed = displayState.mood === 'loading' ? 1 : 1.25;
 
   const handleTapReact = () => {
     if (!animated) return;
@@ -140,7 +142,7 @@ export function HeraclesLogo({
       nextMood = TAP_CYCLE[tapIndexRef.current % TAP_CYCLE.length];
       tapIndexRef.current += 1;
     }
-    setTapState({ mood: nextMood, nonce: tapIndexRef.current });
+    setTapState({ mood: nextMood, nonce: tapIndexRef.current, forParentMood: mood });
   };
 
   if (animated && lottieData && typeof window !== 'undefined') {
@@ -155,7 +157,7 @@ export function HeraclesLogo({
           backgroundColor: framed ? 'var(--h-canvas, #F4EFE6)' : 'transparent',
           borderRadius: framed ? '22%' : undefined,
         }}
-        className={`relative inline-flex items-center justify-center shrink-0 select-none overflow-hidden cursor-pointer transition-transform duration-200 ease-out hover:scale-105 active:scale-92 ${className}`}
+        className={`relative inline-flex items-center justify-center shrink-0 select-none overflow-hidden cursor-pointer transition-transform duration-150 ease-out hover:scale-105 active:scale-92 ${className}`}
       >
         {prevLottieData && prevState && (
           <span
@@ -169,7 +171,7 @@ export function HeraclesLogo({
             }}
             className="absolute inset-0 pointer-events-none flex items-center justify-center"
           >
-            <LottieSvg
+            <LottieLight
               key={`prev-${prevState.key}`}
               src={prevLottieData}
               loop={false}
@@ -188,11 +190,12 @@ export function HeraclesLogo({
           }}
           className="relative flex items-center justify-center"
         >
-          <LottieSvg
+          <LottieLight
             key={`curr-${displayState.key}`}
             src={lottieData}
             loop={shouldLoop}
             autoplay
+            speed={playbackSpeed}
             style={{ width: size, height: size }}
           />
         </span>

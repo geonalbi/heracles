@@ -43,6 +43,7 @@ interface WorkoutDetailModalProps {
   championEpithet?: string;
   gender?: ChampionGender;
   patronPolis?: PatronPolis;
+  unlockedLaboursCount?: number;
   isAuthenticated?: boolean;
   mythicAiConfigured?: boolean;
   onClose: () => void;
@@ -59,6 +60,7 @@ export function WorkoutDetailModal({
   championEpithet,
   gender = 'neutral',
   patronPolis = 'sparta',
+  unlockedLaboursCount,
   isAuthenticated = false,
   mythicAiConfigured = false,
   onClose,
@@ -438,6 +440,7 @@ export function WorkoutDetailModal({
         championEpithet={championEpithet}
         gender={gender}
         patronPolis={patronPolis}
+        unlockedLaboursCount={unlockedLaboursCount}
         isAuthenticated={isAuthenticated}
         mythicAiConfigured={mythicAiConfigured}
       />

@@ -1,4 +1,6 @@
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   Clock,
   Medal,
@@ -226,6 +228,19 @@ export function WorkoutEditModal({
       ...prev,
       exercises: prev.exercises.filter((ex) => ex.id !== workoutExerciseId),
     }));
+  };
+
+  const handleMoveExercise = (workoutExerciseId: string, direction: -1 | 1) => {
+    playForgeSound('click');
+    setDraft((prev) => {
+      const idx = prev.exercises.findIndex((e) => e.id === workoutExerciseId);
+      const nextIdx = idx + direction;
+      if (idx === -1 || nextIdx < 0 || nextIdx >= prev.exercises.length) return prev;
+      const reordered = [...prev.exercises];
+      const [moved] = reordered.splice(idx, 1);
+      reordered.splice(nextIdx, 0, moved);
+      return { ...prev, exercises: reordered };
+    });
   };
 
   const handleAddExercises = (selected: ExerciseItem[]) => {
@@ -567,14 +582,38 @@ export function WorkoutEditModal({
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveExercise(exercise.id)}
-                      aria-label={`Remove ${exercise.exerciseName}`}
-                      className="h-8 w-8 border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-danger-border)] hover:text-[var(--h-danger-ink)] text-[var(--h-muted)] flex items-center justify-center shrink-0 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {draft.exercises.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={exIdx === 0}
+                            onClick={() => handleMoveExercise(exercise.id, -1)}
+                            aria-label={`Move ${exercise.exerciseName} up`}
+                            className="h-8 w-7 border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] text-[var(--h-muted)] hover:text-[var(--h-ink)] disabled:opacity-25 flex items-center justify-center cursor-pointer"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={exIdx === draft.exercises.length - 1}
+                            onClick={() => handleMoveExercise(exercise.id, 1)}
+                            aria-label={`Move ${exercise.exerciseName} down`}
+                            className="h-8 w-7 border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-accent)] text-[var(--h-muted)] hover:text-[var(--h-ink)] disabled:opacity-25 flex items-center justify-center cursor-pointer"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveExercise(exercise.id)}
+                        aria-label={`Remove ${exercise.exerciseName}`}
+                        className="h-8 w-8 border border-[var(--h-rule)] bg-[var(--h-surface)] hover:border-[var(--h-danger-border)] hover:text-[var(--h-danger-ink)] text-[var(--h-muted)] flex items-center justify-center shrink-0 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Column Labels */}

@@ -5,7 +5,7 @@ import type {
   WarScroll,
   WorkoutSession,
 } from '../types/fitness';
-import { createId, formatWeight } from './workoutMath';
+import { createId, formatWeight } from './workoutMath.ts';
 
 const COMPOUND_KEYWORDS = [
   'squat',

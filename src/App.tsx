@@ -7,49 +7,43 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ComponentType, SVGProps } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { heraclesApi } from './api/heraclesApi';
+import { AppHeader } from './components/AppHeader';
 import { AppSplashScreen } from './components/AppSplashScreen';
+import { BottomNavBar } from './components/BottomNavBar';
 import { ErrorBanner } from './components/ErrorBanner';
-import {
-  AtlasAstrolabeIcon,
-  CarvedSteleIcon,
-  DoricCodexIcon,
-  ForgedAnvilIcon,
-  PantheonHelmIcon,
-} from './components/HeraclesIcons';
-import {
-  HeraclesEmoteToast,
-  type EmoteToastTone,
-  type HeraclesEmoteNotice,
-} from './components/HeraclesEmoteToast';
-import { HeraclesLogo, type HeraclesMood } from './components/HeraclesLogo';
-import { OracleRoastModal } from './components/OracleRoastModal';
-import { ThemeModeSwitcher } from './components/ThemeModeSwitcher';
-import { UserAvatar } from './components/UserAvatar';
+import { HeraclesEmoteToast } from './components/HeraclesEmoteToast';
 import { SEED_EXERCISES } from './data/seedExercises';
-import { AgoraHubView } from './features/agora/AgoraHubView';
-import { ExerciseCatalogView } from './features/exercises/ExerciseCatalogView';
 import { OnboardingWizardView } from './features/onboarding/OnboardingWizardView';
 import { WelcomeGateView } from './features/onboarding/WelcomeGateView';
-import { ReportsView } from './features/reports/ReportsView';
 import { ActiveWorkoutView } from './features/workouts/ActiveWorkoutView';
-import {
-  LabourVictoryModal,
-  type LabourVictoryData,
-} from './features/workouts/LabourVictoryModal';
+import type { LabourVictoryData } from './features/workouts/LabourVictoryModal';
 import { RestTimerSheet } from './features/workouts/RestTimerSheet';
 import { StelePosterModal } from './features/workouts/StelePosterModal';
 import { useRestTimer } from './features/workouts/useRestTimer';
-import { WorkoutHistoryView } from './features/workouts/WorkoutHistoryView';
+import { useHeraclesEmotes } from './hooks/useHeraclesEmotes';
+import { useOfflineSync } from './hooks/useOfflineSync';
 import {
   createFitnessRepository,
   type FitnessRepository,
 } from './storage/fitnessRepository';
+import {
+  enqueueOfflineMutation,
+  isLikelyNetworkError,
+} from './storage/offlineQueue';
 import type {
   AgoraSubTab,
   OAuthProviderMeta,
+  PantheonReactionItem,
   SessionItem,
   SystemStats,
   UserAccount,
@@ -87,6 +81,7 @@ import {
   saveTheme,
   type ThemeMode,
 } from './utils/theme';
+import { computeTwelveLabours } from './utils/twelveLabours';
 import { applyWorkoutDuration } from './utils/workoutDuration';
 import {
   buildLastPerformanceMap,
@@ -95,6 +90,50 @@ import {
   formatTimerSeconds,
   sanitizeWorkoutForFinish,
 } from './utils/workoutMath';
+
+const ExerciseCatalogView = lazy(() =>
+  import('./features/exercises/ExerciseCatalogView').then((m) => ({
+    default: m.ExerciseCatalogView,
+  })),
+);
+const WorkoutHistoryView = lazy(() =>
+  import('./features/workouts/WorkoutHistoryView').then((m) => ({
+    default: m.WorkoutHistoryView,
+  })),
+);
+const ReportsView = lazy(() =>
+  import('./features/reports/ReportsView').then((m) => ({
+    default: m.ReportsView,
+  })),
+);
+const AgoraHubView = lazy(() =>
+  import('./features/agora/AgoraHubView').then((m) => ({
+    default: m.AgoraHubView,
+  })),
+);
+const LabourVictoryModal = lazy(() =>
+  import('./features/workouts/LabourVictoryModal').then((m) => ({
+    default: m.LabourVictoryModal,
+  })),
+);
+const OracleRoastModal = lazy(() =>
+  import('./components/OracleRoastModal').then((m) => ({
+    default: m.OracleRoastModal,
+  })),
+);
+
+function ViewLoadingFallback() {
+  return (
+    <div className="p-4 space-y-4" aria-busy="true">
+      <div className="h-28 rounded-2xl shimmer-skeleton" />
+      <div className="grid grid-cols-2 gap-3">
+        <div className="h-20 rounded-2xl shimmer-skeleton" />
+        <div className="h-20 rounded-2xl shimmer-skeleton" />
+      </div>
+      <div className="h-36 rounded-2xl shimmer-skeleton" />
+    </div>
+  );
+}
 
 function createDefaultWorkoutTitle(): string {
   const hour = new Date().getHours();
@@ -134,20 +173,6 @@ interface BannerMessage {
   tone: 'error' | 'warning';
 }
 
-const NAV_STATIONS: Array<{
-  id: AppTab;
-  code: string;
-  roman: string;
-  label: string;
-  Icon: ComponentType<SVGProps<SVGSVGElement>>;
-}> = [
-  { id: 'workout', code: '01', roman: 'I', label: 'Labour', Icon: ForgedAnvilIcon },
-  { id: 'exercises', code: '02', roman: 'II', label: 'Codex', Icon: DoricCodexIcon },
-  { id: 'history', code: '03', roman: 'III', label: 'Stele', Icon: CarvedSteleIcon },
-  { id: 'reports', code: '04', roman: 'IV', label: 'Atlas', Icon: AtlasAstrolabeIcon },
-  { id: 'agora', code: '05', roman: 'V', label: 'Agora', Icon: PantheonHelmIcon },
-];
-
 const GUEST_SESSION_KEY = 'heracles_guest_session_active';
 
 function readGuestSessionFlag(): boolean {
@@ -185,54 +210,7 @@ export default function App() {
   const [splashDismissed, setSplashDismissed] = useState(false);
   const [guestMode, setGuestMode] = useState<boolean>(() => readGuestSessionFlag());
   const [banner, setBanner] = useState<BannerMessage | null>(null);
-  const [emoteNotice, setEmoteNotice] = useState<HeraclesEmoteNotice | null>(null);
-  const emoteTimerRef = useRef<number | null>(null);
-  const emoteSeqRef = useRef(0);
-
-  const dismissEmote = useCallback(() => {
-    if (emoteTimerRef.current !== null) {
-      window.clearTimeout(emoteTimerRef.current);
-      emoteTimerRef.current = null;
-    }
-    setEmoteNotice(null);
-  }, []);
-
-  const triggerEmote = useCallback(
-    (
-      mood: HeraclesMood,
-      kicker: string,
-      title: string,
-      subtitle?: string,
-      tone: EmoteToastTone = 'neutral',
-      durationMs = 2800,
-    ) => {
-      if (emoteTimerRef.current !== null) {
-        window.clearTimeout(emoteTimerRef.current);
-      }
-      emoteSeqRef.current += 1;
-      setEmoteNotice({
-        id: emoteSeqRef.current,
-        mood,
-        kicker,
-        title,
-        subtitle,
-        tone,
-      });
-      emoteTimerRef.current = window.setTimeout(() => {
-        setEmoteNotice(null);
-        emoteTimerRef.current = null;
-      }, durationMs);
-    },
-    [],
-  );
-
-  useEffect(() => {
-    return () => {
-      if (emoteTimerRef.current !== null) {
-        window.clearTimeout(emoteTimerRef.current);
-      }
-    };
-  }, []);
+  const { emoteNotice, triggerEmote, dismissEmote } = useHeraclesEmotes();
 
   useEffect(() => {
     const prefersReduced =
@@ -272,6 +250,9 @@ export default function App() {
   const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
   const [mythicAiConfigured, setMythicAiConfigured] = useState(false);
+  const [reactions, setReactions] = useState<PantheonReactionItem[]>([]);
+  const [unseenReactionsCount, setUnseenReactionsCount] = useState(0);
+  const toastedReactionIdRef = useRef<string | null>(null);
 
   const currentUserRef = useRef<UserAccount | null>(null);
   useEffect(() => {
@@ -299,10 +280,58 @@ export default function App() {
   const [victoryPosterWorkout, setVictoryPosterWorkout] =
     useState<WorkoutSession | null>(null);
 
+  const unlockedLaboursCount = useMemo(
+    () => computeTwelveLabours(completedWorkouts).unlockedCount,
+    [completedWorkouts],
+  );
+
   const reportError = useCallback((err: unknown, fallbackMessage: string) => {
     const message =
       err instanceof Error && err.message ? err.message : fallbackMessage;
     setBanner({ text: message, tone: 'error' });
+  }, []);
+
+  const refreshPantheonReactions = useCallback(async () => {
+    if (!currentUserRef.current) return;
+    try {
+      const res = await heraclesApi.getPantheonReactions();
+      setReactions(res.reactions);
+      setUnseenReactionsCount(res.unseenCount);
+      const newestUnseen = res.reactions.find((r) => !r.seen);
+      if (newestUnseen && newestUnseen.id !== toastedReactionIdRef.current) {
+        toastedReactionIdRef.current = newestUnseen.id;
+        const copy =
+          newestUnseen.kind === 'salute'
+            ? { label: 'Saluted your iron!', tone: 'gold' as const }
+            : newestUnseen.kind === 'flex'
+              ? { label: 'Sent you a flex!', tone: 'emerald' as const }
+              : { label: 'Clocked & roasted you!', tone: 'crimson' as const };
+        triggerEmote(
+          newestUnseen.kind,
+          'Pantheon Alert',
+          newestUnseen.fromName,
+          res.unseenCount > 1
+            ? `${copy.label} (+${res.unseenCount - 1} more)`
+            : copy.label,
+          copy.tone,
+          2900,
+        );
+      }
+    } catch {
+      // Non-fatal offline or transient inbox refresh failure
+    }
+  }, [triggerEmote]);
+
+  const handleMarkReactionsSeen = useCallback(async () => {
+    try {
+      const res = await heraclesApi.markPantheonReactionsSeen();
+      setReactions((prev) =>
+        prev.map((rx) => (rx.seen ? rx : { ...rx, seen: true, seenAt: res.seenAt })),
+      );
+      setUnseenReactionsCount(0);
+    } catch {
+      // Leave unread state if network fails
+    }
   }, []);
 
   const refreshSystemStats = useCallback(async (forceAdmin = false) => {
@@ -349,6 +378,30 @@ export default function App() {
     setCompletedWorkouts(state.completedWorkouts);
     return { loadedActive: state.activeWorkout };
   }, []);
+
+  const handleOfflineFlushed = useCallback(
+    (count: number) => {
+      triggerEmote(
+        'nod',
+        'Stele Synced',
+        `${count} offline ${count === 1 ? 'change' : 'changes'} saved`,
+        'Your gym-floor updates are now carved in the cloud.',
+        'emerald',
+        2600,
+      );
+      void loadUserTrainingData().catch(() => undefined);
+      void refreshPantheonReactions();
+    },
+    [triggerEmote, loadUserTrainingData, refreshPantheonReactions],
+  );
+
+  const {
+    isOnline,
+    pendingCount: offlinePendingCount,
+    syncing: offlineSyncing,
+    refreshCount: refreshOfflineCount,
+    flushNow: flushOfflineNow,
+  } = useOfflineSync(currentUser?.id ?? null, handleOfflineFlushed);
 
   const persistRestTimer = useCallback(
     (state: RestTimerState) => {
@@ -433,6 +486,7 @@ export default function App() {
               .catch(() => undefined);
           }
           await loadUserTrainingData();
+          void refreshPantheonReactions();
           if (!cancelled && authStatus !== 'oauth_error') {
             setTab('workout');
           }
@@ -464,7 +518,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [loadLocalTrainingData, loadUserTrainingData, reportError]);
+  }, [loadLocalTrainingData, loadUserTrainingData, refreshPantheonReactions, reportError]);
 
   const handleAuthenticated = useCallback(
     (user: UserAccount, nextSessions: SessionItem[]) => {
@@ -480,18 +534,26 @@ export default function App() {
         `Hail, ${user.displayName}!`,
         'The Forge is lit and awaiting your iron.',
         'gold',
-        2900,
+        2600,
       );
       if (user.role === 'admin') {
         void refreshSystemStats(true);
       } else {
         setSystemStats(null);
       }
-      void loadUserTrainingData().catch((err) => {
-        reportError(err, 'Could not load your training records from database.');
-      });
+      void loadUserTrainingData()
+        .then(() => refreshPantheonReactions())
+        .catch((err) => {
+          reportError(err, 'Could not load your training records from database.');
+        });
     },
-    [loadUserTrainingData, refreshSystemStats, reportError, triggerEmote],
+    [
+      loadUserTrainingData,
+      refreshPantheonReactions,
+      refreshSystemStats,
+      reportError,
+      triggerEmote,
+    ],
   );
 
   const handleOnboardingCompleted = useCallback(
@@ -504,7 +566,7 @@ export default function App() {
         `Welcome, ${updatedUser.displayName}!`,
         'Your XII Labours begin now.',
         'gold',
-        3000,
+        2700,
       );
     },
     [triggerEmote],
@@ -526,6 +588,9 @@ export default function App() {
     setCurrentUser(null);
     setSessions([]);
     setSystemStats(null);
+    setReactions([]);
+    setUnseenReactionsCount(0);
+    toastedReactionIdRef.current = null;
     writeGuestSessionFlag(false);
     setGuestMode(false);
     setAgoraSubTab('account');
@@ -536,7 +601,7 @@ export default function App() {
       'Until Next Labour',
       'Rest well, Champion. Your Stele stays carved.',
       'neutral',
-      2900,
+      2500,
     );
     const repo = repoRef.current;
     if (repo) {
@@ -564,8 +629,14 @@ export default function App() {
 
   const persistActiveWorkout = useCallback(
     (session: WorkoutSession | null) => {
-      if (currentUserRef.current) {
+      const viewer = currentUserRef.current;
+      if (viewer) {
         void heraclesApi.saveActiveWorkout(session).catch((err) => {
+          if (isLikelyNetworkError(err)) {
+            enqueueOfflineMutation(viewer.id, { kind: 'save_active', session });
+            refreshOfflineCount();
+            return;
+          }
           reportError(err, 'Could not sync active labour to database.');
         });
         return;
@@ -579,7 +650,7 @@ export default function App() {
         );
       });
     },
-    [reportError],
+    [refreshOfflineCount, reportError],
   );
 
   const championGender = currentUser?.gender ?? 'neutral';
@@ -788,15 +859,26 @@ export default function App() {
       }
 
       if (currentUserRef.current) {
+        const viewerId = currentUserRef.current.id;
         try {
           await heraclesApi.saveCompletedWorkout(sanitized);
           await heraclesApi.saveActiveWorkout(null);
         } catch (err) {
-          reportError(
-            err,
-            'Could not save completed labour to database. Please try again.',
-          );
-          return false;
+          if (isLikelyNetworkError(err)) {
+            enqueueOfflineMutation(viewerId, { kind: 'save_completed', session: sanitized });
+            enqueueOfflineMutation(viewerId, { kind: 'save_active', session: null });
+            refreshOfflineCount();
+            setBanner({
+              text: 'Saved offline — this labour will sync automatically when signal returns.',
+              tone: 'warning',
+            });
+          } else {
+            reportError(
+              err,
+              'Could not save completed labour to database. Please try again.',
+            );
+            return false;
+          }
         }
       } else {
         const repo = repoRef.current;
@@ -837,6 +919,7 @@ export default function App() {
     [
       activeWorkout,
       completedWorkouts,
+      refreshOfflineCount,
       refreshSystemStats,
       reportError,
       skipRestTimer,
@@ -845,10 +928,16 @@ export default function App() {
 
   const handleDiscardWorkout = useCallback(async (): Promise<void> => {
     if (currentUserRef.current) {
+      const viewerId = currentUserRef.current.id;
       try {
         await heraclesApi.saveActiveWorkout(null);
       } catch (err) {
-        reportError(err, 'Could not clear active labour from database.');
+        if (isLikelyNetworkError(err)) {
+          enqueueOfflineMutation(viewerId, { kind: 'save_active', session: null });
+          refreshOfflineCount();
+        } else {
+          reportError(err, 'Could not clear active labour from database.');
+        }
       }
     } else {
       const repo = repoRef.current;
@@ -868,9 +957,9 @@ export default function App() {
       'The Marble Weeps...',
       'Uncarved iron cleared. Return stronger.',
       'crimson',
-      3000,
+      2600,
     );
-  }, [reportError, skipRestTimer, triggerEmote]);
+  }, [refreshOfflineCount, reportError, skipRestTimer, triggerEmote]);
 
   const handleCreateExercise = useCallback(
     async (exercise: ExerciseItem): Promise<boolean> => {
@@ -888,8 +977,20 @@ export default function App() {
         try {
           await heraclesApi.saveCustomExercise(stampedExercise);
         } catch (err) {
-          reportError(err, 'Could not save custom trial to database.');
-          return false;
+          if (isLikelyNetworkError(err)) {
+            enqueueOfflineMutation(viewer.id, {
+              kind: 'save_exercise',
+              exercise: stampedExercise,
+            });
+            refreshOfflineCount();
+            setBanner({
+              text: 'Custom trial saved offline — will sync when online.',
+              tone: 'warning',
+            });
+          } else {
+            reportError(err, 'Could not save custom trial to database.');
+            return false;
+          }
         }
       } else {
         const repo = repoRef.current;
@@ -912,21 +1013,34 @@ export default function App() {
         stampedExercise.name,
         'New trial forged into the public Codex.',
         'emerald',
-        2500,
+        2300,
       );
       return true;
     },
-    [refreshSystemStats, reportError, triggerEmote],
+    [refreshOfflineCount, refreshSystemStats, reportError, triggerEmote],
   );
 
   const handleUpdateExercise = useCallback(
     async (updated: ExerciseItem): Promise<boolean> => {
       if (currentUserRef.current) {
+        const viewerId = currentUserRef.current.id;
         try {
           await heraclesApi.updateCustomExercise(updated);
         } catch (err) {
-          reportError(err, 'Could not update forged trial in database.');
-          return false;
+          if (isLikelyNetworkError(err)) {
+            enqueueOfflineMutation(viewerId, {
+              kind: 'update_exercise',
+              exercise: updated,
+            });
+            refreshOfflineCount();
+            setBanner({
+              text: 'Trial update queued offline — will sync when online.',
+              tone: 'warning',
+            });
+          } else {
+            reportError(err, 'Could not update forged trial in database.');
+            return false;
+          }
         }
       } else {
         const repo = repoRef.current;
@@ -950,21 +1064,27 @@ export default function App() {
         updated.name,
         'Trial updated in the public Codex.',
         'gold',
-        2200,
+        2000,
       );
       return true;
     },
-    [reportError, triggerEmote],
+    [refreshOfflineCount, reportError, triggerEmote],
   );
 
   const handleDeleteExercise = useCallback(
     async (exerciseId: string): Promise<void> => {
       if (currentUserRef.current) {
+        const viewerId = currentUserRef.current.id;
         try {
           await heraclesApi.deleteCustomExercise(exerciseId);
         } catch (err) {
-          reportError(err, 'Could not delete custom trial from database.');
-          return;
+          if (isLikelyNetworkError(err)) {
+            enqueueOfflineMutation(viewerId, { kind: 'delete_exercise', exerciseId });
+            refreshOfflineCount();
+          } else {
+            reportError(err, 'Could not delete custom trial from database.');
+            return;
+          }
         }
       } else {
         const repo = repoRef.current;
@@ -980,20 +1100,33 @@ export default function App() {
       setExercises((prev) => prev.filter((e) => e.id !== exerciseId));
       void refreshSystemStats();
     },
-    [refreshSystemStats, reportError],
+    [refreshOfflineCount, refreshSystemStats, reportError],
   );
 
   const handleUpdateCompletedWorkout = useCallback(
     async (updated: WorkoutSession): Promise<boolean> => {
       if (currentUserRef.current) {
+        const viewerId = currentUserRef.current.id;
         try {
           await heraclesApi.updateCompletedWorkout(updated);
         } catch (err) {
-          reportError(
-            err,
-            'Could not update carved labour in database. Please try again.',
-          );
-          return false;
+          if (isLikelyNetworkError(err)) {
+            enqueueOfflineMutation(viewerId, {
+              kind: 'update_completed',
+              session: updated,
+            });
+            refreshOfflineCount();
+            setBanner({
+              text: 'Stele edit queued offline — will sync when online.',
+              tone: 'warning',
+            });
+          } else {
+            reportError(
+              err,
+              'Could not update carved labour in database. Please try again.',
+            );
+            return false;
+          }
         }
       } else {
         const repo = repoRef.current;
@@ -1019,21 +1152,27 @@ export default function App() {
         updated.title,
         'Updated tonnage, duration & Atlas stats.',
         'gold',
-        2200,
+        2000,
       );
       return true;
     },
-    [refreshSystemStats, reportError, triggerEmote],
+    [refreshOfflineCount, refreshSystemStats, reportError, triggerEmote],
   );
 
   const handleDeleteCompletedWorkout = useCallback(
     async (workoutId: string): Promise<void> => {
       if (currentUserRef.current) {
+        const viewerId = currentUserRef.current.id;
         try {
           await heraclesApi.deleteCompletedWorkout(workoutId);
         } catch (err) {
-          reportError(err, 'Could not delete labour from database.');
-          return;
+          if (isLikelyNetworkError(err)) {
+            enqueueOfflineMutation(viewerId, { kind: 'delete_completed', workoutId });
+            refreshOfflineCount();
+          } else {
+            reportError(err, 'Could not delete labour from database.');
+            return;
+          }
         }
       } else {
         const repo = repoRef.current;
@@ -1049,7 +1188,7 @@ export default function App() {
       setCompletedWorkouts((prev) => prev.filter((w) => w.id !== workoutId));
       void refreshSystemStats();
     },
-    [refreshSystemStats, reportError],
+    [refreshOfflineCount, refreshSystemStats, reportError],
   );
 
   const handleQuickStartRest = useCallback(
@@ -1068,11 +1207,40 @@ export default function App() {
     setRestSheetOpen(false);
   }, []);
 
-  const openAgora = useCallback((sub: AgoraSubTab) => {
-    playForgeSound('nav');
-    setAgoraSubTab(sub);
-    setTab('agora');
-  }, []);
+  const openAgora = useCallback(
+    (sub: AgoraSubTab) => {
+      playForgeSound('nav');
+      setAgoraSubTab(sub);
+      setTab('agora');
+      if (currentUserRef.current) {
+        void refreshPantheonReactions();
+      }
+    },
+    [refreshPantheonReactions],
+  );
+
+  const handleSelectTab = useCallback(
+    (next: AppTab) => {
+      if (tab === next) return;
+      playForgeSound('nav');
+      setTab(next);
+      setNavSparkTab(next);
+      window.setTimeout(() => setNavSparkTab(null), 320);
+      if (next === 'reports') {
+        triggerEmote(
+          'scholar',
+          'Atlas Chronicles',
+          'Studying Your Iron',
+          'Inspecting consistency, volume & balance.',
+          'gold',
+          2000,
+        );
+      } else if (next === 'agora' && currentUserRef.current) {
+        void refreshPantheonReactions();
+      }
+    },
+    [tab, refreshPantheonReactions, triggerEmote],
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0 });
@@ -1138,6 +1306,17 @@ export default function App() {
     );
   }
 
+  const dailyRoast =
+    !loading &&
+    splashDismissed &&
+    !activeWorkout &&
+    !victoryData &&
+    !victoryPosterWorkout &&
+    !roastDismissed &&
+    !hasDismissedDailyRoast(currentUser?.id ?? 'guest')
+      ? evaluateOracleRoast(completedWorkouts, championGender)
+      : null;
+
   return (
     <div className="min-h-dvh bg-[var(--h-outer)] text-[var(--h-ink)] flex justify-center">
       {emoteOverlay}
@@ -1147,81 +1326,30 @@ export default function App() {
         {/* HERACLES Brand Masthead + Compact Identity Strip */}
         {!(tab === 'workout' && activeWorkout) && (
           <>
-            <div className="safe-x py-3 border-b border-[var(--h-rule-soft)] bg-[var(--h-surface)] flex items-center justify-between gap-2">
-              <button
-                id="brand-home-btn"
-                type="button"
-                onClick={() => {
-                  if (tab !== 'workout') {
-                    playForgeSound('nav');
-                    setTab('workout');
-                  }
-                }}
-                aria-label="HERACLES Home"
-                className="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer active:scale-[0.98] transition-transform"
-              >
-                <span className="w-[34px] h-[34px] rounded-[22%] overflow-hidden border border-[var(--h-rule-strong)] group-hover:border-[var(--h-ink)]/50 transition-colors shrink-0 block">
-                  <HeraclesLogo size={34} framed />
-                </span>
-                <span className="font-display text-base sm:text-lg font-extrabold uppercase tracking-[0.06em] text-[var(--h-ink)] leading-none block truncate">
-                  HERACLES
-                </span>
-              </button>
-
-              <div className="flex items-center gap-2 shrink-0">
-                {activeWorkout && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playForgeSound('nav');
-                      setTab('workout');
-                    }}
-                    className="h-8 inline-flex items-center gap-1.5 px-3 rounded-full bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-sans text-xs font-semibold cursor-pointer shrink-0 active:scale-95 transition-transform"
-                  >
-                    <span className="h-2 w-2 rounded-full bg-[var(--h-surface)] animate-pulse" />
-                    Live
-                  </button>
-                )}
-                <ThemeModeSwitcher mode={themeMode} onChange={handleChangeTheme} />
-                <button
-                  id="header-profile-avatar-btn"
-                  type="button"
-                  onClick={() => (currentUser ? openAgora('account') : handleReturnToGate())}
-                  aria-label={
-                    currentUser
-                      ? `Open ${currentUser.displayName} account profile`
-                      : 'Sign in or create account'
-                  }
-                  title={
-                    currentUser
-                      ? `${currentUser.displayName} (@${currentUser.username})`
-                      : 'Sign In'
-                  }
-                  className="relative h-10 w-10 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-transform shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--h-accent)]"
-                >
-                  {currentUser ? (
-                    <>
-                      <UserAvatar
-                        src={currentUser.avatarUrl}
-                        name={currentUser.displayName}
-                        role={currentUser.role}
-                        status={currentUser.status}
-                        size={36}
-                        ring={tab === 'agora'}
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full bg-[var(--h-done-accent)] ring-2 ring-[var(--h-surface)]"
-                      />
-                    </>
-                  ) : (
-                    <span className="h-9 w-9 rounded-full border border-[var(--h-rule-strong)] bg-[var(--h-band)] flex items-center justify-center text-[var(--h-muted)] hover:text-[var(--h-ink)] hover:border-[var(--h-accent)] transition-colors">
-                      <User className="w-4 h-4" />
-                    </span>
-                  )}
-                </button>
-              </div>
-            </div>
+            <AppHeader
+              tab={tab}
+              hasActiveWorkout={Boolean(activeWorkout)}
+              currentUser={currentUser}
+              themeMode={themeMode}
+              isOnline={isOnline}
+              pendingCount={offlinePendingCount}
+              syncing={offlineSyncing}
+              onGoHome={() => {
+                if (tab !== 'workout') {
+                  playForgeSound('nav');
+                  setTab('workout');
+                }
+              }}
+              onOpenActiveWorkout={() => {
+                playForgeSound('nav');
+                setTab('workout');
+              }}
+              onChangeTheme={handleChangeTheme}
+              onOpenProfile={() =>
+                currentUser ? openAgora('account') : handleReturnToGate()
+              }
+              onRetrySync={() => void flushOfflineNow()}
+            />
 
             {/* Slim Identity & Quick Controls Strip */}
             <div className="safe-x py-1.5 border-b border-[var(--h-rule)] bg-[var(--h-canvas)] flex items-center justify-between gap-2">
@@ -1273,9 +1401,14 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => openAgora('pantheon')}
-                      className="min-h-8 px-2 font-sans text-xs font-medium text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
+                      className="min-h-8 px-2 inline-flex items-center gap-1 font-sans text-xs font-medium text-[var(--h-muted)] hover:text-[var(--h-ink)] cursor-pointer"
                     >
                       Friends
+                      {unseenReactionsCount > 0 && (
+                        <span className="px-1.5 py-0.2 rounded-full bg-[var(--h-accent)] text-[var(--h-accent-ink)] font-mono text-[9.5px] font-bold tabular-nums">
+                          {unseenReactionsCount}
+                        </span>
+                      )}
                     </button>
                     <button
                       id="identity-strip-signout-btn"
@@ -1370,93 +1503,99 @@ export default function App() {
               <div className="h-44 rounded-2xl shimmer-skeleton" />
             </div>
           ) : (
-            <div key={tab} className="animate-step-in">
-              {tab === 'workout' ? (
-                <ActiveWorkoutView
-                  currentUser={currentUser}
-                  activeWorkout={activeWorkout}
-                  completedWorkouts={completedWorkouts}
-                  completedWorkoutsCount={completedWorkouts.length}
-                  latestCompletedWorkout={completedWorkouts[0] ?? null}
-                  exercises={exercises}
-                  lastPerformanceMap={lastPerformanceMap}
-                  restTimer={restTimer}
-                  onStartWorkout={() => handleStartWorkout([])}
-                  onStartFromScroll={handleStartFromScroll}
-                  onStartMuscleLabour={handleStartMuscleLabour}
-                  onUpdateWorkout={handleUpdateWorkout}
-                  onAddExercises={handleAddExercisesToWorkout}
-                  onFinishWorkout={handleFinishWorkout}
-                  onDiscardWorkout={handleDiscardWorkout}
-                  onCreateExercise={handleCreateExercise}
-                  onOpenRestTimer={handleOpenRestSheet}
-                  onQuickStartRest={handleQuickStartRest}
-                  onGoToExercises={() => setTab('exercises')}
-                  onGoToHistory={() => setTab('history')}
-                  onOpenAccount={() => openAgora('account')}
-                  mythicAiConfigured={mythicAiConfigured}
-                />
-              ) : tab === 'exercises' ? (
-                <ExerciseCatalogView
-                  exercises={exercises}
-                  currentUser={currentUser}
-                  completedWorkouts={completedWorkouts}
-                  lastPerformanceMap={lastPerformanceMap}
-                  hasActiveWorkout={Boolean(activeWorkout)}
-                  onCreateExercise={handleCreateExercise}
-                  onUpdateExercise={handleUpdateExercise}
-                  onDeleteExercise={handleDeleteExercise}
-                  onAddToWorkout={handleAddSingleFromCatalog}
-                />
-              ) : tab === 'history' ? (
-                <WorkoutHistoryView
-                  workouts={completedWorkouts}
-                  exercises={exercises}
-                  scopeId={currentUser?.id ?? 'guest'}
-                  championName={currentUser?.displayName}
-                  championEpithet={championEpithet}
-                  gender={championGender}
-                  patronPolis={currentUser?.patronPolis ?? 'sparta'}
-                  isAuthenticated={Boolean(currentUser)}
-                  mythicAiConfigured={mythicAiConfigured}
-                  onUpdateWorkout={handleUpdateCompletedWorkout}
-                  onDeleteWorkout={handleDeleteCompletedWorkout}
-                  onCreateExercise={handleCreateExercise}
-                  onStartNewWorkout={() => {
-                    if (activeWorkout) {
-                      setTab('workout');
-                    } else {
-                      handleStartWorkout([]);
-                    }
-                  }}
-                />
-              ) : tab === 'reports' ? (
-                <ReportsView
-                  workouts={completedWorkouts}
-                  themeMode={themeMode}
-                  gender={championGender}
-                  onStartMuscleLabour={handleStartMuscleLabour}
-                  onStartFromScroll={handleStartFromScroll}
-                  onProveOracleWrong={handleProveOracleWrong}
-                />
-              ) : (
-                <AgoraHubView
-                  subTab={agoraSubTab}
-                  onSubTabChange={setAgoraSubTab}
-                  currentUser={currentUser}
-                  completedWorkouts={completedWorkouts}
-                  sessions={sessions}
-                  providers={oauthProviders}
-                  systemStats={systemStats}
-                  statsLoading={statsLoading}
-                  mythicAiConfigured={mythicAiConfigured}
-                  onAuthenticated={handleAuthenticated}
-                  onUserUpdated={setCurrentUser}
-                  onSessionsUpdated={setSessions}
-                  onLoggedOut={handleLoggedOut}
-                  onRefreshStats={() => void refreshSystemStats()}
-                />
-              )}
+            <div key={tab} className="animate-tab-enter">
+              <Suspense fallback={<ViewLoadingFallback />}>
+                {tab === 'workout' ? (
+                  <ActiveWorkoutView
+                    currentUser={currentUser}
+                    activeWorkout={activeWorkout}
+                    completedWorkouts={completedWorkouts}
+                    completedWorkoutsCount={completedWorkouts.length}
+                    latestCompletedWorkout={completedWorkouts[0] ?? null}
+                    exercises={exercises}
+                    lastPerformanceMap={lastPerformanceMap}
+                    restTimer={restTimer}
+                    onStartWorkout={() => handleStartWorkout([])}
+                    onStartFromScroll={handleStartFromScroll}
+                    onStartMuscleLabour={handleStartMuscleLabour}
+                    onUpdateWorkout={handleUpdateWorkout}
+                    onAddExercises={handleAddExercisesToWorkout}
+                    onFinishWorkout={handleFinishWorkout}
+                    onDiscardWorkout={handleDiscardWorkout}
+                    onCreateExercise={handleCreateExercise}
+                    onOpenRestTimer={handleOpenRestSheet}
+                    onQuickStartRest={handleQuickStartRest}
+                    onGoToExercises={() => setTab('exercises')}
+                    onGoToHistory={() => setTab('history')}
+                    onOpenAccount={() => openAgora('account')}
+                    mythicAiConfigured={mythicAiConfigured}
+                  />
+                ) : tab === 'exercises' ? (
+                  <ExerciseCatalogView
+                    exercises={exercises}
+                    currentUser={currentUser}
+                    completedWorkouts={completedWorkouts}
+                    lastPerformanceMap={lastPerformanceMap}
+                    hasActiveWorkout={Boolean(activeWorkout)}
+                    onCreateExercise={handleCreateExercise}
+                    onUpdateExercise={handleUpdateExercise}
+                    onDeleteExercise={handleDeleteExercise}
+                    onAddToWorkout={handleAddSingleFromCatalog}
+                  />
+                ) : tab === 'history' ? (
+                  <WorkoutHistoryView
+                    workouts={completedWorkouts}
+                    exercises={exercises}
+                    scopeId={currentUser?.id ?? 'guest'}
+                    championName={currentUser?.displayName}
+                    championEpithet={championEpithet}
+                    gender={championGender}
+                    patronPolis={currentUser?.patronPolis ?? 'sparta'}
+                    unlockedLaboursCount={unlockedLaboursCount}
+                    isAuthenticated={Boolean(currentUser)}
+                    mythicAiConfigured={mythicAiConfigured}
+                    onUpdateWorkout={handleUpdateCompletedWorkout}
+                    onDeleteWorkout={handleDeleteCompletedWorkout}
+                    onCreateExercise={handleCreateExercise}
+                    onStartNewWorkout={() => {
+                      if (activeWorkout) {
+                        setTab('workout');
+                      } else {
+                        handleStartWorkout([]);
+                      }
+                    }}
+                  />
+                ) : tab === 'reports' ? (
+                  <ReportsView
+                    workouts={completedWorkouts}
+                    themeMode={themeMode}
+                    gender={championGender}
+                    onStartMuscleLabour={handleStartMuscleLabour}
+                    onStartFromScroll={handleStartFromScroll}
+                    onProveOracleWrong={handleProveOracleWrong}
+                  />
+                ) : (
+                  <AgoraHubView
+                    subTab={agoraSubTab}
+                    onSubTabChange={setAgoraSubTab}
+                    currentUser={currentUser}
+                    completedWorkouts={completedWorkouts}
+                    sessions={sessions}
+                    providers={oauthProviders}
+                    systemStats={systemStats}
+                    statsLoading={statsLoading}
+                    mythicAiConfigured={mythicAiConfigured}
+                    reactions={reactions}
+                    unseenReactionsCount={unseenReactionsCount}
+                    onMarkReactionsSeen={handleMarkReactionsSeen}
+                    onAuthenticated={handleAuthenticated}
+                    onUserUpdated={setCurrentUser}
+                    onSessionsUpdated={setSessions}
+                    onLoggedOut={handleLoggedOut}
+                    onRefreshStats={() => void refreshSystemStats()}
+                  />
+                )}
+              </Suspense>
             </div>
           )}
         </main>
@@ -1499,108 +1638,14 @@ export default function App() {
         )}
 
         {/* Native 5-Station Frosted Bottom Tab Bar */}
-        <nav
-          aria-label="Primary navigation"
-          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-[var(--h-surface)]/88 backdrop-blur-xl border-t border-[var(--h-rule)] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] z-30 safe-bottom safe-x-nav"
-        >
-          <div className="grid grid-cols-5 h-16">
-            {NAV_STATIONS.map((station) => {
-              const active = tab === station.id;
-              const StationIcon = station.Icon;
-              const isLiveLabour = station.id === 'workout' && Boolean(activeWorkout);
-              return (
-                <button
-                  key={station.id}
-                  id={`nav-tab-${station.id}`}
-                  type="button"
-                  onClick={() => {
-                    if (tab !== station.id) {
-                      playForgeSound('nav');
-                      setTab(station.id);
-                      setNavSparkTab(station.id);
-                      window.setTimeout(() => setNavSparkTab(null), 420);
-                      if (station.id === 'reports') {
-                        triggerEmote(
-                          'scholar',
-                          'Atlas Chronicles',
-                          'Studying Your Iron',
-                          'Inspecting consistency, volume & balance.',
-                          'gold',
-                          2200,
-                        );
-                      }
-                    }
-                  }}
-                  aria-current={active ? 'page' : undefined}
-                  className={[
-                    'relative flex flex-col items-center justify-center gap-1 transition-all cursor-pointer px-1 active:scale-95',
-                    active
-                      ? 'text-[var(--h-accent)]'
-                      : 'text-[var(--h-muted)] hover:text-[var(--h-ink)]',
-                  ].join(' ')}
-                >
-                  {/* Top Crimson Keystone Indicator */}
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-[2.5px] bg-[var(--h-accent)] rounded-b-sm"
-                    />
-                  )}
-
-                  <span
-                    className={[
-                      'relative inline-flex items-center justify-center h-7 w-11 h-btn-stele transition-all duration-200',
-                      active ? 'bg-[var(--h-accent-soft)] scale-105' : '',
-                      isLiveLabour
-                        ? 'ring-1 ring-[var(--h-done-accent)]/60 animate-pulse'
-                        : '',
-                    ].join(' ')}
-                  >
-                    <StationIcon className="w-[18px] h-[18px]" />
-
-                    {isLiveLabour && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-0.5 right-1.5 h-2 w-2 rounded-full bg-[var(--h-done-accent)] ring-2 ring-[var(--h-surface)]"
-                      />
-                    )}
-
-                    {station.id === 'agora' && currentUser && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-0.5 right-2 h-2 w-2 rounded-full bg-[var(--h-accent)] ring-2 ring-[var(--h-surface)]"
-                      />
-                    )}
-
-                    {navSparkTab === station.id && (
-                      <svg
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -top-2 -right-1 w-4 h-4 text-[var(--h-gold)] animate-chisel-spark"
-                      >
-                        <path
-                          d="M12 2v4M18 6l-3 3M22 12h-4"
-                          stroke="currentColor"
-                          strokeWidth="2.4"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    )}
-                  </span>
-
-                  <span
-                    className={[
-                      'font-sans text-[10.5px] leading-none transition-colors',
-                      active ? 'font-bold text-[var(--h-ink)]' : 'font-medium',
-                    ].join(' ')}
-                  >
-                    {station.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
+        <BottomNavBar
+          tab={tab}
+          hasActiveWorkout={Boolean(activeWorkout)}
+          isAuthenticated={Boolean(currentUser)}
+          unseenReactionsCount={unseenReactionsCount}
+          navSparkTab={navSparkTab}
+          onSelectTab={handleSelectTab}
+        />
 
         {/* Global Rest Chronograph Sheet */}
         <RestTimerSheet
@@ -1618,69 +1663,61 @@ export default function App() {
         />
 
         {/* Cinematic Labour Sealed Victory Stele */}
-        <LabourVictoryModal
-          victory={victoryData}
-          onClose={() => setVictoryData(null)}
-          onViewStele={() => {
-            setVictoryData(null);
-            setTab('history');
-          }}
-          onCarveStory={(workout) => {
-            setVictoryData(null);
-            setVictoryPosterWorkout(workout);
-          }}
-        />
+        {victoryData && (
+          <Suspense fallback={null}>
+            <LabourVictoryModal
+              victory={victoryData}
+              onClose={() => setVictoryData(null)}
+              onViewStele={() => {
+                setVictoryData(null);
+                setTab('history');
+              }}
+              onCarveStory={(workout) => {
+                setVictoryData(null);
+                setVictoryPosterWorkout(workout);
+              }}
+            />
+          </Suspense>
+        )}
 
         {/* Post-Victory IG Story Poster Sheet */}
-        <StelePosterModal
-          open={Boolean(victoryPosterWorkout)}
-          onClose={() => setVictoryPosterWorkout(null)}
-          workout={victoryPosterWorkout}
-          prSummary={
-            victoryPosterWorkout
-              ? evaluateSessionPRs(
-                  victoryPosterWorkout,
-                  completedWorkouts.filter((w) => w.id !== victoryPosterWorkout.id),
-                )
-              : undefined
-          }
-          championName={currentUser?.displayName}
-          championEpithet={championEpithet}
-          gender={championGender}
-          patronPolis={currentUser?.patronPolis ?? 'sparta'}
-          isAuthenticated={Boolean(currentUser)}
-          mythicAiConfigured={mythicAiConfigured}
-        />
+        {victoryPosterWorkout && (
+          <StelePosterModal
+            open={Boolean(victoryPosterWorkout)}
+            onClose={() => setVictoryPosterWorkout(null)}
+            workout={victoryPosterWorkout}
+            prSummary={evaluateSessionPRs(
+              victoryPosterWorkout,
+              completedWorkouts.filter((w) => w.id !== victoryPosterWorkout.id),
+            )}
+            championName={currentUser?.displayName}
+            championEpithet={championEpithet}
+            gender={championGender}
+            patronPolis={currentUser?.patronPolis ?? 'sparta'}
+            unlockedLaboursCount={unlockedLaboursCount}
+            isAuthenticated={Boolean(currentUser)}
+            mythicAiConfigured={mythicAiConfigured}
+          />
+        )}
 
         {/* Daily Atlas & Stele Oracle Roast Pop-up */}
-        {(() => {
-          const scopeId = currentUser?.id ?? 'guest';
-          const dailyRoast =
-            !loading &&
-            splashDismissed &&
-            !activeWorkout &&
-            !victoryData &&
-            !victoryPosterWorkout &&
-            !roastDismissed &&
-            !hasDismissedDailyRoast(scopeId)
-              ? evaluateOracleRoast(completedWorkouts, championGender)
-              : null;
-          return (
+        {dailyRoast && (
+          <Suspense fallback={null}>
             <OracleRoastModal
               open={Boolean(dailyRoast)}
               roast={dailyRoast}
               onClose={() => {
-                markDailyRoastDismissed(scopeId);
+                markDailyRoastDismissed(currentUser?.id ?? 'guest');
                 setRoastDismissed(true);
               }}
               onProveItWrong={(roast) => {
-                markDailyRoastDismissed(scopeId);
+                markDailyRoastDismissed(currentUser?.id ?? 'guest');
                 setRoastDismissed(true);
                 handleProveOracleWrong(roast);
               }}
             />
-          );
-        })()}
+          </Suspense>
+        )}
       </div>
     </div>
   );

@@ -138,4 +138,26 @@ export interface SystemStats {
   devMode: boolean;
 }
 
+export type PantheonReactionKind = 'salute' | 'flex' | 'clockIt';
+
+export interface PantheonReactionItem {
+  id: string;
+  fromUserId: string;
+  fromName: string;
+  fromUsername?: string;
+  fromPolis: PatronPolis;
+  fromAvatarUrl?: string;
+  kind: PantheonReactionKind;
+  seen: boolean;
+  createdAt: string;
+}
+
+export interface PolisLeaderboardEntry {
+  polis: PatronPolis;
+  champions: number;
+  sessions7d: number;
+  volume7dKg: number;
+  totalVolumeKg: number;
+}
+
 export type AgoraSubTab = 'account' | 'pantheon' | 'oracle';
