@@ -23,7 +23,7 @@ export type HeraclesMood =
   | 'scholar'
   | 'loading';
 
-const TAP_CYCLE: HeraclesMood[] = ['clockIt', 'letsCook', 'aura'];
+const TAP_CYCLE: HeraclesMood[] = ['clockIt', 'aura'];
 const TRANSITION_MS = 240;
 
 interface HeraclesLogoProps {
