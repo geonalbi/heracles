@@ -37,7 +37,7 @@ export function PolisLeaderboardCard({ userPolis }: PolisLeaderboardCardProps) {
     };
   }, []);
 
-  const maxVol = Math.max(1, ...entries.map((e) => e.volume7dKg || e.totalVolumeKg));
+  const maxVol = Math.max(1, ...entries.map((e) => e.volume7dKg));
 
   return (
     <section
@@ -76,8 +76,8 @@ export function PolisLeaderboardCard({ userPolis }: PolisLeaderboardCardProps) {
           {entries.slice(0, 6).map((entry, idx) => {
             const meta = getPatronPolisMeta(entry.polis);
             const active = userPolis === entry.polis;
-            const displayVol = entry.volume7dKg || entry.totalVolumeKg;
-            const pct = Math.max(4, Math.round((displayVol / maxVol) * 100));
+            const displayVol = entry.volume7dKg;
+            const pct = displayVol > 0 ? Math.max(4, Math.round((displayVol / maxVol) * 100)) : 0;
             return (
               <div
                 key={entry.polis}

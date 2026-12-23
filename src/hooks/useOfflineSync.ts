@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { heraclesApi } from '../api/heraclesApi';
 import {
   flushOfflineQueue,
@@ -41,6 +41,7 @@ export function useOfflineSync(
   );
   const [, setQueueVersion] = useState(0);
   const [syncing, setSyncing] = useState(false);
+  const inFlightRef = useRef(false);
 
   const pendingCount = userId ? readOfflineQueue(userId).length : 0;
 
@@ -49,6 +50,7 @@ export function useOfflineSync(
   }, []);
 
   const flushNow = useCallback(async () => {
+    if (inFlightRef.current) return;
     if (!userId || (typeof navigator !== 'undefined' && !navigator.onLine)) {
       refreshCount();
       return;
@@ -58,6 +60,7 @@ export function useOfflineSync(
       refreshCount();
       return;
     }
+    inFlightRef.current = true;
     setSyncing(true);
     try {
       const result = await flushOfflineQueue(userId, executeOfflineMutation);
@@ -66,6 +69,7 @@ export function useOfflineSync(
         onFlushed(result.flushed);
       }
     } finally {
+      inFlightRef.current = false;
       setSyncing(false);
     }
   }, [userId, onFlushed, refreshCount]);

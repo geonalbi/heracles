@@ -1,5 +1,6 @@
 /* HERACLES Offline-First Gym PWA Service Worker */
-const CACHE_NAME = 'heracles-shell-v1';
+const CACHE_NAME = 'heracles-shell-v2';
+const MAX_CACHED_ENTRIES = 80;
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -10,11 +11,26 @@ const SHELL_ASSETS = [
   '/icon-512.png',
 ];
 
+async function trimCache(cacheName, maxItems) {
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  if (keys.length <= maxItems) return;
+  const excess = keys.length - maxItems;
+  await Promise.all(
+    keys
+      .filter((req) => !SHELL_ASSETS.includes(new URL(req.url).pathname))
+      .slice(0, excess)
+      .map((req) => cache.delete(req)),
+  );
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_ASSETS).catch(() => undefined))
+      .then((cache) =>
+        Promise.allSettled(SHELL_ASSETS.map((asset) => cache.add(asset))),
+      )
       .then(() => self.skipWaiting()),
   );
 });
@@ -68,13 +84,19 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
-        return fetch(request).then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
-          }
-          return res;
-        });
+        return fetch(request)
+          .then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches
+                .open(CACHE_NAME)
+                .then((cache) => cache.put(request, copy))
+                .then(() => trimCache(CACHE_NAME, MAX_CACHED_ENTRIES))
+                .catch(() => undefined);
+            }
+            return res;
+          })
+          .catch(() => Response.error());
       }),
     );
   }

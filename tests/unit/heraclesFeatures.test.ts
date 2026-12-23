@@ -16,6 +16,12 @@ import {
   formatDurationMinutes,
   splitDurationMinutes,
 } from '../../src/utils/workoutDuration.ts';
+import {
+  enqueueOfflineMutation,
+  flushOfflineQueue,
+  isRetryableOfflineError,
+  readOfflineQueue,
+} from '../../src/storage/offlineQueue.ts';
 
 const ALL_MOODS: HeraclesMood[] = [
   'default',
@@ -285,6 +291,139 @@ describe('heraclesLottie rig invariants', () => {
           }
         }
       }
+    }
+  });
+});
+
+describe('offlineQueue coalescing and error handling', () => {
+  function installMockWindow() {
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    const prevNavigator = (globalThis as { navigator?: unknown }).navigator;
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: {
+        localStorage: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => {
+            store.set(k, v);
+          },
+          removeItem: (k: string) => {
+            store.delete(k);
+          },
+        },
+      },
+    });
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { onLine: true },
+    });
+    return () => {
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        Object.defineProperty(globalThis, 'window', {
+          configurable: true,
+          value: prevWindow,
+        });
+      }
+      if (prevNavigator === undefined) {
+        delete (globalThis as { navigator?: unknown }).navigator;
+      } else {
+        Object.defineProperty(globalThis, 'navigator', {
+          configurable: true,
+          value: prevNavigator,
+        });
+      }
+    };
+  }
+
+  it('classifies retryable vs permanent HTTP errors', () => {
+    assert.equal(isRetryableOfflineError(new TypeError('Failed to fetch')), true);
+    assert.equal(isRetryableOfflineError({ status: 503 }), true);
+    assert.equal(isRetryableOfflineError({ status: 429 }), true);
+    assert.equal(isRetryableOfflineError({ status: 408 }), true);
+    assert.equal(isRetryableOfflineError({ status: 401 }), true);
+    assert.equal(isRetryableOfflineError({ status: 400 }), false);
+    assert.equal(isRetryableOfflineError({ status: 404 }), false);
+    assert.equal(isRetryableOfflineError({ status: 409 }), false);
+  });
+
+  it('coalesces duplicate workout and custom exercise mutations by ID', () => {
+    const restore = installMockWindow();
+    try {
+      const w1 = makeWorkout({ id: 'w-10', title: 'First' });
+      const w1Updated = makeWorkout({ id: 'w-10', title: 'Updated' });
+      enqueueOfflineMutation('u1', { kind: 'save_completed', session: w1 });
+      enqueueOfflineMutation('u1', { kind: 'save_completed', session: w1Updated });
+      assert.equal(readOfflineQueue('u1').length, 1);
+
+      const ex = {
+        id: 'ex-99',
+        name: 'Incline Cable Fly',
+        primaryMuscle: 'Chest' as const,
+        equipment: 'Cable' as const,
+        movementPattern: 'Isolation' as const,
+        isCustom: true,
+      };
+      enqueueOfflineMutation('u1', { kind: 'save_exercise', exercise: ex });
+      enqueueOfflineMutation('u1', {
+        kind: 'update_exercise',
+        exercise: { ...ex, name: 'Low-to-High Fly' },
+      });
+      enqueueOfflineMutation('u1', {
+        kind: 'update_exercise',
+        exercise: { ...ex, name: 'Final Fly' },
+      });
+      assert.equal(readOfflineQueue('u1').length, 3);
+
+      enqueueOfflineMutation('u1', { kind: 'delete_exercise', exerciseId: 'ex-99' });
+      const remaining = readOfflineQueue('u1');
+      assert.equal(remaining.length, 2);
+      assert.equal(remaining[1].kind, 'delete_exercise');
+    } finally {
+      restore();
+    }
+  });
+
+  it('drops permanent 4xx errors without wedging subsequent mutations and keeps retryable errors', async () => {
+    const restore = installMockWindow();
+    try {
+      enqueueOfflineMutation('u2', {
+        kind: 'update_completed',
+        session: makeWorkout({ id: 'bad-404' }),
+      });
+      enqueueOfflineMutation('u2', {
+        kind: 'save_completed',
+        session: makeWorkout({ id: 'good-1' }),
+      });
+      enqueueOfflineMutation('u2', {
+        kind: 'save_completed',
+        session: makeWorkout({ id: 'flaky-503' }),
+      });
+      enqueueOfflineMutation('u2', {
+        kind: 'save_completed',
+        session: makeWorkout({ id: 'after-503' }),
+      });
+
+      const result = await flushOfflineQueue('u2', async (mutation) => {
+        if (mutation.kind === 'update_completed' && mutation.session.id === 'bad-404') {
+          throw { status: 404, message: 'Not found' };
+        }
+        if (mutation.kind === 'save_completed' && mutation.session.id === 'flaky-503') {
+          throw { status: 503, message: 'Service unavailable' };
+        }
+      });
+
+      assert.deepEqual(result, { flushed: 1, remaining: 2, dropped: 1 });
+      const queued = readOfflineQueue('u2');
+      assert.equal(queued.length, 2);
+      assert.equal(
+        queued[0].kind === 'save_completed' ? queued[0].session.id : null,
+        'flaky-503',
+      );
+    } finally {
+      restore();
     }
   });
 });

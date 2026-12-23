@@ -28,13 +28,20 @@ export function PantheonReactionsInbox({
   onMarkSeen,
 }: PantheonReactionsInboxProps) {
   const [marking, setMarking] = useState(false);
+  const [markError, setMarkError] = useState<string | null>(null);
 
   if (reactions.length === 0) return null;
 
   const handleMarkSeen = async () => {
     setMarking(true);
-    await onMarkSeen();
-    setMarking(false);
+    setMarkError(null);
+    try {
+      await onMarkSeen();
+    } catch {
+      setMarkError('Could not mark reactions as read. Please try again.');
+    } finally {
+      setMarking(false);
+    }
   };
 
   return (
@@ -66,6 +73,12 @@ export function PantheonReactionsInbox({
           </button>
         )}
       </div>
+
+      {markError && (
+        <p className="font-sans text-[11px] text-[var(--h-accent)]" role="alert">
+          {markError}
+        </p>
+      )}
 
       <ul className="divide-y divide-[var(--h-rule-soft)]">
         {reactions.slice(0, 6).map((rx) => {

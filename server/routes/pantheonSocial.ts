@@ -30,6 +30,26 @@ export interface PantheonSocialDeps {
 }
 
 const REACTION_COOLDOWN_MS = 15_000;
+const LEADERBOARD_CACHE_TTL_MS = 30_000;
+
+interface PolisLeaderboardEntry {
+  polis: string;
+  champions: number;
+  sessions7d: number;
+  volume7dKg: number;
+  totalVolumeKg: number;
+}
+
+const leaderboardCache = new WeakMap<
+  DbClient,
+  { expiresAt: number; leaderboard: PolisLeaderboardEntry[] }
+>();
+
+export function invalidatePolisLeaderboardCache(db?: DbClient): void {
+  if (db) {
+    leaderboardCache.delete(db);
+  }
+}
 
 /**
  * Modular router for Pantheon social rivalry & reaction endpoints:
@@ -50,21 +70,19 @@ export async function handlePantheonSocialRoute(
       return true;
     }
 
-    const weekAgoMs = Date.now() - 7 * 24 * 60 * 60_000;
+    const now = Date.now();
+    const cached = leaderboardCache.get(db);
+    if (cached && cached.expiresAt > now) {
+      sendJson(res, 200, { leaderboard: cached.leaderboard });
+      return true;
+    }
+
+    const weekAgoMs = now - 7 * 24 * 60 * 60_000;
     const usersRows = await db.all<{ id: string; patron_polis: string | null }>(
       "SELECT id, COALESCE(patron_polis, 'sparta') AS patron_polis FROM users WHERE status = 'active'",
     );
     const userPolisMap = new Map<string, string>();
-    const statsMap = new Map<
-      string,
-      {
-        polis: string;
-        champions: number;
-        sessions7d: number;
-        volume7dKg: number;
-        totalVolumeKg: number;
-      }
-    >();
+    const statsMap = new Map<string, PolisLeaderboardEntry>();
 
     for (const u of usersRows) {
       const polis = (u.patron_polis || 'sparta').toLowerCase();
@@ -128,6 +146,10 @@ export async function handlePantheonSocialRoute(
         b.totalVolumeKg - a.totalVolumeKg ||
         b.champions - a.champions,
     );
+    leaderboardCache.set(db, {
+      expiresAt: now + LEADERBOARD_CACHE_TTL_MS,
+      leaderboard,
+    });
     sendJson(res, 200, { leaderboard });
     return true;
   }
@@ -249,7 +271,11 @@ export async function handlePantheonSocialRoute(
       createdAt: r.created_at,
     }));
 
-    const unseenCount = reactions.filter((r) => !r.seen).length;
+    const unseenRow = await db.get<{ count: number }>(
+      'SELECT COUNT(*) AS count FROM pantheon_reactions WHERE to_user_id = ? AND seen_at IS NULL',
+      viewer.id,
+    );
+    const unseenCount = Number(unseenRow?.count ?? 0);
     sendJson(res, 200, { reactions, unseenCount });
     return true;
   }

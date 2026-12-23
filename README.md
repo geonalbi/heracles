@@ -26,7 +26,7 @@ Mobile-first workout logbook, Movement Codex, Recovery Hourglass, Stele Archive,
 - `npm run dev` — Runs the Vite dev server with `/api` proxy.
 - `npm run build` — Strict TypeScript check (`tsc -b`, both client & server) + Vite production bundle.
 - `npm run lint` — Runs Oxlint across the project.
-- `npm test` — Runs the automated backend integration test suite (`server/auth.test.ts`).
+- `npm test` — Runs the automated backend integration and feature unit test suites (`server/auth.test.ts` and `tests/unit/heraclesFeatures.test.ts`).
 
 ## Database & Security Highlights
 - **SQLite (`node:sqlite` WAL mode)** with foreign keys (`ON DELETE CASCADE`) across `users`, `oauth_accounts`, `sessions`, `oauth_states`, `auth_audit_logs`, `workouts`, and `user_exercises`.

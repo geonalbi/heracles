@@ -23,7 +23,10 @@ import {
   renderDataDeletionHtml,
   renderPrivacyPolicyHtml,
 } from './legalPages.ts';
-import { handlePantheonSocialRoute } from './routes/pantheonSocial.ts';
+import {
+  handlePantheonSocialRoute,
+  invalidatePolisLeaderboardCache,
+} from './routes/pantheonSocial.ts';
 import {
   completeOAuthCallback,
   createOAuthAuthorizationStart,
@@ -2863,6 +2866,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
             nowIso,
           );
 
+          invalidatePolisLeaderboardCache(db);
           sendJson(res, 201, { ok: true });
           return;
         }
@@ -2909,6 +2913,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
           }
 
           await db.batch(batchStmts);
+          invalidatePolisLeaderboardCache(db);
 
           sendJson(res, 201, { ok: true, count: sessions.length });
           return;
@@ -2919,6 +2924,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
             'DELETE FROM workouts WHERE user_id = ? AND is_demo = 1 AND is_active = 0',
             userId,
           );
+          invalidatePolisLeaderboardCache(db);
           sendJson(res, 200, { ok: true });
           return;
         }
@@ -2980,6 +2986,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
             userId,
           );
 
+          invalidatePolisLeaderboardCache(db);
           sendJson(res, 200, { ok: true });
           return;
         }
@@ -2991,6 +2998,7 @@ export function createHeraclesServer(options: CreateAppOptions) {
             workoutId,
             userId,
           );
+          invalidatePolisLeaderboardCache(db);
           sendJson(res, 200, { ok: true });
           return;
         }
