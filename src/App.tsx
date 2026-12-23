@@ -210,7 +210,7 @@ export default function App() {
   const [splashDismissed, setSplashDismissed] = useState(false);
   const [guestMode, setGuestMode] = useState<boolean>(() => readGuestSessionFlag());
   const [banner, setBanner] = useState<BannerMessage | null>(null);
-  const { emoteNotice, triggerEmote, dismissEmote } = useHeraclesEmotes();
+  const { emoteNotice, triggerEmote, triggerForgeEmote, dismissEmote } = useHeraclesEmotes();
 
   useEffect(() => {
     const prefersReduced =
@@ -671,16 +671,9 @@ export default function App() {
       setActiveWorkout(newSession);
       persistActiveWorkout(newSession);
       setTab('workout');
-      triggerEmote(
-        'warCry',
-        'New Labour Begins',
-        'Lock In, Champion!',
-        'Load the bar and carve your next Stele.',
-        'crimson',
-        2600,
-      );
+      triggerForgeEmote();
     },
-    [persistActiveWorkout, triggerEmote],
+    [persistActiveWorkout, triggerForgeEmote],
   );
 
   const handleStartFromScroll = useCallback(
@@ -710,16 +703,9 @@ export default function App() {
       setActiveWorkout(newSession);
       persistActiveWorkout(newSession);
       setTab('workout');
-      triggerEmote(
-        'letsCook',
-        "Let's Cook",
-        scroll.name,
-        'Chef Heracles is in the kitchen — fire up the iron.',
-        'gold',
-        2900,
-      );
+      triggerForgeEmote();
     },
-    [persistActiveWorkout, triggerEmote],
+    [persistActiveWorkout, triggerForgeEmote],
   );
 
   const handleStartMuscleLabour = useCallback(
@@ -756,8 +742,9 @@ export default function App() {
       setActiveWorkout(newSession);
       persistActiveWorkout(newSession);
       setTab('workout');
+      triggerForgeEmote();
     },
-    [exercises, lastPerformanceMap, persistActiveWorkout],
+    [exercises, lastPerformanceMap, persistActiveWorkout, triggerForgeEmote],
   );
 
   const handleProveOracleWrong = useCallback(

@@ -35,6 +35,15 @@ export function HeraclesEmoteToast({
           ? 'border-[var(--h-done-border)]'
           : 'border-[var(--h-rule-strong)]';
 
+  const kickerColor =
+    tone === 'crimson'
+      ? 'text-[var(--h-accent)]'
+      : tone === 'gold'
+        ? 'text-[var(--h-gold)]'
+        : tone === 'emerald'
+          ? 'text-[var(--h-done-accent)]'
+          : 'text-[var(--h-ink)]';
+
   const glowStyle =
     tone === 'crimson'
       ? 'radial-gradient(circle, rgba(184,41,54,0.45) 0%, transparent 70%)'
@@ -49,14 +58,14 @@ export function HeraclesEmoteToast({
       id="heracles-emote-toast"
       role="status"
       aria-live="polite"
-      aria-label={notice.title}
+      aria-label={notice.kicker || notice.title}
       className="fixed inset-0 z-[90] pointer-events-none flex items-center justify-center p-4"
     >
       <div
         key={notice.id}
         onClick={onDismiss}
         className={[
-          'pointer-events-auto relative flex items-center justify-center cursor-pointer',
+          'pointer-events-auto relative flex flex-col items-center justify-center gap-2 cursor-pointer',
           notice.exiting ? 'animate-emote-out' : 'animate-emote-pop',
         ].join(' ')}
       >
@@ -74,6 +83,18 @@ export function HeraclesEmoteToast({
         >
           <HeraclesLogo size={112} framed mood={notice.mood} speed={2.5} />
         </span>
+
+        {notice.kicker && (
+          <span
+            className={[
+              'relative px-2.5 py-0.5 rounded-full border bg-[var(--h-surface)]/92 backdrop-blur-sm shadow-md font-mono text-[10.5px] font-extrabold uppercase tracking-[0.18em] leading-none whitespace-nowrap',
+              borderClass,
+              kickerColor,
+            ].join(' ')}
+          >
+            {notice.kicker}
+          </span>
+        )}
       </div>
     </div>,
     document.body,
