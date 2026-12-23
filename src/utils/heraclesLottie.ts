@@ -1,9 +1,7 @@
 import type { HeraclesMood } from '../components/HeraclesLogo';
 import {
-  chefArmGroup,
   clockItLayers,
   flexLayers,
-  haloTwin,
   peaceOutLayers,
   saluteLayers,
   type HandPalette,
@@ -394,7 +392,6 @@ export function buildHeraclesLottie(
     mood === 'flex' ||
     mood === 'aura' ||
     mood === 'clockIt' ||
-    mood === 'letsCook' ||
     mood === 'nod' ||
     mood === 'beastMode' ||
     mood === 'salute' ||
@@ -444,7 +441,7 @@ export function buildHeraclesLottie(
                       [55, 39.0],
                       [65, 37.2],
                     ]
-                  : mood === 'strain' || mood === 'lockedIn' || mood === 'warCry'
+                  : mood === 'strain' || mood === 'lockedIn' || mood === 'letsCook' || mood === 'warCry'
                     ? [
                         [55, 35.2],
                         [65, 38.4],
@@ -526,18 +523,7 @@ export function buildHeraclesLottie(
                         { t: 60, s: 1.8 },
                         { t: 120, s: -1.8 },
                       ])
-                    : mood === 'letsCook'
-                      ? keyframeScalar([
-                          { t: 0, s: 0 },
-                          { t: 16, s: -3.2 },
-                          { t: 28, s: -4.2 },
-                          { t: 36, s: 2.2 },
-                          { t: 52, s: -3.6 },
-                          { t: 62, s: 2.4 },
-                          { t: 94, s: -1.5 },
-                          { t: 120, s: 0 },
-                        ])
-                      : mood === 'clockIt'
+                    : mood === 'clockIt'
                       ? keyframeScalar([
                           { t: 0, s: 0 },
                           { t: 16, s: -4.2 },
@@ -580,7 +566,7 @@ export function buildHeraclesLottie(
                                   { t: 45, s: 1.6 },
                                   { t: 60, s: -1.4 },
                                 ])
-                              : mood === 'lockedIn'
+                              : mood === 'lockedIn' || mood === 'letsCook'
                                 ? keyframeScalar([
                                     { t: 0, s: 2.4 },
                                     { t: 60, s: 2.8 },
@@ -594,7 +580,6 @@ export function buildHeraclesLottie(
 
   const headPos =
     mood === 'clockIt' ||
-    mood === 'letsCook' ||
     mood === 'salute' ||
     mood === 'peaceOut' ||
     mood === 'flex'
@@ -918,7 +903,7 @@ export function buildHeraclesLottie(
                       { t: 92, s: 0 },
                       { t: 120, s: 0 },
                     ])
-                  : mood === 'strain' || mood === 'lockedIn'
+                  : mood === 'strain' || mood === 'lockedIn' || mood === 'letsCook'
                     ? keyframeScalar([
                         { t: 0, s: 0 },
                         { t: 22, s: 4.0 },
@@ -962,7 +947,7 @@ export function buildHeraclesLottie(
                       { t: 92, s: [60, 38] },
                       { t: 120, s: [60, 38] },
                     ])
-                  : mood === 'strain' || mood === 'lockedIn'
+                  : mood === 'strain' || mood === 'lockedIn' || mood === 'letsCook'
                     ? keyframeVec2([
                         { t: 0, s: [60, 38] },
                         { t: 22, s: [60, 38.5] },
@@ -988,7 +973,7 @@ export function buildHeraclesLottie(
               nm: 'BrowStroke',
               c: staticProp(canvasRgba),
               o: staticProp(100),
-              w: staticProp(mood === 'strain' || mood === 'lockedIn' ? 2.5 : 2.4),
+              w: staticProp(mood === 'strain' || mood === 'lockedIn' || mood === 'letsCook' ? 2.5 : 2.4),
               lc: 2,
               lj: 2,
             },
@@ -1042,7 +1027,6 @@ export function buildHeraclesLottie(
     mood === 'smirk' ||
     mood === 'wink' ||
     mood === 'flex' ||
-    mood === 'letsCook' ||
     mood === 'aura' ||
     mood === 'nod' ||
     mood === 'beastMode' ||
@@ -1058,7 +1042,7 @@ export function buildHeraclesLottie(
       sr: 1,
       ks: {
         o:
-          mood === 'letsCook' || mood === 'salute' || mood === 'peaceOut'
+          mood === 'salute' || mood === 'peaceOut'
             ? keyframeScalar([
                 { t: 0, s: 0 },
                 { t: 14, s: 100 },
@@ -2122,11 +2106,10 @@ export function buildHeraclesLottie(
     }
   }
 
-  // Layers 35-38: "Let's Cook" (Chef Heracles) — Tall pleated marble chef toque with crimson band,
-  // raised athletic arm with crimson cuff holding a sizzling cast-iron skillet, double pan-toss flip,
-  // and flaring crimson + gold flames & sizzle sparks.
+  // Layer 35: "Let's Cook" (Chef Heracles) — Tall pleated marble chef toque with crimson band
+  // paired with a serious, locked-in expression (no arm, skillet, or flames).
   if (mood === 'letsCook') {
-    // Layer 35: Pleated Chef Toque Hat (parented to HeadPivot so it bobs with Heracles!)
+    // Layer 35: Pleated Chef Toque Hat (parented to HeadPivot so it moves with Heracles)
     layers.push({
       ddd: 0,
       ind: 35,
@@ -2143,12 +2126,9 @@ export function buildHeraclesLottie(
           { t: 120, s: 0 },
         ]),
         r: keyframeScalar([
-          { t: 0, s: -10 },
-          { t: 16, s: -6 },
-          { t: 36, s: -2 },
-          { t: 62, s: -8 },
-          { t: 98, s: -6 },
-          { t: 120, s: -10 },
+          { t: 0, s: -6 },
+          { t: 60, s: -4.5 },
+          { t: 120, s: -6 },
         ]),
         p: keyframeVec2([
           { t: 0, s: [47, 10] },
@@ -2250,194 +2230,6 @@ export function buildHeraclesLottie(
             },
             { ty: 'fl', nm: 'ToqueFill', c: staticProp(canvasRgba), o: staticProp(100) },
             { ty: 'st', nm: 'ToqueOutline', c: staticProp(inkRgba), o: staticProp(100), w: staticProp(2.3), lc: 2, lj: 2 },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-      ],
-      ip: 0,
-      op,
-      st: 0,
-    });
-
-    // Layer 36: ChefSkilletPivot (null anchored at wrist [66, 94] for rhythmic pan-toss flips)
-    layers.push({
-      ddd: 0,
-      ind: 36,
-      ty: 3,
-      parent: 1,
-      nm: 'ChefSkilletPivot',
-      sr: 1,
-      ks: {
-        o: staticProp(100),
-        r: keyframeScalar([
-          { t: 0, s: 18 },
-          { t: 16, s: 0 },
-          { t: 26, s: 5 },
-          { t: 34, s: -8 },
-          { t: 44, s: 1 },
-          { t: 56, s: 5 },
-          { t: 64, s: -9 },
-          { t: 78, s: 0 },
-          { t: 96, s: 0 },
-          { t: 120, s: 18 },
-        ]),
-        p: keyframeVec2([
-          { t: 0, s: [69.5, 134] },
-          { t: 16, s: [69.5, 94] },
-          { t: 26, s: [69.5, 96] },
-          { t: 34, s: [69.5, 90.5] },
-          { t: 44, s: [69.5, 94] },
-          { t: 56, s: [69.5, 96] },
-          { t: 64, s: [69.5, 90] },
-          { t: 78, s: [69.5, 94] },
-          { t: 96, s: [69.5, 94] },
-          { t: 120, s: [69.5, 134] },
-        ]),
-        a: staticProp([66, 94, 0]),
-        s: staticProp([100, 100, 100]),
-      },
-      ip: 0,
-      op,
-      st: 0,
-    });
-
-    // Layer 37 & 43: Sculpted Chef Arm + Gripping Fist + Cast-Iron Skillet Pan (with halo twin)
-    const chefArmLayer: Record<string, unknown> = {
-      ddd: 0,
-      ind: 37,
-      ty: 4,
-      parent: 36,
-      nm: 'ChefArmAndSkillet',
-      sr: 1,
-      ks: {
-        o: staticProp(100),
-        r: staticProp(0),
-        p: staticProp([0, 0, 0]),
-        a: staticProp([0, 0, 0]),
-        s: staticProp([100, 100, 100]),
-      },
-      shapes: [chefArmGroup(handPal, op)],
-      ip: 0,
-      op,
-      st: 0,
-    };
-    layers.push(haloTwin(chefArmLayer, 43, handPal), chefArmLayer);
-
-    // Layer 38: Sizzling Crimson & Gold Flame Tongues + Sparks above the Skillet on each pan toss
-    const flameOuterQ1 = quadToCubicInOut([84.0, 44.0], [90.2, 52.0], [88.2, 61.5]);
-    const flameOuterQ2 = quadToCubicInOut([79.8, 61.5], [77.8, 52.0], [84.0, 44.0]);
-    const flameInnerQ1 = quadToCubicInOut([84.0, 50.2], [87.4, 55.2], [86.2, 61.5]);
-    const flameInnerQ2 = quadToCubicInOut([81.8, 61.5], [80.6, 55.2], [84.0, 50.2]);
-    layers.push({
-      ddd: 0,
-      ind: 38,
-      ty: 4,
-      parent: 36,
-      nm: 'ChefFlames',
-      sr: 1,
-      ks: {
-        o: keyframeScalar([
-          { t: 0, s: 0 },
-          { t: 18, s: 65 },
-          { t: 34, s: 100 },
-          { t: 46, s: 70 },
-          { t: 64, s: 100 },
-          { t: 88, s: 70 },
-          { t: 104, s: 0 },
-          { t: 120, s: 0 },
-        ]),
-        r: keyframeScalar([
-          { t: 0, s: 0 },
-          { t: 34, s: 6 },
-          { t: 50, s: -4 },
-          { t: 64, s: 7 },
-          { t: 120, s: 0 },
-        ]),
-        p: staticProp([84.0, 62.5, 0]),
-        a: staticProp([84.0, 62.5, 0]),
-        s: keyframeScale2D([
-          { t: 0, s: [40, 30] },
-          { t: 18, s: [82, 75] },
-          { t: 34, s: [115, 125] },
-          { t: 48, s: [86, 82] },
-          { t: 64, s: [118, 130] },
-          { t: 88, s: [82, 78] },
-          { t: 104, s: [40, 30] },
-          { t: 120, s: [40, 30] },
-        ]),
-      },
-      shapes: [
-        // Gold sizzle star above the flame
-        {
-          ty: 'gr',
-          nm: 'SizzleStar',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'StarPath',
-              ks: staticProp({
-                c: true,
-                v: [
-                  [84.0, 35.5],
-                  [85.2, 38.5],
-                  [88.2, 39.7],
-                  [85.2, 40.9],
-                  [84.0, 43.9],
-                  [82.8, 40.9],
-                  [79.8, 39.7],
-                  [82.8, 38.5],
-                ],
-                i: Array(8).fill([0, 0]),
-                o: Array(8).fill([0, 0]),
-              }),
-            },
-            { ty: 'fl', nm: 'StarFill', c: staticProp(goldRgba), o: staticProp(100) },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        // Inner bright gold flame core
-        {
-          ty: 'gr',
-          nm: 'InnerFlame',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'InnerFlamePath',
-              ks: staticProp({
-                c: true,
-                v: [
-                  [84.0, 50.2],
-                  [86.2, 61.5],
-                  [81.8, 61.5],
-                ],
-                i: [flameInnerQ2.i2, flameInnerQ1.i2, [0, 0]],
-                o: [flameInnerQ1.o0, [0, 0], flameInnerQ2.o0],
-              }),
-            },
-            { ty: 'fl', nm: 'InnerFlameFill', c: staticProp(goldRgba), o: staticProp(100) },
-            { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
-          ],
-        },
-        // Outer crimson flame body
-        {
-          ty: 'gr',
-          nm: 'OuterFlame',
-          it: [
-            {
-              ty: 'sh',
-              nm: 'OuterFlamePath',
-              ks: staticProp({
-                c: true,
-                v: [
-                  [84.0, 44.0],
-                  [88.2, 61.5],
-                  [79.8, 61.5],
-                ],
-                i: [flameOuterQ2.i2, flameOuterQ1.i2, [0, 0]],
-                o: [flameOuterQ1.o0, [0, 0], flameOuterQ2.o0],
-              }),
-            },
-            { ty: 'fl', nm: 'OuterFlameFill', c: staticProp(crimsonRgba), o: staticProp(100) },
             { ty: 'tr', p: staticProp([0, 0]), a: staticProp([0, 0]), s: staticProp([100, 100]), r: staticProp(0), o: staticProp(100) },
           ],
         },
