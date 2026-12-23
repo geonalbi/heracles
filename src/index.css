@@ -841,6 +841,42 @@
   will-change: transform, opacity;
 }
 
+@keyframes emote-center-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.56);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes emote-center-out {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.animate-emote-pop {
+  animation: emote-center-pop 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-emote-out {
+  animation: emote-center-out 140ms cubic-bezier(0.4, 0, 1, 1) both;
+  will-change: transform, opacity;
+}
+
 @keyframes forge-ember-pulse {
   0%,
   100% {
@@ -928,6 +964,8 @@
   .animate-pr-spark,
   .animate-bar-rise,
   .animate-victory-pop,
+  .animate-emote-pop,
+  .animate-emote-out,
   .forge-ember-pulse,
   .shimmer-skeleton {
     animation-duration: 1ms !important;

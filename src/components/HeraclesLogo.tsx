@@ -37,6 +37,8 @@ interface HeraclesLogoProps {
   animated?: boolean;
   /** Loop animation continuously (defaults to true only for 'loading', false for all emote moods). */
   loop?: boolean;
+  /** Optional Lottie playback speed multiplier (defaults to 1 for loading, 1.35 for emotes). */
+  speed?: number;
 }
 
 function readThemeColors(): { canvas: string; ink: string } {
@@ -62,6 +64,7 @@ export function HeraclesLogo({
   mood = 'default',
   animated = true,
   loop,
+  speed,
 }: HeraclesLogoProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const clipId = `heracles-emblem-${uid}`;
@@ -132,7 +135,7 @@ export function HeraclesLogo({
   );
 
   const shouldLoop = loop ?? (displayState.mood === 'loading');
-  const playbackSpeed = displayState.mood === 'loading' ? 1 : 1.25;
+  const playbackSpeed = speed ?? (displayState.mood === 'loading' ? 1 : 1.35);
 
   const handleTapReact = () => {
     if (!animated) return;

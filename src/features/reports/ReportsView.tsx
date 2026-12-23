@@ -201,7 +201,7 @@ export function ReportsView({
                 className="relative h-8 px-2.5 h-btn-seal bg-[var(--h-accent-soft)] hover:bg-[var(--h-accent)] text-[var(--h-accent)] hover:text-[var(--h-accent-ink)] active:scale-95 transition-all font-sans text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <OlympianTorchIcon className="w-3.5 h-3.5 shrink-0" />
-                Roast Me
+                Verdict
                 {roastBurst && (
                   <svg
                     viewBox="0 0 24 24"
